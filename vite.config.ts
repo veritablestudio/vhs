@@ -1,0 +1,56 @@
+import { defineConfig } from "vite-plus";
+
+// Oxfmt formats (80 wide, vertical objects stay vertical); Oxlint lints.
+export default defineConfig({
+  fmt: {
+    printWidth: 80,
+    objectWrap: "preserve",
+  },
+  lint: {
+    env: { browser: true, builtin: true, es2024: true },
+    rules: {
+      "no-ternary": "error",
+      "arrow-body-style": ["error", "always"], // () => { return x }, never () => x
+      curly: "error",
+      "typescript/consistent-type-definitions": [
+        "error",
+        "type", // always type, never interface
+      ],
+      "typescript/array-type": [
+        "error",
+        { default: "generic" }, // Array<string>, like Record<>
+      ],
+      "typescript/consistent-indexed-object-style": [
+        "error",
+        "record", // maps as Record<string, X>
+      ],
+      "typescript/method-signature-style": [
+        "error",
+        "property", // name: (details) => void
+      ],
+      "typescript/prefer-function-type": "error",
+      "typescript/consistent-type-imports": "error", // import type
+      "typescript/no-explicit-any": "error", // unknown, never any
+      "typescript/no-inferrable-types": "error",
+      "typescript/explicit-function-return-type": "error", // says its output
+    },
+    overrides: [
+      {
+        files: ["tapes/**/*.client.ts"], // browser code: schemas and utils only
+        rules: {
+          "no-restricted-imports": [
+            "error",
+            {
+              patterns: [
+                {
+                  group: ["**/*.service*", "**/*.sql*", "**/*.middleware*"],
+                  message: "Browser code imports only .schema and .util files.",
+                },
+              ],
+            },
+          ],
+        },
+      },
+    ],
+  },
+});
