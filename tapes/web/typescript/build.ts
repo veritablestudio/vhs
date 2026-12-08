@@ -14,6 +14,10 @@ import { robotsTxt, sitemapXml } from "./sitemap.ts";
 // Where the list of spa routes goes, for the Worker to match against.
 const SPA_ROUTES_FILE = "_vhs/spa.json";
 
+// The shell: index.html with an empty app, which the Worker serves for
+// dynamic spa routes (index.html itself becomes the prerendered home).
+const SHELL_FILE = "_vhs/shell.html";
+
 // The file a page is written to. Flat files keep URLs clean on Cloudflare:
 // "/songs/sunday" is served from songs/sunday.html, with no trailing slash
 // and no ".html" in the address.
@@ -115,6 +119,11 @@ async function prerender(input: PrerenderInput): Promise<PrerenderResult> {
     file: SPA_ROUTES_FILE,
     contents: JSON.stringify(spa),
   });
+  await writeOutput({
+    outDir: input.outDir,
+    file: SHELL_FILE,
+    contents: template,
+  });
 
   const indexable = pages.filter((path: string): boolean => {
     return isIndexable({ path });
@@ -133,4 +142,4 @@ async function prerender(input: PrerenderInput): Promise<PrerenderResult> {
   return { pages, shells };
 }
 
-export { fileForPath, prerender, SPA_ROUTES_FILE };
+export { fileForPath, prerender, SHELL_FILE, SPA_ROUTES_FILE };
