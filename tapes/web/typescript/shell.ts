@@ -1,8 +1,6 @@
-// Matching URLs against spa route paths, so the Worker knows when to serve
-// the shell (the app with an empty page) instead of a 404. Route paths use
-// vue-router's syntax: ":slug" for one segment, ":path(.*)" for the rest.
+// Matches URLs to spa routes, so the Worker knows when to serve the shell.
 
-// One segment of a route path as a regular expression.
+// One segment of a route path (":slug", ":path(.*)", "songs") as a regex.
 type SegmentPatternInput = { segment: string };
 function segmentPattern(input: SegmentPatternInput): string {
   if (input.segment.startsWith(":") && input.segment.includes("(.*)")) {
@@ -20,8 +18,7 @@ function segmentPattern(input: SegmentPatternInput): string {
   return input.segment.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-// Whether a URL path, like "/room/42", matches a route path, like
-// "/room/:id". Case-sensitive, like the router.
+// Whether a URL path like "/room/42" matches a route like "/room/:id".
 type RouteMatchesInput = {
   route: string;
   path: string;

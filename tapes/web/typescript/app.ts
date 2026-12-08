@@ -17,7 +17,7 @@ import {
   createWebHistory,
   type Router,
   type RouterHistory,
-  type RouterOptions,
+  type RouterScrollBehavior,
   type RouteRecordRaw,
 } from "vue-router";
 import { handleHotUpdate, routes } from "vue-router/auto-routes";
@@ -31,9 +31,7 @@ import {
 import { shouldHydrate } from "./hydrate.ts";
 import { installTransitions } from "./transitions.ts";
 
-// What src/main.ts hands to createApp: the root component, an optional
-// setup (the escape hatch: Pinia, plugins, router guards), and options
-// for vue-router (like scrollBehavior).
+// What src/main.ts passes: the root component, setup for plugins, scroll.
 type SetupInput = {
   app: App;
   router: Router;
@@ -41,11 +39,10 @@ type SetupInput = {
 type CreateAppInput = {
   app: Component;
   setup?: (input: SetupInput) => void | Promise<void>;
-  router?: Omit<Partial<RouterOptions>, "history" | "routes">;
+  scrollBehavior?: RouterScrollBehavior;
 };
 
-// What createApp returns, as src/main.ts's default export. The prerender
-// imports it to list the routes and render each page to HTML.
+// src/main.ts's default export; the prerender lists routes and renders pages.
 type RenderInput = {
   url: string;
   template: string;
@@ -56,9 +53,7 @@ type WebEntry = {
   render: (input: RenderInput) => Promise<string>;
 };
 
-// One app instance: Vue, the head manager, the router, Nuxt UI, and the
-// app's own setup, in that order. The caller picks the head and the
-// history: the address bar in the browser, memory in the prerender.
+// One app: Vue, head, router, Nuxt UI, then the app's setup, in that order.
 type BuildInput = {
   input: CreateAppInput;
   head: VueHeadClient;
@@ -76,12 +71,11 @@ async function build(input: BuildInput): Promise<Built> {
   }
   app.use(input.head);
 
-  // sensitive: /Songs and /songs are different pages, so each has one URL.
   const router = createRouter({
-    ...input.input.router,
     history: input.history,
     routes,
-    sensitive: true,
+    sensitive: true, // one URL per page
+    scrollBehavior: input.input.scrollBehavior,
   });
 
   installUi(app);
@@ -90,8 +84,7 @@ async function build(input: BuildInput): Promise<Built> {
   return { app, router };
 }
 
-// The browser: hydrate a prerendered page, or render the shell from
-// scratch, then mount.
+// The browser: hydrate a prerendered page or render the shell, then mount.
 type StartInput = { input: CreateAppInput };
 async function start(input: StartInput): Promise<void> {
   const hydrate = shouldHydrate({ root: document.getElementById("app") });
@@ -109,9 +102,7 @@ async function start(input: StartInput): Promise<void> {
   built.app.mount("#app");
 }
 
-// The prerender: one page to finished HTML. The app's markup goes into the
-// template's <div id="app">, its chunks into <head>, then Unhead adds the
-// page's title and meta tags.
+// The prerender: one page to HTML, with its chunks and head tags.
 type RenderPageInput = {
   input: CreateAppInput;
   page: RenderInput;
@@ -143,21 +134,16 @@ async function renderPage(input: RenderPageInput): Promise<string> {
   return transformHtmlTemplate(head, html);
 }
 
-// render in the browser: never called, since only the prerender renders.
+// render in the browser, never called: only the prerender renders.
 function renderOnlyOnServer(): Promise<string> {
   throw new Error("render only runs in the prerender.");
 }
 
-// The app, for src/main.ts:
-//   export default createApp({ app: App });
-// In the browser it starts right away. The prerender uses the returned
-// routes and render.
+// The app for src/main.ts: export default createApp({ app: App }).
 function createApp(input: CreateAppInput): WebEntry {
-  // The browser returns early, so the bundler drops renderPage, and the
-  // server renderer with it, from the browser's code.
   if (!import.meta.env.SSR) {
     void start({ input });
-    return { routes, render: renderOnlyOnServer };
+    return { routes, render: renderOnlyOnServer }; // renderPage stays out
   }
   return {
     routes,

@@ -6,6 +6,7 @@ import type { NuxtUIOptions } from "@nuxt/ui/vite";
 import type * as VuePlugin from "@vitejs/plugin-vue";
 import type { Options as VuePluginOptions } from "@vitejs/plugin-vue";
 import type { Plugin, PluginOption, ViteBuilder } from "vite";
+import type { Options as VueRouterOptions } from "vue-router/unplugin";
 import type * as VueRouterVite from "vue-router/vite";
 import { prerender } from "./build.ts";
 import type { RenderMode } from "./prerender.ts";
@@ -18,10 +19,7 @@ const RESOLVED_VIRTUAL_ID = "\0virtual:vhs/web";
 // Where the server build goes: a private folder, never shipped.
 const SERVER_OUT_DIR = ".vhs/prerender";
 
-// The code of virtual:vhs/web: web()'s settings, readable from the app,
-// and the install for Nuxt UI plus Comark's <Markdown> on every page.
-// Comark's <Markdown> loads its parser asynchronously, which Vue only
-// waits for inside a <Suspense>, so the one VHS registers brings its own.
+// virtual:vhs/web: the site origin, Nuxt UI, and a Suspense-wrapped <Markdown>.
 type VirtualModuleCodeInput = { origin: string };
 function virtualModuleCode(input: VirtualModuleCodeInput): string {
   return `import ui from "@nuxt/ui/vue-plugin";
@@ -71,8 +69,7 @@ function virtualModulePlugin(input: VirtualModulePluginInput): Plugin {
   };
 }
 
-// The build: Vite builds the browser bundle and a server bundle of
-// src/main.ts, then every ssg page is rendered into an HTML file.
+// The build: client and server bundles, then every ssg page to HTML.
 type BuildPluginInput = {
   origin: string;
   render: RenderMode;
@@ -86,17 +83,11 @@ function buildPlugin(input: BuildPluginInput): Plugin {
     config: (config) => {
       root = resolve(config.root ?? process.cwd());
       return {
-        // Build every environment (client and server) in one `vite build`.
-        builder: {},
-        // One copy of each, loaded from the app. A linked vhs (link:../vhs)
-        // has its own copies; two Vues in one page silently break it.
+        builder: {}, // every environment in one build
         resolve: {
           dedupe: ["vue", "vue-router", "@unhead/vue", "@nuxt/ui"],
-        },
-        // The prerender runs in Node, so the server bundle carries every
-        // dependency with it. That also lets Nuxt UI's plugin rewrite its
-        // Nuxt-only imports, which Node can't load.
-        ssr: { noExternal: true },
+        }, // one copy of each, even when vhs is linked
+        ssr: { noExternal: true }, // bundle all deps, Nuxt UI included
         environments: {
           client: {
             build: { ssrManifest: true },
@@ -140,26 +131,20 @@ function buildPlugin(input: BuildPluginInput): Plugin {
   };
 }
 
-// The web tape's Vite plugin, for vite.config.ts:
-//   plugins: [web({ siteUrl: "https://superbia.example" })]
-// The UI is always Nuxt UI (with its Tailwind, Reka UI and motion-v) plus
-// Comark for markdown: one opinionated stack, no option. render is the
-// default for routes that don't set their own. entry is the app's
-// src/main.ts. nuxtUi, vue and vueRouter pass options through as-is.
+// The web tape's plugin: Vue, Nuxt UI with Comark, file routes, SSG and SPA.
 type WebInput = {
   siteUrl: string;
   render?: RenderMode;
   entry?: string;
   nuxtUi?: NuxtUIOptions;
   vue?: VuePluginOptions;
-  vueRouter?: Parameters<(typeof VueRouterVite)["default"]>[0];
+  vueRouter?: VueRouterOptions;
 };
 async function web(input: WebInput): Promise<Array<PluginOption>> {
   const origin = siteOrigin({ siteUrl: input.siteUrl });
   const render = input.render ?? "ssg";
   const entry = input.entry ?? "src/main.ts";
 
-  // Each plugin comes from the app's own node_modules (see resolve.ts).
   const root = process.cwd();
   const vueRouterVite = (await importFromApp({
     root,
@@ -182,15 +167,16 @@ async function web(input: WebInput): Promise<Array<PluginOption>> {
     subpath: "./vite",
   })) as typeof ComarkVite;
 
-  // Nuxt UI only registers its Prose components (the styling for Comark's
-  // <Markdown>) when asked. Markdown is always on, so prose comes last and
-  // always wins.
-  const nuxtUiOptions: NuxtUIOptions = { ...input.nuxtUi, prose: true };
+  const nuxtUiOptions: NuxtUIOptions = {
+    ...input.nuxtUi,
+    prose: true, // styles <Markdown>
+  };
 
-  // File-based pages (src/pages) must come before the Vue plugin. URLs are
-  // case-sensitive (vue-router's next default), so each page has one URL.
   return [
-    vueRouterVite.default({ caseSensitive: true, ...input.vueRouter }),
+    vueRouterVite.default({
+      caseSensitive: true, // one URL per page
+      ...input.vueRouter,
+    }), // must come before vue
     vuePlugin.default(input.vue),
     nuxtUiVite.default(nuxtUiOptions),
     comarkVite.default(),

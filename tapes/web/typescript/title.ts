@@ -1,5 +1,4 @@
-// The page's title in the site's template ("Sunday · Superbia"). A page
-// without a title shows just the site name, never a stray " · Superbia".
+// The title in the template ("Sunday · Superbia"), or the site name alone.
 type TitleFromTemplateInput = {
   title: string | undefined;
   template: string;

@@ -1,19 +1,13 @@
 import type { Router } from "vue-router";
 
-// Page changes as View Transitions: the browser snapshots the old page,
-// the router swaps in the new one, and elements that share a
-// view-transition-name (a card and the page it opens) glide between them.
-// Browsers without the API just change pages. The first load and jumps
-// within one page (#links) don't transition.
-
+// Page changes as View Transitions, where the browser supports them.
 type InstallTransitionsInput = { router: Router };
 function installTransitions(input: InstallTransitionsInput): void {
   if (!("startViewTransition" in document)) {
     return;
   }
 
-  // Ends the current transition once the new page is on screen.
-  let finish: (() => void) | undefined = undefined;
+  let finish: (() => void) | undefined = undefined; // ends the transition
   let isFirstNavigation = true;
 
   input.router.beforeResolve((to, from): Promise<void> | undefined => {

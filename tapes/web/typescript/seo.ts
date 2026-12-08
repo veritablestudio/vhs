@@ -10,19 +10,14 @@ import { titleFromTemplate } from "./title.ts";
 
 // What a page can set with definePage({ meta: { ... } }).
 declare module "vue-router" {
-  // Extending a library's type needs interface: only interfaces merge.
   // oxlint-disable-next-line typescript/consistent-type-definitions
   interface RouteMeta {
-    // "ssg" builds the page into HTML; "spa" renders it in the browser.
-    render?: RenderMode;
-    // For a dynamic "ssg" route: every URL to build, like ["/songs/sunday"].
-    paths?: () => Array<string> | Promise<Array<string>>;
-  }
+    render?: RenderMode; // "ssg" is built to HTML, "spa" renders in browsers
+    paths?: () => Array<string> | Promise<Array<string>>; // URLs to build
+  } // an interface, since only interfaces merge
 }
 
-// Head tags for search engines and link previews. Call it in app.vue for
-// the site's defaults, and in a page for that page; the page's values win.
-// An image starting with "/" becomes a full URL, which previews require.
+// Head tags for search and link previews; a page's values beat app.vue's.
 type UseSeoInput = {
   title?: string;
   titleTemplate?: string;
@@ -41,14 +36,11 @@ function useSeo(input: UseSeoInput): void {
     image = siteOrigin + image;
   }
 
-  // Only a call that sets an image picks the large preview card, so a page
-  // without its own image keeps the site's card.
   let twitterCard: "summary_large_image" | undefined = undefined;
   if (image !== undefined) {
-    twitterCard = "summary_large_image";
+    twitterCard = "summary_large_image"; // only a call with an image
   }
 
-  // Only the call that sets the template (usually app.vue) sets it.
   let titleTemplate: ((title?: string) => string | null) | undefined =
     undefined;
   if (input.titleTemplate !== undefined) {

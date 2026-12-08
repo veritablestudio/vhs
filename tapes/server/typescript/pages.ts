@@ -56,15 +56,32 @@ type PageResponseInput = {
 };
 async function pageResponse(input: PageResponseInput): Promise<Response> {
   if (input.isDev) {
-    return await assetResponse({ ...input, path: "/", status: 200 });
+    return await assetResponse({
+      url: input.url,
+      assets: input.assets,
+      path: "/",
+      status: 200,
+    });
   }
-  spaRoutes ??= loadSpaRoutes(input);
+  if (spaRoutes === undefined) {
+    spaRoutes = loadSpaRoutes({ url: input.url, assets: input.assets });
+  }
   const routes = await spaRoutes;
   const path = new URL(input.url).pathname;
   if (isSpaPath({ path, routes })) {
-    return await assetResponse({ ...input, path: SHELL_PATH, status: 200 });
+    return await assetResponse({
+      url: input.url,
+      assets: input.assets,
+      path: SHELL_PATH,
+      status: 200,
+    });
   }
-  return await assetResponse({ ...input, path: NOT_FOUND_PATH, status: 404 });
+  return await assetResponse({
+    url: input.url,
+    assets: input.assets,
+    path: NOT_FOUND_PATH,
+    status: 404,
+  });
 }
 
 export { pageResponse, type Assets };

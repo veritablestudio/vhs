@@ -14,13 +14,10 @@ import { robotsTxt, sitemapXml } from "./sitemap.ts";
 // Where the list of spa routes goes, for the Worker to match against.
 const SPA_ROUTES_FILE = "_vhs/spa.json";
 
-// The shell: index.html with an empty app, which the Worker serves for
-// dynamic spa routes (index.html itself becomes the prerendered home).
+// index.html with an empty app, for dynamic spa routes (index.html is home).
 const SHELL_FILE = "_vhs/shell.html";
 
-// The file a page is written to. Flat files keep URLs clean on Cloudflare:
-// "/songs/sunday" is served from songs/sunday.html, with no trailing slash
-// and no ".html" in the address.
+// Flat files keep URLs clean: "/songs/sunday" is songs/sunday.html.
 type FileForPathInput = { path: string };
 function fileForPath(input: FileForPathInput): string {
   let path = input.path;
@@ -33,15 +30,13 @@ function fileForPath(input: FileForPathInput): string {
   return `${path.slice(1)}.html`;
 }
 
-// The 404 page is built (Cloudflare serves 404.html for unknown URLs) but
-// isn't a page for search engines.
+// 404.html is built for Cloudflare, but isn't a page for search engines.
 type IsIndexableInput = { path: string };
 function isIndexable(input: IsIndexableInput): boolean {
   return input.path !== "/404";
 }
 
-// The app's entry from the server build: src/main.ts's default export.
-// Throws a clear error when main.ts doesn't export createApp's result.
+// src/main.ts's default export from the server build, checked.
 type LoadEntryInput = { serverEntry: string };
 async function loadEntry(input: LoadEntryInput): Promise<WebEntry> {
   const module: unknown = await import(pathToFileURL(input.serverEntry).href);
@@ -70,9 +65,7 @@ async function writeOutput(input: WriteOutputInput): Promise<void> {
   await writeFile(target, input.contents);
 }
 
-// After Vite has built the browser bundle (into outDir, with index.html as
-// the template) and the server bundle (serverEntry), turn every ssg page
-// into HTML, give static spa pages the shell, and write the site files.
+// After Vite's two builds: write every page, the shells, and the site files.
 type PrerenderInput = {
   outDir: string;
   serverEntry: string;
@@ -85,12 +78,11 @@ type PrerenderResult = {
 };
 async function prerender(input: PrerenderInput): Promise<PrerenderResult> {
   const template = await readFile(join(input.outDir, "index.html"), "utf8");
-  // Vite's SSR manifest is only for the prerender, so it isn't shipped.
   const manifestFile = join(input.outDir, ".vite/ssr-manifest.json");
   const manifest = JSON.parse(
     await readFile(manifestFile, "utf8"),
   ) as SsrManifest;
-  await rm(manifestFile);
+  await rm(manifestFile); // only the prerender needs it
   const entry = await loadEntry({ serverEntry: input.serverEntry });
 
   const pages = await pathsToPrerender({
@@ -106,8 +98,7 @@ async function prerender(input: PrerenderInput): Promise<PrerenderResult> {
     });
   }
 
-  // spa pages: static ones get the shell as their own file; every one is
-  // listed so the Worker can serve the shell for dynamic ones.
+  // Static spa pages get the shell as a file; the Worker matches the rest.
   const spa = spaRoutes({ routes: entry.routes, render: input.render });
   const shells: Array<string> = [];
   for (const route of spa) {

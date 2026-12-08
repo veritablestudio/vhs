@@ -48,7 +48,8 @@ describe("preloadLinks", () => {
       template: TEMPLATE,
     });
     expect(links).toBe(
-      '<link rel="modulepreload" crossorigin href="/assets/songs.js"><link rel="stylesheet" href="/assets/songs.css">',
+      '<link rel="modulepreload" crossorigin href="/assets/songs.js">' +
+        '<link rel="stylesheet" href="/assets/songs.css">',
     );
   });
 

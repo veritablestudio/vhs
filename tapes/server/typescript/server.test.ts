@@ -102,6 +102,27 @@ describe("createServer", () => {
     });
   });
 
+  it("passes the Worker's bindings to the api", async () => {
+    const greeter = new Hono<{ Bindings: { GREETING: string } }>().get(
+      "/hello",
+      (context) => {
+        return jsonFromResult({
+          context,
+          result: success({ value: context.env.GREETING }),
+        });
+      },
+    );
+    const response = await createServer({ api: greeter }).request(
+      "/api/hello",
+      {},
+      { ASSETS, GREETING: "Louder than words" },
+    );
+    expect(await response.json()).toEqual({
+      ok: true,
+      value: "Louder than words",
+    });
+  });
+
   it("adds a request id to every response", async () => {
     const response = await request({ path: "/api/songs" });
     expect(response.headers.get("x-request-id")).toBeTruthy();

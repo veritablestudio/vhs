@@ -94,7 +94,7 @@ function createServer<Api extends HonoEnv>(
   });
 
   // Hono checks every route before notFound, so /api's own routes win.
-  app.route("/api", input.api as unknown as Hono);
+  app.route("/api", input.api);
   app.all("/api/*", (context: Context): Response => {
     return jsonFromResult({
       context,

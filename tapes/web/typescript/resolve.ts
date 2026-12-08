@@ -2,17 +2,12 @@ import { readFile, realpath } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
-// Why this file exists: web() wires plugins like Nuxt UI's. If it imported
-// them directly, Node would find vhs's own copies, and an app could end up
-// with two of each (two Vues on one page silently break it). So web() loads
-// each plugin from the app's node_modules, the copy the app actually uses.
+// Plugins load from the app, so a linked vhs never brings a second Vue.
 
-// The conditions to look for in a package's "exports", best first. A plugin
-// runs in Node as an ES module, so "import" wins.
+// Conditions to follow in "exports", best first: plugins are ES modules.
 const CONDITIONS = ["import", "default", "node"];
 
-// Where an "exports" entry points, like "./dist/vite.mjs". An entry is a
-// path, or an object of conditions whose values are entries again.
+// Where an "exports" entry points, like "./dist/vite.mjs".
 type ExportTargetInput = { entry: unknown };
 function exportTarget(input: ExportTargetInput): string | undefined {
   if (typeof input.entry === "string") {
@@ -34,8 +29,7 @@ function exportTarget(input: ExportTargetInput): string | undefined {
   return undefined;
 }
 
-// The file a package exposes at a subpath, like "./vite", read from its
-// package.json. The main entry is subpath ".".
+// The file a package exposes at a subpath like "./vite"; the main entry is ".".
 type SubpathTargetInput = {
   packageJson: unknown;
   subpath: string;
@@ -57,8 +51,7 @@ function subpathTarget(input: SubpathTargetInput): string | undefined {
   if (typeof exports !== "object" || exports === null) {
     return undefined;
   }
-  // "exports" is either a map of subpaths, or the conditions for "." alone.
-  const keys = Object.keys(exports);
+  const keys = Object.keys(exports); // subpaths, or conditions for "."
   const isSubpathMap = keys.some((key: string): boolean => {
     return key.startsWith(".");
   });
@@ -75,8 +68,7 @@ function subpathTarget(input: SubpathTargetInput): string | undefined {
   return exportTarget({ entry });
 }
 
-// Imports a package the way the app at root would: from root's
-// node_modules. Throws when the app hasn't installed it.
+// Imports a package from the app's node_modules, or says how to install it.
 type ImportFromAppInput = {
   root: string;
   name: string;
@@ -88,7 +80,8 @@ async function importFromApp(input: ImportFromAppInput): Promise<unknown> {
     packageDir = await realpath(join(input.root, "node_modules", input.name));
   } catch {
     throw new Error(
-      `${input.name} isn't installed in ${input.root}. Add it to the app: pnpm add ${input.name}`,
+      `${input.name} isn't installed in ${input.root}. ` +
+        `Add it to the app: pnpm add ${input.name}`,
     );
   }
   const packageJson: unknown = JSON.parse(

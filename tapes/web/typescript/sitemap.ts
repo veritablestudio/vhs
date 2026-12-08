@@ -1,6 +1,4 @@
-// The site's address with no trailing slash, so "https://a.com/" and
-// "https://a.com" both join paths the same way. Throws on anything that
-// isn't an http(s) address: a typo here would publish a broken sitemap.
+// The site's address without a trailing slash; throws unless it's http(s).
 type SiteOriginInput = { siteUrl: string };
 function siteOrigin(input: SiteOriginInput): string {
   if (!/^https?:\/\/[^/]+/.test(input.siteUrl)) {
@@ -14,7 +12,7 @@ function siteOrigin(input: SiteOriginInput): string {
   return input.siteUrl;
 }
 
-// Makes text safe inside XML: & < > " ' would otherwise break the file.
+// Escapes & < > " ' for XML.
 type EscapeXmlInput = { text: string };
 function escapeXml(input: EscapeXmlInput): string {
   return input.text

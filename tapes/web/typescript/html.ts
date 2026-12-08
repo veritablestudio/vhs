@@ -1,11 +1,8 @@
-// Turning a rendered page into the final HTML file: the app's markup goes
-// inside <div id="app">, and links to the page's own chunks go in <head>.
-// Head tags (title, meta) are added by Unhead separately.
+// Puts a rendered page into index.html: its markup and its chunk links.
 
 const APP_DIV = /(<div id="app"[^>]*>)\s*(<\/div>)/;
 
-// The template with the rendered app inside <div id="app"></div>. Throws
-// when the template has no such div, since the app would have nowhere to go.
+// The template with the app in its <div id="app">, which must exist.
 type InjectAppInput = {
   template: string;
   appHtml: string;
@@ -22,8 +19,7 @@ function injectApp(input: InjectAppInput): string {
 // Vite's SSR manifest: for each module, the built files it needs.
 type SsrManifest = Record<string, ReadonlyArray<string>>;
 
-// Link tags for the files a page's modules need, skipping files the
-// template already links. Scripts preload; stylesheets apply right away.
+// Links for the files a page's modules need, minus ones the template has.
 type PreloadLinksInput = {
   modules: ReadonlyArray<string>;
   manifest: SsrManifest;
