@@ -1,0 +1,12 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "superbia",
+  "compatibility_date": "2026-11-23",
+  "main": "./src/server.ts",
+  "assets": {
+    // The Worker reads the built pages through this binding.
+    "binding": "ASSETS",
+    // /api always reaches the Worker; everything else is a built file first.
+    "run_worker_first": ["/api/*"],
+  },
+}

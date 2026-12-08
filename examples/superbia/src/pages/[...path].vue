@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useSeo } from "@veritable/vhs/web";
+import { useSeo } from "@veritable/vhs";
 
 // Built once as 404.html, which Cloudflare serves for unknown URLs.
 definePage({

@@ -8,3 +8,7 @@ dist/
 # Written by Nuxt UI on every dev and build; paths differ per machine.
 auto-imports.d.ts
 components.d.ts
+
+# Wrangler and workerd local state, and local secrets.
+.wrangler/
+.dev.vars*

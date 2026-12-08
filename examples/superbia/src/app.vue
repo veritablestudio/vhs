@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useSeo } from "@veritable/vhs/web";
+import { useSeo } from "@veritable/vhs";
 
 useSeo({
   siteName: "Superbia",

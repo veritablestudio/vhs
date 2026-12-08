@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useSeo } from "@veritable/vhs/web";
+import { useSeo } from "@veritable/vhs";
 import { songs } from "../songs.ts";
 
 useSeo({ title: "Home" });
