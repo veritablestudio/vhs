@@ -4,12 +4,13 @@ packages:
 # Nothing newer than two weeks installs (in minutes).
 minimumReleaseAge: 20160
 minimumReleaseAgeExclude: # Chosen on purpose (2026-12-08): the latest web tape stack
-  - vite-ssg@29.1.0
   - vue-router@5.6.1
-  - unhead@3.5.5 # required by vite-ssg 29.1.0
+  - unhead@3.5.5 # required by @unhead/vue 3.5.5
   - "@unhead/vue@3.5.5"
   - "@unhead/bundler@3.5.5"
 
 # Install scripts are blocked unless listed here.
 allowBuilds:
   vue-demi: true # its postinstall picks the Vue 3 build
+  esbuild: true # its postinstall checks its native binary (used by wrangler)
+  workerd: true # its postinstall checks the Workers runtime binary

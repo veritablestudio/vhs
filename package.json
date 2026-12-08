@@ -6,29 +6,40 @@
     "./result": "./tapes/result/typescript/index.ts",
     "./result/http": "./tapes/result/typescript/http.ts",
     "./web": "./tapes/web/typescript/index.ts",
-    "./web/vite": "./tapes/web/typescript/vite.ts"
+    "./web/vite": "./tapes/web/typescript/vite.ts",
+    "./server": "./tapes/server/typescript/index.ts",
+    "./server/api": "./tapes/server/typescript/api.ts"
   },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "1.70.1",
+    "@cloudflare/workers-types": "5.20261123.1",
     "@comark/vue": "0.9.2",
     "@nuxt/ui": "4.13.1",
     "@types/node": "24.19.2",
     "@unhead/vue": "3.5.5",
     "@vitejs/plugin-vue": "6.0.11",
+    "hono": "4.13.21",
     "typescript": "6.0.3",
     "vite": "npm:@voidzero-dev/vite-plus-core@1.4.0",
     "vite-plus": "1.4.0",
     "vue": "3.5.46",
-    "vue-router": "5.6.1"
+    "vue-router": "5.6.1",
+    "wrangler": "4.167.0"
   },
   "peerDependencies": {
+    "@cloudflare/vite-plugin": "^1.70.1",
     "@comark/vue": "^0.9.2",
     "@nuxt/ui": "^4.13.1",
     "@unhead/vue": "^3.5.5",
     "@vitejs/plugin-vue": "^6.0.11",
+    "hono": "^4.13.21",
     "vue": "^3.5.46",
     "vue-router": "^5.6.1"
   },
   "peerDependenciesMeta": {
+    "@cloudflare/vite-plugin": {
+      "optional": true
+    },
     "@comark/vue": {
       "optional": true
     },
@@ -39,6 +50,9 @@
       "optional": true
     },
     "@vitejs/plugin-vue": {
+      "optional": true
+    },
+    "hono": {
       "optional": true
     },
     "vue": {
