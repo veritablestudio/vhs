@@ -6,6 +6,7 @@ import { siteOrigin } from "virtual:vhs/web";
 import { computed } from "vue";
 import { useRoute } from "vue-router";
 import type { RenderMode } from "./prerender.ts";
+import { titleFromTemplate } from "./title.ts";
 
 // What a page can set with definePage({ meta: { ... } }).
 declare module "vue-router" {
@@ -47,8 +48,18 @@ function useSeo(input: UseSeoInput): void {
     twitterCard = "summary_large_image";
   }
 
+  // Only the call that sets the template (usually app.vue) sets it.
+  let titleTemplate: ((title?: string) => string | null) | undefined =
+    undefined;
+  if (input.titleTemplate !== undefined) {
+    const template = input.titleTemplate;
+    titleTemplate = (title?: string): string | null => {
+      return titleFromTemplate({ title, template, siteName: input.siteName });
+    };
+  }
+
   useHead({
-    titleTemplate: input.titleTemplate,
+    titleTemplate,
     link: [{ rel: "canonical", href: url }],
   });
   useSeoMeta({

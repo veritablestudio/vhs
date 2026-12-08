@@ -20,14 +20,35 @@ const SERVER_OUT_DIR = ".vhs/prerender";
 
 // The code of virtual:vhs/web: web()'s settings, readable from the app,
 // and the install for Nuxt UI plus Comark's <Markdown> on every page.
+// Comark's <Markdown> loads its parser asynchronously, which Vue only
+// waits for inside a <Suspense>, so the one VHS registers brings its own.
 type VirtualModuleCodeInput = { origin: string };
 function virtualModuleCode(input: VirtualModuleCodeInput): string {
-  return [
-    'import ui from "@nuxt/ui/vue-plugin";',
-    'import { Markdown } from "@comark/vue";',
-    `export const siteOrigin = ${JSON.stringify(input.origin)};`,
-    'export function installUi(app) { app.use(ui); app.component("Markdown", Markdown); }',
-  ].join("\n");
+  return `import ui from "@nuxt/ui/vue-plugin";
+import { Markdown as ComarkMarkdown } from "@comark/vue";
+import { Suspense, defineComponent, h } from "vue";
+
+export const siteOrigin = ${JSON.stringify(input.origin)};
+
+const Markdown = defineComponent({
+  name: "Markdown",
+  inheritAttrs: false,
+  setup(_props, { attrs, slots }) {
+    return () => {
+      return h(Suspense, null, {
+        default: () => {
+          return h(ComarkMarkdown, attrs, slots);
+        },
+      });
+    };
+  },
+});
+
+export function installUi(app) {
+  app.use(ui);
+  app.component("Markdown", Markdown);
+}
+`;
 }
 
 // Serves virtual:vhs/web.
