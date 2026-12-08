@@ -1,9 +1,12 @@
 import { access } from "node:fs/promises";
 import { join } from "node:path";
 import type * as CloudflareVite from "@cloudflare/vite-plugin";
-import type { PluginOption } from "vite";
 import { importFromApp } from "../../tapes/web/typescript/resolve.ts";
-import { web, type WebInput } from "../../tapes/web/typescript/vite.ts";
+import {
+  web,
+  type NamedPlugin,
+  type WebInput,
+} from "../../tapes/web/typescript/vite.ts";
 
 // The app's Worker; wrangler.jsonc's main points here too.
 const SERVER_ENTRY = "src/server.ts";
@@ -24,7 +27,9 @@ async function hasFile(input: HasFileInput): Promise<boolean> {
 
 // VHS: the web tape, plus src/server.ts as the Worker when it exists.
 type VhsInput = WebInput;
-async function vhs(input: VhsInput): Promise<Array<PluginOption>> {
+async function vhs(
+  input: VhsInput,
+): Promise<Array<NamedPlugin | Array<NamedPlugin>>> {
   const root = process.cwd();
   const plugins = await web(input);
 

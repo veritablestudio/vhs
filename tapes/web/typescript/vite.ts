@@ -5,13 +5,16 @@ import type * as NuxtUiVite from "@nuxt/ui/vite";
 import type { NuxtUIOptions } from "@nuxt/ui/vite";
 import type * as VuePlugin from "@vitejs/plugin-vue";
 import type { Options as VuePluginOptions } from "@vitejs/plugin-vue";
-import type { Plugin, PluginOption, ViteBuilder } from "vite";
+import type { Plugin, ViteBuilder } from "vite";
 import type { Options as VueRouterOptions } from "vue-router/unplugin";
 import type * as VueRouterVite from "vue-router/vite";
 import { prerender } from "./build.ts";
 import type { RenderMode } from "./prerender.ts";
 import { importFromApp } from "./resolve.ts";
 import { siteOrigin } from "./sitemap.ts";
+
+// A Vite plugin, typed loosely so a linked vhs's Vite types never clash.
+type NamedPlugin = { name: string };
 
 const VIRTUAL_ID = "virtual:vhs/web";
 const RESOLVED_VIRTUAL_ID = "\0virtual:vhs/web";
@@ -140,7 +143,9 @@ type WebInput = {
   vue?: VuePluginOptions;
   vueRouter?: VueRouterOptions;
 };
-async function web(input: WebInput): Promise<Array<PluginOption>> {
+async function web(
+  input: WebInput,
+): Promise<Array<NamedPlugin | Array<NamedPlugin>>> {
   const origin = siteOrigin({ siteUrl: input.siteUrl });
   const render = input.render ?? "ssg";
   const entry = input.entry ?? "src/main.ts";
@@ -185,4 +190,4 @@ async function web(input: WebInput): Promise<Array<PluginOption>> {
   ];
 }
 
-export { web, type WebInput };
+export { web, type NamedPlugin, type WebInput };
