@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { pathsToPrerender } from "./prerender.ts";
+import { pathsToPrerender, spaRoutes } from "./prerender.ts";
 
 describe("pathsToPrerender", () => {
   it("returns nothing for no routes", async () => {
@@ -195,5 +195,38 @@ describe("pathsToPrerender", () => {
       render: "ssg",
     });
     expect(paths).toEqual(["/about"]);
+  });
+});
+
+describe("spaRoutes", () => {
+  it("lists static and dynamic spa routes", () => {
+    const routes = spaRoutes({
+      routes: [
+        { path: "/" },
+        { path: "/rehearsal", meta: { render: "spa" } },
+        { path: "/room/:id", meta: { render: "spa" } },
+      ],
+      render: "ssg",
+    });
+    expect(routes).toEqual(["/rehearsal", "/room/:id"]);
+  });
+
+  it("lists every page when the default is spa", () => {
+    const routes = spaRoutes({
+      routes: [{ path: "/" }, { path: "/songs/:slug" }],
+      render: "spa",
+    });
+    expect(routes).toEqual(["/", "/songs/:slug"]);
+  });
+
+  it("joins children and skips groups and redirects", () => {
+    const routes = spaRoutes({
+      routes: [
+        { path: "/songs", children: [{ path: ":slug" }] },
+        { path: "/old", redirect: "/songs" },
+      ],
+      render: "spa",
+    });
+    expect(routes).toEqual(["/songs/:slug"]);
   });
 });

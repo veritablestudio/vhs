@@ -44,69 +44,67 @@ function isGroup(input: IsGroupInput): boolean {
   );
 }
 
-// The pages one route itself produces, ignoring its children.
-type OwnPathsInput = {
-  route: PrerenderRoute;
-  fullPath: string;
+// One page in the route tree: its full path, its render mode (its own,
+// else its parent's, else the default), and the route it came from.
+type PlannedRoute = {
+  path: string;
   render: RenderMode;
+  route: PrerenderRoute;
 };
-async function ownPaths(input: OwnPathsInput): Promise<Array<string>> {
-  if (input.route.redirect !== undefined) {
-    return [];
-  }
-  if (isGroup({ route: input.route })) {
-    return [];
-  }
-  if (input.render === "spa") {
-    return [];
-  }
-  if (!isDynamic({ path: input.fullPath })) {
-    return [input.fullPath];
-  }
-  if (input.route.meta?.paths === undefined) {
-    throw new Error(
-      `Dynamic route ${input.fullPath} is "ssg" but has no meta.paths. Add paths, or set render: "spa".`,
-    );
-  }
-  return await input.route.meta.paths();
-}
 
-// Walks the route tree, parents before their children. Private: only
-// pathsToPrerender knows about parentPath.
-type CollectPathsInput = {
+// Walks the route tree, parents before their children, and lists every
+// route that is a page: groups and redirects aren't.
+type PlanRoutesInput = {
   routes: ReadonlyArray<PrerenderRoute>;
   render: RenderMode;
   parentPath?: string;
 };
-async function collectPaths(input: CollectPathsInput): Promise<Array<string>> {
-  const found: Array<string> = [];
+function planRoutes(input: PlanRoutesInput): Array<PlannedRoute> {
+  const planned: Array<PlannedRoute> = [];
 
   for (const route of input.routes) {
-    let fullPath = route.path;
+    let path = route.path;
     if (input.parentPath !== undefined) {
-      fullPath = joinPaths({ parent: input.parentPath, child: route.path });
+      path = joinPaths({ parent: input.parentPath, child: route.path });
     }
     const render = route.meta?.render ?? input.render;
 
-    const routePaths = await ownPaths({ route, fullPath, render });
-    found.push(...routePaths);
+    const isPage = route.redirect === undefined && !isGroup({ route });
+    if (isPage) {
+      planned.push({ path, render, route });
+    }
 
     if (route.children !== undefined) {
-      const childPaths = await collectPaths({
+      const children = planRoutes({
         routes: route.children,
         render,
-        parentPath: fullPath,
+        parentPath: path,
       });
-      found.push(...childPaths);
+      planned.push(...children);
     }
   }
 
-  return found;
+  return planned;
 }
 
-// Every URL to prerender, each listed once. A route's render mode is its own,
-// else its parent's, else the default. A dynamic route to prerender must list
-// its pages in meta.paths, or this throws.
+// The URLs one ssg page produces: its own path, or for a dynamic route,
+// whatever its meta.paths lists.
+type SsgPathsInput = { planned: PlannedRoute };
+async function ssgPaths(input: SsgPathsInput): Promise<Array<string>> {
+  if (!isDynamic({ path: input.planned.path })) {
+    return [input.planned.path];
+  }
+  const paths = input.planned.route.meta?.paths;
+  if (paths === undefined) {
+    throw new Error(
+      `Dynamic route ${input.planned.path} is "ssg" but has no meta.paths. Add paths, or set render: "spa".`,
+    );
+  }
+  return await paths();
+}
+
+// Every URL to prerender, each listed once. A dynamic route to prerender
+// must list its pages in meta.paths, or this throws.
 type PathsToPrerenderInput = {
   routes: ReadonlyArray<PrerenderRoute>;
   render: RenderMode;
@@ -114,11 +112,37 @@ type PathsToPrerenderInput = {
 async function pathsToPrerender(
   input: PathsToPrerenderInput,
 ): Promise<Array<string>> {
-  const found = await collectPaths({
-    routes: input.routes,
-    render: input.render,
-  });
+  const found: Array<string> = [];
+  for (const planned of planRoutes(input)) {
+    if (planned.render !== "ssg") {
+      continue;
+    }
+    const paths = await ssgPaths({ planned });
+    found.push(...paths);
+  }
   return Array.from(new Set(found));
 }
 
-export { pathsToPrerender, type PrerenderRoute, type RenderMode };
+// The route paths that render in the browser, like "/room/:id". Static ones
+// get a shell file; dynamic ones are matched by the Worker.
+type SpaRoutesInput = {
+  routes: ReadonlyArray<PrerenderRoute>;
+  render: RenderMode;
+};
+function spaRoutes(input: SpaRoutesInput): Array<string> {
+  const found: Array<string> = [];
+  for (const planned of planRoutes(input)) {
+    if (planned.render === "spa") {
+      found.push(planned.path);
+    }
+  }
+  return Array.from(new Set(found));
+}
+
+export {
+  isDynamic,
+  pathsToPrerender,
+  spaRoutes,
+  type PrerenderRoute,
+  type RenderMode,
+};
