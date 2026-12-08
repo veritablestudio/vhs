@@ -12,8 +12,7 @@ import {
 } from "../../result/typescript/index.ts";
 import { pageResponse, type Assets } from "./pages.ts";
 
-// A Result as Hono's JSON response, with the status its category maps to.
-// Hono's typed client (createApi) reads the Result's type from it.
+// A Result as Hono JSON with its category's status, typed for createApi.
 type JsonFromResultInput<Value> = {
   context: Context;
   result: Result<Value>;
@@ -25,15 +24,13 @@ function jsonFromResult<Value>(
   if (!input.result.ok) {
     status = APP_ERROR_CATEGORIES[input.result.error.category].status;
   }
-  // Every category's status has a body, so ContentfulStatusCode is true.
   return input.context.json(
     input.result,
-    status as ContentfulStatusCode,
+    status as ContentfulStatusCode, // every category status has a body
   ) as Response & TypedResponse<Result<Value>>;
 }
 
-// The category for an HTTP status, so Hono's HTTPException (thrown by its
-// validators and middleware) still answers with a Result.
+// The category for a status, so Hono's HTTPException still answers a Result.
 type CategoryForStatusInput = { status: number };
 function categoryForStatus(input: CategoryForStatusInput): AppErrorCategory {
   for (const category of Object.keys(
@@ -49,8 +46,7 @@ function categoryForStatus(input: CategoryForStatusInput): AppErrorCategory {
   return "internal";
 }
 
-// Any error thrown in a handler, as a failure Result. Unexpected errors are
-// logged with the request's id, and the browser only sees a generic message.
+// A thrown error as a failure Result; unexpected ones are logged, not shown.
 type ErrorResponseInput = {
   error: Error;
   context: Context;
@@ -73,16 +69,10 @@ function errorResponse(input: ErrorResponseInput): Response {
   });
 }
 
-// The bindings the server itself needs: Cloudflare's static files, so it
-// can serve pages for paths the files don't cover.
+// What the server needs from the Worker: Cloudflare's built files.
 type ServerBindings = { ASSETS: Assets };
 
-// The Worker, for src/server.ts:
-//   export default createServer({ api });
-// api is a plain Hono app, mounted at /api. Errors and unknown /api paths
-// answer with a failure Result. Other unknown paths get a page: the spa
-// shell for spa routes, 404.html for anything else. Cloudflare serves the
-// built files before the Worker runs, so only unmatched paths get here.
+// The Worker: api at /api, Result errors, and pages for unmatched paths.
 type CreateServerInput<Api extends HonoEnv> = { api: Hono<Api> };
 function createServer<Api extends HonoEnv>(
   input: CreateServerInput<Api>,
@@ -93,8 +83,7 @@ function createServer<Api extends HonoEnv>(
     return errorResponse({ error, context });
   });
 
-  // Hono checks every route before notFound, so /api's own routes win.
-  app.route("/api", input.api);
+  app.route("/api", input.api); // its own routes win over the catch-all below
   app.all("/api/*", (context: Context): Response => {
     return jsonFromResult({
       context,

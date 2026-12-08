@@ -3,8 +3,7 @@ import { isSpaPath } from "../../web/typescript/shell.ts";
 // Cloudflare's binding to the site's built files. Only fetch is needed.
 type Assets = { fetch: (request: Request | string) => Promise<Response> };
 
-// Written by the web tape's build (see web/typescript/build.ts). Asked for
-// without ".html": Cloudflare redirects .html paths to clean URLs.
+// From the web build, asked for without ".html", like Cloudflare's URLs.
 const SPA_ROUTES_PATH = "/_vhs/spa.json";
 const SHELL_PATH = "/_vhs/shell";
 const NOT_FOUND_PATH = "/404";
@@ -12,7 +11,7 @@ const NOT_FOUND_PATH = "/404";
 // The spa routes, read once per Worker instance.
 let spaRoutes: Promise<Array<string>> | undefined = undefined;
 
-// The list of spa routes from the build, or none when it's missing.
+// The spa routes from the build, or none when the list is missing.
 type LoadSpaRoutesInput = {
   url: string;
   assets: Assets;
@@ -46,9 +45,7 @@ async function assetResponse(input: AssetResponseInput): Promise<Response> {
   });
 }
 
-// The page for a path no built file covers: the shell for an spa route
-// (the browser renders it), else 404.html with a 404. In dev, every page
-// renders in the browser, and Vite serves index.html as the shell.
+// The shell for an spa route, else 404.html; in dev, always the index page.
 type PageResponseInput = {
   url: string;
   assets: Assets;

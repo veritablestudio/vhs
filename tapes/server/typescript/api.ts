@@ -7,9 +7,7 @@ import {
   type Success,
 } from "../../result/typescript/index.ts";
 
-// Hono's typed client for the app's API, at /api on the same site. Each
-// route is a method: api.songs.$get(), api.songs[":slug"].$get({ param }).
-// The type comes from src/server.ts: export type Api = typeof api.
+// Hono's typed client for the API at /api: api.songs.$get().
 type CreateApiInput = { baseUrl?: string };
 function createApi<Api extends Hono>(
   input: CreateApiInput = {},
@@ -20,10 +18,7 @@ function createApi<Api extends Hono>(
 // The value a route's Result carries on success.
 type SuccessValue<Body> = Body extends Success<infer Value> ? Value : never;
 
-// A call's response as a Result, typed from the route. Never throws: a
-// network error or a body that isn't a Result becomes a failure too.
-//   const songs = await resultFromCall({ call: api.songs.$get() });
-//   if (!songs.ok) { ...songs.error.message }
+// A call's response as a typed Result; network errors become failures too.
 type ResultFromCallInput<Body> = { call: Promise<ClientResponse<Body>> };
 async function resultFromCall<Body>(
   input: ResultFromCallInput<Body>,
