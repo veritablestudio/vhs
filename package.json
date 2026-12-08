@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./result": "./tapes/result/typescript/index.ts"
+    "./result": "./tapes/result/typescript/index.ts",
+    "./result/http": "./tapes/result/typescript/http.ts"
   },
   "devDependencies": {
     "typescript": "7.0.2",

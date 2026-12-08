@@ -14,6 +14,8 @@ point (a subpath export), so importing one never loads the others.
 
 - `result`: a call's outcome, a value or an `AppError`. Errors have a
   category, a code and a message, with defaults per category.
+- `result/http`: turns a `Result` into an HTTP `Response` on the server, and
+  back into a `Result` on the client.
 
 More tapes (`realtime`, `ai`, `agent`) are coming. Each one is extracted
 from a real app, not designed ahead of time.
