@@ -6,9 +6,9 @@ TypeScript and Swift.
 Install it once. Load only the tapes you need. Each tape is its own entry
 point (a subpath export), so importing one never loads the others.
 
-    pnpm add @veritablestudio/vhs
+    pnpm add @veritable/vhs
 
-    import { success, failure } from "@veritablestudio/vhs/result"
+    import { success, failure } from "@veritable/vhs/result"
 
 ## Tapes
 
