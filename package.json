@@ -14,11 +14,9 @@
     "@types/node": "24.19.2",
     "@unhead/vue": "3.5.5",
     "@vitejs/plugin-vue": "6.0.11",
-    "beasties": "0.5.5",
     "typescript": "6.0.3",
     "vite": "npm:@voidzero-dev/vite-plus-core@1.4.0",
     "vite-plus": "1.4.0",
-    "vite-ssg": "29.1.0",
     "vue": "3.5.46",
     "vue-router": "5.6.1"
   },
@@ -27,8 +25,6 @@
     "@nuxt/ui": "^4.13.1",
     "@unhead/vue": "^3.5.5",
     "@vitejs/plugin-vue": "^6.0.11",
-    "beasties": "^0.5.5",
-    "vite-ssg": "^29.1.0",
     "vue": "^3.5.46",
     "vue-router": "^5.6.1"
   },
@@ -43,12 +39,6 @@
       "optional": true
     },
     "@vitejs/plugin-vue": {
-      "optional": true
-    },
-    "beasties": {
-      "optional": true
-    },
-    "vite-ssg": {
       "optional": true
     },
     "vue": {
