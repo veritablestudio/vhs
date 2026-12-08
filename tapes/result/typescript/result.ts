@@ -18,18 +18,51 @@ type AppError = {
 type AppErrorCategoryInfo = {
   status: number;
   defaultMessage: string;
+  retryable: boolean;
 };
 
 const APP_ERROR_CATEGORIES: Record<AppErrorCategory, AppErrorCategoryInfo> = {
-  badRequest: { status: 400, defaultMessage: "Invalid request." },
-  unauthorized: { status: 401, defaultMessage: "Please sign in." },
-  paymentRequired: { status: 402, defaultMessage: "Upgrade required." },
-  forbidden: { status: 403, defaultMessage: "Access denied." },
-  notFound: { status: 404, defaultMessage: "Not found." },
-  conflict: { status: 409, defaultMessage: "Already exists." },
-  rateLimited: { status: 429, defaultMessage: "Too many requests." },
-  internal: { status: 500, defaultMessage: "Something went wrong." },
-  unavailable: { status: 503, defaultMessage: "Try again soon." },
+  badRequest: {
+    status: 400,
+    defaultMessage: "Invalid request.",
+    retryable: false,
+  },
+  unauthorized: {
+    status: 401,
+    defaultMessage: "Please sign in.",
+    retryable: false,
+  },
+  paymentRequired: {
+    status: 402,
+    defaultMessage: "Upgrade required.",
+    retryable: false,
+  },
+  forbidden: {
+    status: 403,
+    defaultMessage: "Access denied.",
+    retryable: false,
+  },
+  notFound: { status: 404, defaultMessage: "Not found.", retryable: false },
+  conflict: {
+    status: 409,
+    defaultMessage: "Already exists.",
+    retryable: false,
+  },
+  rateLimited: {
+    status: 429,
+    defaultMessage: "Too many requests.",
+    retryable: true,
+  },
+  internal: {
+    status: 500,
+    defaultMessage: "Something went wrong.",
+    retryable: false,
+  },
+  unavailable: {
+    status: 503,
+    defaultMessage: "Try again soon.",
+    retryable: true,
+  },
 };
 
 type Success<Value> = {
