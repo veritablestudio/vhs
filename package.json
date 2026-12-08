@@ -3,12 +3,13 @@
   "private": true,
   "type": "module",
   "exports": {
+    ".": "./framework/typescript/index.ts",
+    "./vite": "./framework/typescript/vite.ts",
+    "./server": "./framework/typescript/server.ts",
     "./result": "./tapes/result/typescript/index.ts",
     "./result/http": "./tapes/result/typescript/http.ts",
     "./web": "./tapes/web/typescript/index.ts",
-    "./web/vite": "./tapes/web/typescript/vite.ts",
-    "./server": "./tapes/server/typescript/index.ts",
-    "./server/api": "./tapes/server/typescript/api.ts"
+    "./web/vite": "./tapes/web/typescript/vite.ts"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "1.70.1",
