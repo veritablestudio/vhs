@@ -1,0 +1,20 @@
+{
+  "name": "superbia",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@comark/vue": "0.9.2",
+    "@nuxt/ui": "4.13.1",
+    "@unhead/vue": "3.5.5",
+    "@veritable/vhs": "workspace:*",
+    "vue": "3.5.46",
+    "vue-router": "5.6.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "6.0.11",
+    "typescript": "6.0.3",
+    "vite": "npm:@voidzero-dev/vite-plus-core@1.4.0",
+    "vite-plus": "1.4.0",
+    "vue-tsc": "3.3.14"
+  }
+}

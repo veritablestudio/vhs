@@ -1,3 +1,6 @@
+packages:
+  - examples/*
+
 # Nothing newer than two weeks installs (in minutes).
 minimumReleaseAge: 20160
 minimumReleaseAgeExclude: # Chosen on purpose (2026-12-08): the latest web tape stack
