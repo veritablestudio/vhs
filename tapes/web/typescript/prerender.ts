@@ -19,7 +19,10 @@ function isDynamic(input: IsDynamicInput): boolean {
 }
 
 // Joins a parent and a child path into one URL, without "//" or a missing "/".
-type JoinPathsInput = { parent: string; child: string };
+type JoinPathsInput = {
+  parent: string;
+  child: string;
+};
 function joinPaths(input: JoinPathsInput): string {
   if (input.child.length === 0) {
     return input.parent;

@@ -59,7 +59,11 @@ async function loadEntry(input: LoadEntryInput): Promise<WebEntry> {
 }
 
 // Writes one file under the output folder, making folders as needed.
-type WriteOutputInput = { outDir: string; file: string; contents: string };
+type WriteOutputInput = {
+  outDir: string;
+  file: string;
+  contents: string;
+};
 async function writeOutput(input: WriteOutputInput): Promise<void> {
   const target = join(input.outDir, input.file);
   await mkdir(dirname(target), { recursive: true });
@@ -75,7 +79,10 @@ type PrerenderInput = {
   origin: string;
   render: RenderMode;
 };
-type PrerenderResult = { pages: Array<string>; shells: Array<string> };
+type PrerenderResult = {
+  pages: Array<string>;
+  shells: Array<string>;
+};
 async function prerender(input: PrerenderInput): Promise<PrerenderResult> {
   const template = await readFile(join(input.outDir, "index.html"), "utf8");
   // Vite's SSR manifest is only for the prerender, so it isn't shipped.

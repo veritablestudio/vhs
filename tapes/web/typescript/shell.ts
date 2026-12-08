@@ -22,7 +22,10 @@ function segmentPattern(input: SegmentPatternInput): string {
 
 // Whether a URL path, like "/room/42", matches a route path, like
 // "/room/:id". Case-sensitive, like the router.
-type RouteMatchesInput = { route: string; path: string };
+type RouteMatchesInput = {
+  route: string;
+  path: string;
+};
 function routeMatches(input: RouteMatchesInput): boolean {
   const segments = input.route.split("/").map((segment: string): string => {
     return segmentPattern({ segment });
@@ -32,7 +35,10 @@ function routeMatches(input: RouteMatchesInput): boolean {
 }
 
 // Whether a URL path belongs to any spa route.
-type IsSpaPathInput = { path: string; routes: ReadonlyArray<string> };
+type IsSpaPathInput = {
+  path: string;
+  routes: ReadonlyArray<string>;
+};
 function isSpaPath(input: IsSpaPathInput): boolean {
   return input.routes.some((route: string): boolean => {
     return routeMatches({ route, path: input.path });

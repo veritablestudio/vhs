@@ -14,7 +14,10 @@ import { pageResponse, type Assets } from "./pages.ts";
 
 // A Result as Hono's JSON response, with the status its category maps to.
 // Hono's typed client (createApi) reads the Result's type from it.
-type JsonFromResultInput<Value> = { context: Context; result: Result<Value> };
+type JsonFromResultInput<Value> = {
+  context: Context;
+  result: Result<Value>;
+};
 function jsonFromResult<Value>(
   input: JsonFromResultInput<Value>,
 ): Response & TypedResponse<Result<Value>> {
@@ -48,7 +51,10 @@ function categoryForStatus(input: CategoryForStatusInput): AppErrorCategory {
 
 // Any error thrown in a handler, as a failure Result. Unexpected errors are
 // logged with the request's id, and the browser only sees a generic message.
-type ErrorResponseInput = { error: Error; context: Context };
+type ErrorResponseInput = {
+  error: Error;
+  context: Context;
+};
 function errorResponse(input: ErrorResponseInput): Response {
   if (input.error instanceof HTTPException) {
     const category = categoryForStatus({ status: input.error.status });

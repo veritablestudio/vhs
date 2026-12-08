@@ -36,7 +36,10 @@ function exportTarget(input: ExportTargetInput): string | undefined {
 
 // The file a package exposes at a subpath, like "./vite", read from its
 // package.json. The main entry is subpath ".".
-type SubpathTargetInput = { packageJson: unknown; subpath: string };
+type SubpathTargetInput = {
+  packageJson: unknown;
+  subpath: string;
+};
 function subpathTarget(input: SubpathTargetInput): string | undefined {
   if (typeof input.packageJson !== "object" || input.packageJson === null) {
     return undefined;
@@ -74,7 +77,11 @@ function subpathTarget(input: SubpathTargetInput): string | undefined {
 
 // Imports a package the way the app at root would: from root's
 // node_modules. Throws when the app hasn't installed it.
-type ImportFromAppInput = { root: string; name: string; subpath: string };
+type ImportFromAppInput = {
+  root: string;
+  name: string;
+  subpath: string;
+};
 async function importFromApp(input: ImportFromAppInput): Promise<unknown> {
   let packageDir: string;
   try {

@@ -13,7 +13,10 @@ const NOT_FOUND_PATH = "/404";
 let spaRoutes: Promise<Array<string>> | undefined = undefined;
 
 // The list of spa routes from the build, or none when it's missing.
-type LoadSpaRoutesInput = { url: string; assets: Assets };
+type LoadSpaRoutesInput = {
+  url: string;
+  assets: Assets;
+};
 async function loadSpaRoutes(
   input: LoadSpaRoutesInput,
 ): Promise<Array<string>> {
@@ -46,7 +49,11 @@ async function assetResponse(input: AssetResponseInput): Promise<Response> {
 // The page for a path no built file covers: the shell for an spa route
 // (the browser renders it), else 404.html with a 404. In dev, every page
 // renders in the browser, and Vite serves index.html as the shell.
-type PageResponseInput = { url: string; assets: Assets; isDev: boolean };
+type PageResponseInput = {
+  url: string;
+  assets: Assets;
+  isDev: boolean;
+};
 async function pageResponse(input: PageResponseInput): Promise<Response> {
   if (input.isDev) {
     return await assetResponse({ ...input, path: "/", status: 200 });

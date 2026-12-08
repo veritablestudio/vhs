@@ -9,7 +9,10 @@ import { web, type WebInput } from "../../tapes/web/typescript/vite.ts";
 const SERVER_ENTRY = "src/server.ts";
 
 // Whether the app has a file, relative to its root.
-type HasFileInput = { root: string; file: string };
+type HasFileInput = {
+  root: string;
+  file: string;
+};
 async function hasFile(input: HasFileInput): Promise<boolean> {
   try {
     await access(join(input.root, input.file));

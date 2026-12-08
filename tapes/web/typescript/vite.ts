@@ -73,7 +73,11 @@ function virtualModulePlugin(input: VirtualModulePluginInput): Plugin {
 
 // The build: Vite builds the browser bundle and a server bundle of
 // src/main.ts, then every ssg page is rendered into an HTML file.
-type BuildPluginInput = { origin: string; render: RenderMode; entry: string };
+type BuildPluginInput = {
+  origin: string;
+  render: RenderMode;
+  entry: string;
+};
 function buildPlugin(input: BuildPluginInput): Plugin {
   let root = process.cwd();
 

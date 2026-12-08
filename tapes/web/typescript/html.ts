@@ -6,7 +6,10 @@ const APP_DIV = /(<div id="app"[^>]*>)\s*(<\/div>)/;
 
 // The template with the rendered app inside <div id="app"></div>. Throws
 // when the template has no such div, since the app would have nowhere to go.
-type InjectAppInput = { template: string; appHtml: string };
+type InjectAppInput = {
+  template: string;
+  appHtml: string;
+};
 function injectApp(input: InjectAppInput): string {
   if (!APP_DIV.test(input.template)) {
     throw new Error('index.html needs an empty <div id="app"></div>.');
@@ -55,7 +58,10 @@ function preloadLinks(input: PreloadLinksInput): string {
 }
 
 // The HTML with extra tags just before </head>.
-type InjectHeadInput = { html: string; tags: string };
+type InjectHeadInput = {
+  html: string;
+  tags: string;
+};
 function injectHead(input: InjectHeadInput): string {
   if (input.tags.length === 0) {
     return input.html;

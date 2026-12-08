@@ -26,7 +26,10 @@ function escapeXml(input: EscapeXmlInput): string {
 }
 
 // sitemap.xml: every page's full URL, so search engines can find them all.
-type SitemapXmlInput = { siteUrl: string; paths: ReadonlyArray<string> };
+type SitemapXmlInput = {
+  siteUrl: string;
+  paths: ReadonlyArray<string>;
+};
 function sitemapXml(input: SitemapXmlInput): string {
   const origin = siteOrigin({ siteUrl: input.siteUrl });
   const lines: Array<string> = [];

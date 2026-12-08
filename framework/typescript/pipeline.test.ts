@@ -94,7 +94,11 @@ describe("vp build", () => {
 });
 
 describe("the Worker", () => {
-  type CaseInput = { path: string; status: number; contains: string };
+  type CaseInput = {
+    path: string;
+    status: number;
+    contains: string;
+  };
   const cases: Array<CaseInput> = [
     { path: "/", status: 200, contains: "Home · Superbia" },
     { path: "/songs/sunday", status: 200, contains: "Sunday · Superbia" },

@@ -34,7 +34,10 @@ import { installTransitions } from "./transitions.ts";
 // What src/main.ts hands to createApp: the root component, an optional
 // setup (the escape hatch: Pinia, plugins, router guards), and options
 // for vue-router (like scrollBehavior).
-type SetupInput = { app: App; router: Router };
+type SetupInput = {
+  app: App;
+  router: Router;
+};
 type CreateAppInput = {
   app: Component;
   setup?: (input: SetupInput) => void | Promise<void>;
@@ -43,7 +46,11 @@ type CreateAppInput = {
 
 // What createApp returns, as src/main.ts's default export. The prerender
 // imports it to list the routes and render each page to HTML.
-type RenderInput = { url: string; template: string; manifest: SsrManifest };
+type RenderInput = {
+  url: string;
+  template: string;
+  manifest: SsrManifest;
+};
 type WebEntry = {
   routes: ReadonlyArray<RouteRecordRaw>;
   render: (input: RenderInput) => Promise<string>;
@@ -58,7 +65,10 @@ type BuildInput = {
   history: RouterHistory;
   ssr: boolean;
 };
-type Built = { app: App; router: Router };
+type Built = {
+  app: App;
+  router: Router;
+};
 async function build(input: BuildInput): Promise<Built> {
   let app = createBrowserApp(input.input.app);
   if (input.ssr) {
@@ -102,7 +112,10 @@ async function start(input: StartInput): Promise<void> {
 // The prerender: one page to finished HTML. The app's markup goes into the
 // template's <div id="app">, its chunks into <head>, then Unhead adds the
 // page's title and meta tags.
-type RenderPageInput = { input: CreateAppInput; page: RenderInput };
+type RenderPageInput = {
+  input: CreateAppInput;
+  page: RenderInput;
+};
 async function renderPage(input: RenderPageInput): Promise<string> {
   const { createHead, transformHtmlTemplate } =
     await import("@unhead/vue/server");
