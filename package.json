@@ -4,12 +4,59 @@
   "type": "module",
   "exports": {
     "./result": "./tapes/result/typescript/index.ts",
-    "./result/http": "./tapes/result/typescript/http.ts"
+    "./result/http": "./tapes/result/typescript/http.ts",
+    "./web": "./tapes/web/typescript/index.ts",
+    "./web/vite": "./tapes/web/typescript/vite.ts"
   },
   "devDependencies": {
-    "typescript": "7.0.2",
+    "@comark/vue": "0.9.2",
+    "@nuxt/ui": "4.13.1",
+    "@types/node": "24.19.2",
+    "@unhead/vue": "3.5.5",
+    "@vitejs/plugin-vue": "6.0.11",
+    "beasties": "0.5.5",
+    "typescript": "6.0.3",
     "vite": "npm:@voidzero-dev/vite-plus-core@1.4.0",
-    "vite-plus": "1.4.0"
+    "vite-plus": "1.4.0",
+    "vite-ssg": "29.1.0",
+    "vue": "3.5.46",
+    "vue-router": "5.6.1"
+  },
+  "peerDependencies": {
+    "@comark/vue": "^0.9.2",
+    "@nuxt/ui": "^4.13.1",
+    "@unhead/vue": "^3.5.5",
+    "@vitejs/plugin-vue": "^6.0.11",
+    "beasties": "^0.5.5",
+    "vite-ssg": "^29.1.0",
+    "vue": "^3.5.46",
+    "vue-router": "^5.6.1"
+  },
+  "peerDependenciesMeta": {
+    "@comark/vue": {
+      "optional": true
+    },
+    "@nuxt/ui": {
+      "optional": true
+    },
+    "@unhead/vue": {
+      "optional": true
+    },
+    "@vitejs/plugin-vue": {
+      "optional": true
+    },
+    "beasties": {
+      "optional": true
+    },
+    "vite-ssg": {
+      "optional": true
+    },
+    "vue": {
+      "optional": true
+    },
+    "vue-router": {
+      "optional": true
+    }
   },
   "engines": {
     "node": ">=24.21.0"
