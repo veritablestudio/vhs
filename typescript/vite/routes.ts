@@ -50,7 +50,8 @@ function changesRoutes(input: ChangesRoutesInput): boolean {
 }
 
 // Whether a saved file can change what the clients look like: any of the
-// app's TypeScript except the clients themselves.
+// app's TypeScript except the clients themselves, or the hand-written
+// context.swift that VHS checks.
 type ChangesClientsInput = {
   root: string;
   path: string;
@@ -58,6 +59,9 @@ type ChangesClientsInput = {
 function changesClients(input: ChangesClientsInput): boolean {
   if (!input.path.startsWith(join(input.root, "src") + sep)) {
     return false;
+  }
+  if (input.path === join(input.root, "src/app/context.swift")) {
+    return true;
   }
   if (input.path.endsWith(".client.ts") || input.path.endsWith(".d.ts")) {
     return false;

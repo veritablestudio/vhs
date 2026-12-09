@@ -1,8 +1,22 @@
-import { readFile, rm, writeFile } from "node:fs/promises";
+import { access, readFile, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import type * as TypeScript from "typescript";
 import type { Domain } from "./domain.ts";
+import {
+  declarationCode,
+  declarationsCode,
+  readSwiftDeclarations,
+  shapeDifference,
+  swiftClient,
+  swiftName,
+  swiftType,
+  typeName,
+  type SwiftCall,
+  type SwiftDeclaration,
+  type SwiftField,
+  type Translation,
+} from "./swift.ts";
 
 type Ts = typeof TypeScript;
 
@@ -19,6 +33,7 @@ type Endpoint = {
   params: Array<string>;
   query: Array<string>;
   json: Array<string>;
+  request: TypeScript.Type; // everything the route takes, typed
   outputs: Array<TypeScript.Type>; // one per response the route can send
 };
 
@@ -90,6 +105,7 @@ function readEndpoints(input: ReadEndpointsInput): Array<Endpoint> {
         params: partKeys({ checker, input: request, part: "param" }),
         query: partKeys({ checker, input: request, part: "query" }),
         json: partKeys({ checker, input: request, part: "json" }),
+        request,
         outputs: responses.map((response): TypeScript.Type => {
           const output = checker.getPropertyOfType(response, "output");
           return checker.getTypeOfSymbol(output as TypeScript.Symbol);
@@ -376,6 +392,340 @@ function program(input: ProgramInput): TypeScript.Program {
   return next;
 }
 
+// Whether a file is there.
+type ExistsInput = { file: string };
+async function exists(input: ExistsInput): Promise<boolean> {
+  try {
+    await access(input.file);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// The app's context, in TypeScript and, written by hand, in Swift.
+const CONTEXT_TS = "src/app/context.ts";
+const CONTEXT_SWIFT = "src/app/context.swift";
+
+// What a route's success carries, as a Swift type: Result<Song[]> is [Song].
+// A route that doesn't answer a Result can't be read on iOS.
+type SwiftValueInput = {
+  translation: Translation;
+  endpoint: Endpoint;
+  hint: string;
+};
+function swiftValue(input: SwiftValueInput): string {
+  const ts = input.translation.ts;
+  const checker = input.translation.checker;
+  let value: TypeScript.Type | undefined = undefined;
+  let answersResult = false;
+  for (const output of input.endpoint.outputs) {
+    let members = [output];
+    if (output.isUnion()) {
+      members = output.types;
+    }
+    for (const member of members) {
+      if (checker.getPropertyOfType(member, "ok") !== undefined) {
+        answersResult = true;
+      }
+      const property = checker.getPropertyOfType(member, "value");
+      if (property !== undefined && value === undefined) {
+        value = checker.getTypeOfSymbol(property);
+      }
+    }
+  }
+  if (!answersResult) {
+    input.translation.problems.push(
+      `${input.translation.where}: ${input.endpoint.method.toUpperCase()} ${input.endpoint.path} doesn't answer a Result, so iOS can't read it. Answer with jsonFromResult.`,
+    );
+    return "Never";
+  }
+  const nothing = ts.TypeFlags.Undefined | ts.TypeFlags.Void;
+  if (value === undefined || (value.flags & nothing) !== 0) {
+    return "Empty";
+  }
+  return swiftType({
+    translation: input.translation,
+    type: value,
+    hint: input.hint,
+  });
+}
+
+// One route as a Swift call, its types declared as it goes.
+type SwiftCallInput = {
+  translation: Translation;
+  domain: Domain;
+  endpoint: Endpoint;
+};
+function swiftCall(input: SwiftCallInput): SwiftCall {
+  const checker = input.translation.checker;
+  const endpoint = input.endpoint;
+  const name = clientName({ endpoint });
+  const words = [input.domain.name, ...name.keys, name.verb];
+
+  const route = `/api${input.domain.path}${endpoint.path}`.replace(/\/$/, "");
+  const path = segments({ path: endpoint.path })
+    .map((part: string): string => {
+      if (!part.startsWith(":")) {
+        return `/${part}`;
+      }
+      const param = part
+        .slice(1)
+        .replace(/\{.*\}$/, "")
+        .replace(/\?$/, "");
+      return `/\\(API.segment(${swiftName({ name: param })}))`;
+    })
+    .join("");
+  const parameters: Array<SwiftField> = endpoint.params.map(
+    (param: string): SwiftField => {
+      return { key: param, name: swiftName({ name: param }), type: "String" };
+    },
+  );
+
+  const query: Array<SwiftField> = [];
+  const queryProperty = checker.getPropertyOfType(endpoint.request, "query");
+  if (queryProperty !== undefined) {
+    const queryType = checker.getTypeOfSymbol(queryProperty);
+    for (const property of checker.getPropertiesOfType(queryType)) {
+      let type = "String";
+      if ((property.flags & input.translation.ts.SymbolFlags.Optional) !== 0) {
+        type = "String?";
+      }
+      query.push({
+        key: property.name,
+        name: swiftName({ name: property.name }),
+        type,
+      });
+    }
+  }
+  parameters.push(...query);
+
+  let body: SwiftCall["body"] = undefined;
+  const jsonProperty = checker.getPropertyOfType(endpoint.request, "json");
+  if (jsonProperty !== undefined) {
+    const type = swiftType({
+      translation: input.translation,
+      type: checker.getTypeOfSymbol(jsonProperty),
+      hint: typeName({ words: [...words, "body"] }),
+    });
+    const declaration = input.translation.declarations.get(type);
+    if (declaration === undefined || declaration.shape.kind !== "struct") {
+      input.translation.problems.push(
+        `${input.translation.where}: ${endpoint.method.toUpperCase()} ${endpoint.path} takes JSON that isn't an object. Send an object, like { title }.`,
+      );
+    } else {
+      body = { type, fields: declaration.shape.fields };
+      parameters.push(...declaration.shape.fields);
+    }
+  }
+
+  return {
+    keys: name.keys.map((key: string): string => {
+      return camelCase({ words: [key] });
+    }),
+    verb: name.verb,
+    method: endpoint.method.toUpperCase(),
+    route,
+    path: `/api${input.domain.path}${path}`,
+    parameters,
+    query,
+    body,
+    value: swiftValue({
+      translation: input.translation,
+      endpoint,
+      hint: typeName({ words }),
+    }),
+  };
+}
+
+// The domain a file is in: the deepest whose folder holds it.
+type DomainOfInput = {
+  root: string;
+  domains: Array<Domain>;
+  file: string | undefined;
+};
+function domainOf(input: DomainOfInput): Domain | undefined {
+  let found: Domain | undefined = undefined;
+  for (const domain of input.domains) {
+    const dir = `${join(input.root, domain.dir)}/`;
+    if (input.file === undefined || !input.file.startsWith(dir)) {
+      continue;
+    }
+    if (found === undefined || domain.dir.length > found.dir.length) {
+      found = domain;
+    }
+  }
+  return found;
+}
+
+// Each domain's song.client.swift and song.schema.swift. A type goes in the
+// schema of the domain that declares it, or else the first that sends it;
+// context.ts's types are context.swift's.
+type GenerateSwiftInput = {
+  ts: Ts;
+  checker: TypeScript.TypeChecker;
+  root: string;
+  domains: Array<Domain>;
+  endpointsOf: Map<Domain, Array<Endpoint>>;
+};
+async function generateSwift(input: GenerateSwiftInput): Promise<Generated> {
+  const translation: Translation = {
+    ts: input.ts,
+    checker: input.checker,
+    declarations: new Map(),
+    problems: [],
+    where: "",
+  };
+  const sentBy = new Map<string, Domain>();
+  const callsOf = new Map<Domain, Array<SwiftCall>>();
+  for (const [domain, endpoints] of input.endpointsOf) {
+    translation.where = `${domain.dir}/${domain.name}.route.ts`;
+    const before = new Set(translation.declarations.keys());
+    callsOf.set(
+      domain,
+      endpoints.map((endpoint: Endpoint): SwiftCall => {
+        return swiftCall({ translation, domain, endpoint });
+      }),
+    );
+    for (const name of translation.declarations.keys()) {
+      if (!before.has(name)) {
+        sentBy.set(name, domain);
+      }
+    }
+  }
+  if (translation.problems.length > 0) {
+    return { problems: translation.problems, changed: [] };
+  }
+
+  const schemaOf = new Map<Domain, Array<SwiftDeclaration>>();
+  for (const declaration of translation.declarations.values()) {
+    if (declaration.file === join(input.root, CONTEXT_TS)) {
+      continue;
+    }
+    let owner = domainOf({
+      root: input.root,
+      domains: input.domains,
+      file: declaration.file,
+    });
+    if (owner === undefined) {
+      owner = sentBy.get(declaration.name);
+    }
+    if (owner === undefined) {
+      continue;
+    }
+    let list = schemaOf.get(owner);
+    if (list === undefined) {
+      list = [];
+      schemaOf.set(owner, list);
+    }
+    list.push(declaration);
+  }
+
+  const changed: Array<string> = [];
+  for (const domain of input.domains) {
+    const dir = join(input.root, domain.dir);
+    const schemaFile = join(dir, `${domain.name}.schema.swift`);
+    const declarations = schemaOf.get(domain);
+    if (declarations === undefined) {
+      await removeGenerated({ file: schemaFile });
+    } else {
+      const text = [
+        `${GENERATED} the ${domain.name} domain's types. Don't edit: it's rewritten when they change.`,
+        "",
+        declarationsCode({ declarations }),
+        "",
+      ].join("\n");
+      if (await writeIfChanged({ file: schemaFile, text })) {
+        changed.push(schemaFile);
+      }
+    }
+
+    const clientFile = join(dir, `${domain.name}.client.swift`);
+    const calls = callsOf.get(domain);
+    if (calls === undefined) {
+      await removeGenerated({ file: clientFile });
+      continue;
+    }
+    const text = swiftClient({
+      header: `${GENERATED} ${domain.name}.route.ts. Don't edit: it's rewritten when the routes change.`,
+      domain: domain.name,
+      calls,
+    });
+    if (await writeIfChanged({ file: clientFile, text })) {
+      changed.push(clientFile);
+    }
+  }
+  return { problems: [], changed };
+}
+
+// Whether the hand-written context.swift matches context.ts's Context, field
+// for field. When it doesn't, the message shows what to write.
+type ContextProblemsInput = {
+  ts: Ts;
+  checker: TypeScript.TypeChecker;
+  root: string;
+  source: TypeScript.SourceFile;
+};
+async function contextProblems(
+  input: ContextProblemsInput,
+): Promise<Array<string>> {
+  const checker = input.checker;
+  const module = checker.getSymbolAtLocation(input.source);
+  if (module === undefined) {
+    return [];
+  }
+  let symbol = checker.getExportsOfModule(module).find((exported): boolean => {
+    return exported.name === "Context";
+  });
+  if (symbol === undefined) {
+    return [
+      `${CONTEXT_TS}: export your Context type, like export { type Context }.`,
+    ];
+  }
+  if ((symbol.flags & input.ts.SymbolFlags.Alias) !== 0) {
+    symbol = checker.getAliasedSymbol(symbol);
+  }
+  const translation: Translation = {
+    ts: input.ts,
+    checker,
+    declarations: new Map(),
+    problems: [],
+    where: CONTEXT_TS,
+  };
+  swiftType({
+    translation,
+    type: checker.getDeclaredTypeOfSymbol(symbol),
+    hint: "Context",
+  });
+  if (translation.problems.length > 0) {
+    return translation.problems;
+  }
+  const expected = [...translation.declarations.values()];
+
+  let text: string;
+  try {
+    text = await readFile(join(input.root, CONTEXT_SWIFT), "utf8");
+  } catch {
+    return [
+      `${CONTEXT_SWIFT}: the app builds for iOS, so write context.ts's types in Swift here:\n\n${declarationsCode({ declarations: expected })}\n`,
+    ];
+  }
+  const written = readSwiftDeclarations({ text });
+  const problems: Array<string> = [];
+  for (const declaration of expected) {
+    const difference = shapeDifference({
+      expected: declaration.shape,
+      written: written.get(declaration.name),
+    });
+    if (difference !== undefined) {
+      problems.push(
+        `${CONTEXT_SWIFT}: ${declaration.name} doesn't match context.ts: ${difference}. Write it as:\n\n${declarationCode({ declaration })}\n`,
+      );
+    }
+  }
+  return problems;
+}
+
 // Writes every domain's clients from its routes. Returns what's wrong, if
 // anything, and which files it changed.
 type GenerateClientsInput = {
@@ -405,14 +755,22 @@ async function generateClients(
     }
   }
 
+  const contextFile = join(input.root, CONTEXT_TS);
+  const hasSwift = await exists({ file: join(input.root, "Package.swift") });
+  const hasContext = await exists({ file: contextFile });
+  const files = [...routeFiles];
+  if (hasSwift && hasContext) {
+    files.push(contextFile);
+  }
   const checked = program({
     ts,
     root: input.root,
-    files: routeFiles,
+    files,
   });
   const checker = checked.getTypeChecker();
   const problems: Array<string> = [];
   const changed: Array<string> = [];
+  const endpointsOf = new Map<Domain, Array<Endpoint>>();
   for (const domain of withRoutes) {
     const routeFile = join(input.root, domain.dir, `${domain.name}.route.ts`);
     const source = checked.getSourceFile(routeFile);
@@ -429,10 +787,39 @@ async function generateClients(
       problems.push(...clashes);
       continue;
     }
+    endpointsOf.set(domain, endpoints);
     const file = join(input.root, domain.dir, `${domain.name}.client.ts`);
     const text = typescriptClient({ domain, endpoints });
     if (await writeIfChanged({ file, text })) {
       changed.push(file);
+    }
+  }
+
+  if (!hasSwift) {
+    for (const domain of input.domains) {
+      for (const role of ["client", "schema"]) {
+        await removeGenerated({
+          file: join(input.root, domain.dir, `${domain.name}.${role}.swift`),
+        });
+      }
+    }
+    return { problems, changed };
+  }
+  const swift = await generateSwift({
+    ts,
+    checker,
+    root: input.root,
+    domains: input.domains,
+    endpointsOf,
+  });
+  problems.push(...swift.problems);
+  changed.push(...swift.changed);
+  if (hasContext) {
+    const source = checked.getSourceFile(contextFile);
+    if (source !== undefined) {
+      problems.push(
+        ...(await contextProblems({ ts, checker, root: input.root, source })),
+      );
     }
   }
   return { problems, changed };

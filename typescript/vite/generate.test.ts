@@ -15,7 +15,14 @@ type EndpointWithInput = Partial<Endpoint> & {
   path: string;
 };
 function endpointWith(input: EndpointWithInput): Endpoint {
-  return { params: [], query: [], json: [], outputs: [], ...input };
+  return {
+    params: [],
+    query: [],
+    json: [],
+    request: {} as Endpoint["request"], // only the Swift side reads it
+    outputs: [],
+    ...input,
+  };
 }
 
 describe("clientName", () => {
