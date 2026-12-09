@@ -5,6 +5,6 @@ export default defineConfig({
   worker: {
     name: "api-only",
     compatibilityDate: "2026-11-23",
-    entrypoint: "./src/api.worker.ts",
+    entrypoint: "./src/app/api.worker.ts",
   },
 });

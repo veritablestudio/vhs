@@ -5,10 +5,6 @@ dist/
 .env.*
 .DS_Store
 
-# Written by Nuxt UI and vue-router on every dev and build.
-auto-imports.d.ts
-components.d.ts
-typed-router.d.ts
 
 # Wrangler and workerd local state, and local secrets.
 .wrangler/

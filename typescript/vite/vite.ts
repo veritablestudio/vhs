@@ -2,8 +2,16 @@ import { access } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import type * as CloudflareVite from "@cloudflare/vite-plugin";
+import type { Plugin } from "vite";
+import {
+  findDomains,
+  layoutProblems,
+  pageFolders,
+  routeFiles,
+  type RouteFile,
+} from "./domain.ts";
 import { importFromApp } from "./resolve.ts";
-import { web, type NamedPlugin, type WebInput } from "./web.ts";
+import { web, type NamedPlugin, type WebOptions } from "./web.ts";
 
 // What runs on Cloudflare, and the web app's page, when the app has one.
 const CLOUDFLARE_CONFIG = "cloudflare.config.ts";
@@ -90,10 +98,55 @@ function prerenderWorker(input: PrerenderWorkerInput): WorkerConfig {
   };
 }
 
-// VHS: Cloudflare's plugin for every Worker in cloudflare.config.ts, then the
-// web app's plugins when there's an index.html.
+// virtual:vhs/routes: every domain's route file, imported, with its path.
+type RoutesModuleCodeInput = {
+  root: string;
+  files: Array<RouteFile>;
+};
+function routesModuleCode(input: RoutesModuleCodeInput): string {
+  const imports: Array<string> = [];
+  const entries: Array<string> = [];
+  input.files.forEach((file: RouteFile, index: number): void => {
+    const path = JSON.stringify(join(input.root, file.file));
+    imports.push(`import route${index} from ${path};`);
+    entries.push(
+      `  { path: ${JSON.stringify(file.path)}, route: route${index} },`,
+    );
+  });
+  return [...imports, "", "export const routes = [", ...entries, "];", ""].join(
+    "\n",
+  );
+}
+
+// Serves virtual:vhs/routes, which the API Worker hands to createServer.
+const ROUTES_ID = "virtual:vhs/routes";
+const RESOLVED_ROUTES_ID = "\0virtual:vhs/routes";
+type RoutesPluginInput = {
+  root: string;
+  files: Array<RouteFile>;
+};
+function routesPlugin(input: RoutesPluginInput): Plugin {
+  return {
+    name: "vhs:routes",
+    resolveId: (id: string): string | undefined => {
+      if (id === ROUTES_ID) {
+        return RESOLVED_ROUTES_ID;
+      }
+      return undefined;
+    },
+    load: (id: string): string | undefined => {
+      if (id !== RESOLVED_ROUTES_ID) {
+        return undefined;
+      }
+      return routesModuleCode({ root: input.root, files: input.files });
+    },
+  };
+}
+
+// VHS: Cloudflare's plugin for every Worker in cloudflare.config.ts, each
+// domain's routes, then the web app's plugins when there's an index.html.
 // siteUrl is required only when there's a web side: an API alone has no pages.
-type VhsInput = Omit<WebInput, "siteUrl"> & { siteUrl?: string };
+type VhsInput = WebOptions & { siteUrl?: string };
 async function vhs(
   input: VhsInput = {},
 ): Promise<Array<NamedPlugin | Array<NamedPlugin>>> {
@@ -101,6 +154,13 @@ async function vhs(
   if (!(await hasFile({ root, file: CLOUDFLARE_CONFIG }))) {
     throw new Error(
       `VHS apps run on Cloudflare: add ${CLOUDFLARE_CONFIG}, which lists their Workers.`,
+    );
+  }
+  const domains = await findDomains({ root });
+  const problems = await layoutProblems({ root, domains });
+  if (problems.length > 0) {
+    throw new Error(
+      `The app's layout breaks VHS's rules:\n- ${problems.join("\n- ")}`,
     );
   }
   const hasWeb = await hasFile({ root, file: WEB_PAGE });
@@ -132,6 +192,7 @@ async function vhs(
   // written every Worker.
   const plugins: Array<NamedPlugin | Array<NamedPlugin>> = [
     cloudflareVite.cloudflare(options),
+    routesPlugin({ root, files: await routeFiles({ root, domains }) }),
   ];
   if (hasWeb) {
     if (input.siteUrl === undefined) {
@@ -139,7 +200,13 @@ async function vhs(
         `This app has a web side (${WEB_PAGE}), so vhs() needs its address: vhs({ siteUrl: "https://example.com" }).`,
       );
     }
-    plugins.push(...(await web({ ...input, siteUrl: input.siteUrl })));
+    plugins.push(
+      ...(await web({
+        ...input,
+        siteUrl: input.siteUrl,
+        pageFolders: await pageFolders({ root, domains }),
+      })),
+    );
   }
   return plugins;
 }

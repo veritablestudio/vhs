@@ -4,7 +4,7 @@ import { bindings, defineConfig, defineWorker } from "cf/config";
 export const api = defineWorker({
   name: "superbia-api",
   compatibilityDate: "2026-11-23",
-  entrypoint: "./src/api.worker.ts",
+  entrypoint: "./src/app/api.worker.ts",
 });
 
 // The web Worker: VHS's code. Serves the built pages and passes /api/* on.

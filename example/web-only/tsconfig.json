@@ -12,10 +12,5 @@
     "noEmit": true,
     "types": ["vite/client", "node"]
   },
-  "include": [
-    "src",
-    "vite.config.ts",
-    "cloudflare.config.ts",
-    "typed-router.d.ts"
-  ]
+  "include": ["src", "vite.config.ts", "cloudflare.config.ts"]
 }

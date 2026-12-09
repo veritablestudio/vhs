@@ -87,33 +87,30 @@ afterAll((): void => {
 });
 
 describe("vp build", () => {
-  it("prerenders ssg pages to flat files", async () => {
-    const sunday = await builtFile({ file: "songs/sunday.html" });
-    expect(sunday).toContain("<title>Sunday · Superbia</title>");
-    expect(sunday).toContain("<h1");
-    expect(sunday).toContain("diner");
-    expect(sunday).toContain(
-      '<link rel="canonical" href="https://superbia.example/songs/sunday">',
+  it("prerenders a domain's pages under its folder's URL", async () => {
+    const song = await builtFile({ file: "song.html" });
+    expect(song).toContain("<title>Songs · Superbia</title>");
+    expect(song).toContain(
+      '<link rel="canonical" href="https://superbia.example/song">',
     );
   });
 
   it("prerenders UI SDK parts, styled by Tailwind", async () => {
-    const backstage = await builtFile({ file: "backstage.html" });
-    expect(backstage).toContain('data-slot="button"');
-    expect(backstage).toContain("Save the setlist");
+    const song = await builtFile({ file: "song.html" });
+    expect(song).toContain('data-slot="button"');
+    expect(song).toContain('data-slot="select-trigger"');
   });
 
-  it("writes the shell for static spa pages", async () => {
-    const rehearsal = await builtFile({ file: "rehearsal.html" });
-    expect(rehearsal).toMatch(/<div id="app"><\/div>/);
+  it("adds the app's script to index.html", async () => {
+    const home = await builtFile({ file: "index.html" });
+    expect(home).toMatch(/<script type="module"[^>]*src="\/assets\//);
   });
 
   it("writes 404.html, the sitemap and robots.txt", async () => {
     expect(await builtFile({ file: "404.html" })).toContain("Not found");
     const sitemap = await builtFile({ file: "sitemap.xml" });
-    expect(sitemap).toContain("https://superbia.example/songs/boho-days");
+    expect(sitemap).toContain("https://superbia.example/song");
     expect(sitemap).not.toContain("/404");
-    expect(sitemap).not.toContain("/rehearsal");
     expect(await builtFile({ file: "robots.txt" })).toContain("Sitemap:");
   });
 
@@ -140,13 +137,10 @@ describe("the Worker", () => {
   };
   const cases: Array<CaseInput> = [
     { path: "/", status: 200, contains: "Home · Superbia" },
-    { path: "/songs/sunday", status: 200, contains: "Sunday · Superbia" },
-    { path: "/rehearsal", status: 200, contains: '<div id="app"></div>' },
-    { path: "/api/songs", status: 200, contains: '"ok":true' },
-    { path: "/api/songs/rent", status: 404, contains: '"songNotFound"' },
+    { path: "/song", status: 200, contains: "Songs · Superbia" },
+    { path: "/api/song", status: 200, contains: '"Louder Than Words"' },
     { path: "/api/nope", status: 404, contains: '"noSuchRoute"' },
-    { path: "/room/42", status: 200, contains: '<div id="app"></div>' },
-    { path: "/songs/rent", status: 404, contains: "Not found" },
+    { path: "/song/rent", status: 404, contains: "Not found" },
   ];
 
   it.each(cases)("answers $path with $status", async (input: CaseInput) => {

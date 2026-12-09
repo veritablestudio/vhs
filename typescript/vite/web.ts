@@ -6,6 +6,7 @@ import type { Plugin, ViteBuilder } from "vite";
 import type { Options as VueRouterOptions } from "vue-router/unplugin";
 import type * as VueRouterVite from "vue-router/vite";
 import { prerender } from "./build.ts";
+import type { PageFolder } from "./domain.ts";
 import { startRenderer } from "./renderer.ts";
 import type { RenderMode } from "./prerender.ts";
 import { importFromApp, missingPackages } from "./resolve.ts";
@@ -17,8 +18,9 @@ type NamedPlugin = { name: string };
 const VIRTUAL_ID = "virtual:vhs/web";
 const RESOLVED_VIRTUAL_ID = "\0virtual:vhs/web";
 
-// The app's src/main.ts, for VHS's prerender Worker to import.
+// The app's start, for the browser and VHS's prerender Worker to import.
 const ENTRY_ID = "virtual:vhs/entry";
+const ENTRY = "src/app/main.ts";
 
 // What every VHS web app styles with; vhs() stops if one is missing.
 const UI_PACKAGES = ["@ui-sdk/vue", "@ui-sdk/core", "tailwindcss"];
@@ -30,10 +32,7 @@ function virtualModuleCode(input: VirtualModuleCodeInput): string {
 }
 
 // Serves virtual:vhs/web, and points virtual:vhs/entry at the app's main.
-type VirtualModulePluginInput = {
-  origin: string;
-  entry: string;
-};
+type VirtualModulePluginInput = { origin: string };
 function virtualModulePlugin(input: VirtualModulePluginInput): Plugin {
   let root = process.cwd();
   return {
@@ -46,7 +45,7 @@ function virtualModulePlugin(input: VirtualModulePluginInput): Plugin {
         return RESOLVED_VIRTUAL_ID;
       }
       if (id === ENTRY_ID) {
-        return resolve(root, input.entry);
+        return resolve(root, ENTRY);
       }
       return undefined;
     },
@@ -55,6 +54,25 @@ function virtualModulePlugin(input: VirtualModulePluginInput): Plugin {
         return undefined;
       }
       return virtualModuleCode({ origin: input.origin });
+    },
+  };
+}
+
+// Adds the app's script to index.html, so the page itself holds no code.
+function scriptPlugin(): Plugin {
+  return {
+    name: "vhs:web:script",
+    transformIndexHtml: {
+      order: "pre", // before Vite bundles the scripts it finds
+      handler: () => {
+        return [
+          {
+            tag: "script",
+            attrs: { type: "module", src: `/${ENTRY}` },
+            injectTo: "body",
+          },
+        ];
+      },
     },
   };
 }
@@ -114,20 +132,22 @@ function buildPlugin(input: BuildPluginInput): Plugin {
   };
 }
 
-// The web side's plugins: Vue, file routes, Tailwind, SSG and SPA.
-type WebInput = {
-  siteUrl: string;
+// The web side's plugins: Vue, file routes from every page/, Tailwind, SSG
+// and SPA.
+type WebOptions = {
   render?: RenderMode;
-  entry?: string;
   vue?: VuePluginOptions;
   vueRouter?: VueRouterOptions;
+};
+type WebInput = WebOptions & {
+  siteUrl: string;
+  pageFolders: Array<PageFolder>;
 };
 async function web(
   input: WebInput,
 ): Promise<Array<NamedPlugin | Array<NamedPlugin>>> {
   const origin = siteOrigin({ siteUrl: input.siteUrl });
   const render = input.render ?? "ssg";
-  const entry = input.entry ?? "src/main.ts";
 
   const root = process.cwd();
   const missing = await missingPackages({ root, names: UI_PACKAGES });
@@ -154,14 +174,17 @@ async function web(
 
   return [
     vueRouterVite.default({
+      routesFolder: input.pageFolders,
+      dts: "src/app/route.d.ts",
       caseSensitive: true, // one URL per page
       ...input.vueRouter,
     }), // must come before vue
     vuePlugin.default(input.vue),
     tailwindVite.default(),
-    virtualModulePlugin({ origin, entry }),
+    virtualModulePlugin({ origin }),
+    scriptPlugin(),
     buildPlugin({ origin, render }),
   ];
 }
 
-export { web, type NamedPlugin, type WebInput };
+export { web, type NamedPlugin, type WebInput, type WebOptions };

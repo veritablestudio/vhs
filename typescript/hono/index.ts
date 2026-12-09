@@ -1,2 +1,5 @@
 // @veritable/vhs/hono: what the API Worker imports.
-export { createServer, jsonFromResult } from "./server.ts";
+// The types of virtual:vhs/routes; a declaration file can only be referenced.
+// oxlint-disable-next-line typescript/triple-slash-reference
+/// <reference path="./virtual.d.ts" />
+export { createServer, jsonFromResult, type ApiRoute } from "./server.ts";

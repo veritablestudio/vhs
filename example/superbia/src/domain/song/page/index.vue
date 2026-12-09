@@ -1,0 +1,95 @@
+<script setup lang="ts">
+import { Button } from "@ui-sdk/vue/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from "@ui-sdk/vue/select";
+import { resultFromCall } from "@veritable/vhs/client";
+import type { Result } from "@veritable/vhs/result";
+import { useSeo } from "@veritable/vhs/vue";
+import { computed, onMounted, ref } from "vue";
+import { song } from "../song.client.ts";
+import type { Song } from "../song.schema.ts";
+
+// The setlist: built as HTML, then the songs load from the API.
+useSeo({ title: "Songs" });
+
+const setlist = ref<Result<Array<Song>> | undefined>(undefined);
+const opener = ref<string | undefined>(undefined);
+
+// Asks the API for every song; the button stays pending until it answers.
+async function loadSongs(): Promise<void> {
+  setlist.value = await resultFromCall({ call: song.index.$get() });
+}
+
+const songs = computed((): Array<Song> => {
+  if (setlist.value === undefined || !setlist.value.ok) {
+    return [];
+  }
+  return setlist.value.value;
+});
+
+// The picked opener's title, or undefined until one is picked.
+const openerTitle = computed((): string | undefined => {
+  const picked = songs.value.find((each: Song): boolean => {
+    return each.slug === opener.value;
+  });
+  if (picked === undefined) {
+    return undefined;
+  }
+  return picked.title;
+});
+
+onMounted(loadSongs);
+</script>
+
+<template>
+  <main class="mx-auto max-w-lg space-y-8 p-6">
+    <h1 class="text-2xl font-semibold">Songs</h1>
+
+    <p v-if="setlist === undefined">Loading the songs…</p>
+    <p v-else-if="!setlist.ok">{{ setlist.error.message }}</p>
+    <ol v-else class="list-decimal space-y-1 pl-6">
+      <li v-for="each in songs" :key="each.slug">{{ each.title }}</li>
+    </ol>
+
+    <Button
+      class="rounded-md bg-primary px-3 py-1.5 text-white data-pending:opacity-60"
+      @click="loadSongs"
+    >
+      <span data-show="idle">Reload the songs</span>
+      <span data-show="pending">Loading…</span>
+    </Button>
+
+    <Select v-model="opener" placeholder="Pick a song">
+      <SelectLabel class="block text-sm text-neutral-600">Opener</SelectLabel>
+      <SelectTrigger class="mt-1 rounded-md border px-3 py-1.5">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent class="rounded-md border bg-white p-1 shadow">
+        <SelectItem
+          v-for="each in songs"
+          :key="each.slug"
+          :value="each.slug"
+          class="rounded px-2 py-1 data-highlighted:bg-violet-100"
+          >{{ each.title }}</SelectItem
+        >
+      </SelectContent>
+    </Select>
+    <p v-if="openerTitle === undefined" data-testid="opener">No opener yet.</p>
+    <p v-else data-testid="opener">Opener: {{ openerTitle }}</p>
+
+    <RouterLink to="/" class="block text-primary">Home</RouterLink>
+  </main>
+</template>
+
+<style>
+[data-slot="button"]:not([data-pending]) [data-show="pending"],
+[data-slot="button"][data-pending] [data-show="idle"] {
+  display: none;
+}
+</style>

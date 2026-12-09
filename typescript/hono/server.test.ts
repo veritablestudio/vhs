@@ -17,7 +17,7 @@ const api = new Hono()
   .get("/locked", () => {
     throw new HTTPException(403, { message: "Members only." });
   });
-const app = createServer({ api });
+const app = createServer({ routes: [{ path: "", route: api }] });
 
 type RequestInput = { path: string };
 async function request(input: RequestInput): Promise<Response> {
@@ -86,7 +86,8 @@ describe("createServer", () => {
         });
       },
     );
-    const response = await createServer({ api: greeter }).request(
+    const server = createServer({ routes: [{ path: "", route: greeter }] });
+    const response = await server.request(
       "/api/hello",
       {},
       { GREETING: "Louder than words" },
@@ -94,6 +95,32 @@ describe("createServer", () => {
     expect(await response.json()).toEqual({
       ok: true,
       value: "Louder than words",
+    });
+  });
+
+  it("mounts each domain's routes under its own path", async () => {
+    const song = new Hono().get("/:slug", (context) => {
+      return jsonFromResult({
+        context,
+        result: success({ value: context.req.param("slug") }),
+      });
+    });
+    const room = new Hono().get("/", (context) => {
+      return jsonFromResult({ context, result: success({ value: "rooms" }) });
+    });
+    const server = createServer({
+      routes: [
+        { path: "/song", route: song },
+        { path: "/room", route: room },
+      ],
+    });
+    expect(await (await server.request("/api/song/sunday")).json()).toEqual({
+      ok: true,
+      value: "sunday",
+    });
+    expect(await (await server.request("/api/room")).json()).toEqual({
+      ok: true,
+      value: "rooms",
     });
   });
 

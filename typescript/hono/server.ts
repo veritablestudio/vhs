@@ -1,4 +1,4 @@
-import { Hono, type Context, type Env as HonoEnv } from "hono";
+import { Hono, type Context, type Schema } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { HTTPException } from "hono/http-exception";
 import { requestId } from "hono/request-id";
@@ -69,19 +69,26 @@ function errorResponse(input: ErrorResponseInput): Response {
   });
 }
 
-// The API Worker: the app's routes at /api, and every error as a Result.
+// One domain's routes and where they mount: song.route.ts at /song.
+type ApiRoute = {
+  path: string;
+  // oxlint-disable-next-line typescript/no-explicit-any -- each domain declares its own env
+  route: Hono<any, Schema, string>;
+};
+
+// The API Worker: each domain's routes under /api, every error as a Result.
 // It never serves pages; the web Worker does.
-type CreateServerInput<Api extends HonoEnv> = { api: Hono<Api> };
-function createServer<Api extends HonoEnv>(
-  input: CreateServerInput<Api>,
-): Hono {
+type CreateServerInput = { routes: Array<ApiRoute> };
+function createServer(input: CreateServerInput): Hono {
   const app = new Hono();
   app.use(requestId());
   app.onError((error: Error, context: Context): Response => {
     return errorResponse({ error, context });
   });
 
-  app.route("/api", input.api);
+  for (const route of input.routes) {
+    app.route(`/api${route.path}`, route.route);
+  }
   app.notFound((context: Context): Response => {
     return jsonFromResult({
       context,
@@ -91,4 +98,4 @@ function createServer<Api extends HonoEnv>(
   return app;
 }
 
-export { createServer, jsonFromResult };
+export { createServer, jsonFromResult, type ApiRoute };
