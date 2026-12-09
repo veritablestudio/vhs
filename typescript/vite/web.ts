@@ -1,4 +1,5 @@
-import { resolve } from "node:path";
+import { readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import type * as TailwindVite from "@tailwindcss/vite";
 import type * as VuePlugin from "@vitejs/plugin-vue";
 import type { Options as VuePluginOptions } from "@vitejs/plugin-vue";
@@ -18,6 +19,13 @@ type NamedPlugin = { name: string };
 const VIRTUAL_ID = "virtual:vhs/web";
 const RESOLVED_VIRTUAL_ID = "\0virtual:vhs/web";
 
+// VHS's own version, from its package.json, for the welcome page's label.
+const VHS_VERSION = (
+  JSON.parse(
+    readFileSync(join(import.meta.dirname, "../../package.json"), "utf8"),
+  ) as { version: string }
+).version;
+
 // The app's start, for the browser and VHS's prerender Worker to import.
 const ENTRY_ID = "virtual:vhs/entry";
 const ENTRY = "src/app/main.ts";
@@ -34,6 +42,7 @@ function virtualModuleCode(input: VirtualModuleCodeInput): string {
   return [
     `export const siteOrigin = ${JSON.stringify(input.origin)};`,
     `export const hasApi = ${JSON.stringify(input.hasApi)};`,
+    `export const vhsVersion = ${JSON.stringify(VHS_VERSION)};`,
     "",
   ].join("\n");
 }

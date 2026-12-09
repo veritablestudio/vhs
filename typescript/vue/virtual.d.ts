@@ -7,5 +7,8 @@ declare module "virtual:vhs/web" {
   // Whether the app has an API Worker to ask for its context.
   const hasApi: boolean;
 
-  export { hasApi, siteOrigin };
+  // VHS's own version, like "0.1.0".
+  const vhsVersion: string;
+
+  export { hasApi, siteOrigin, vhsVersion };
 }

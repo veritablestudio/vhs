@@ -1,4 +1,11 @@
 <!-- The page a fresh VHS app opens on, until you write your own. -->
+<script setup lang="ts">
+// The types of virtual:vhs/web; a declaration file can only be referenced.
+// oxlint-disable-next-line typescript/triple-slash-reference
+/// <reference path="./virtual.d.ts" />
+import { vhsVersion } from "virtual:vhs/web";
+</script>
+
 <template>
   <main class="welcome">
     <svg
@@ -213,6 +220,9 @@
         class="rule"
         d="M 162 86 H 238 M 162 102 H 238 M 162 118 H 238 M 162 134 H 238 M 162 150 H 238 M 162 166 H 238"
       />
+      <text class="handwriting" x="200" y="98" text-anchor="middle">
+        v{{ vhsVersion }}
+      </text>
     </svg>
 
     <h1 class="title">VHS</h1>
@@ -340,6 +350,15 @@
 
 .label {
   fill: #efe9dd;
+}
+
+.handwriting {
+  font-family: "Marker Felt", "Bradley Hand", "Segoe Print", cursive;
+  font-size: 17px;
+  fill: #23305a; /* ballpoint blue */
+  transform: rotate(-3deg);
+  transform-box: fill-box;
+  transform-origin: center;
 }
 
 .rule {
