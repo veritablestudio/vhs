@@ -27,7 +27,7 @@ ships it all as one Cloudflare Worker.
       src/pages/          one .vue file per page
       src/server.ts       the API (optional: without it, a static site)
 
-`examples/superbia` is a complete app: prerendered pages, a dynamic `ssg`
+`example/superbia` is a complete app: prerendered pages, a dynamic `ssg`
 route, an `spa` page that calls the API, a dynamic `spa` route, and a 404.
 
 ### vite.config.ts
@@ -211,4 +211,4 @@ An import path is named after its tape:
     pnpm vp fmt --check
     pnpm vp test
 
-`vp test` also builds `examples/superbia` and checks every route in workerd.
+`vp test` also builds `example/superbia` and checks every route in workerd.

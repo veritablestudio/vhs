@@ -7,8 +7,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 // the prerender Worker in workerd), then `vp preview`, which runs the built
 // Workers in workerd, Cloudflare's runtime. superbia has both sides;
 // web-only and api-only keep each side working alone.
-const EXAMPLES = join(import.meta.dirname, "../../examples");
-const APP = join(EXAMPLES, "superbia");
+const EXAMPLE = join(import.meta.dirname, "../../example");
+const APP = join(EXAMPLE, "superbia");
 const OUTPUT = join(APP, ".cloudflare/output/v1/workers");
 const CLIENT = join(OUTPUT, "default/assets");
 const PORT = 4890;
@@ -153,13 +153,13 @@ describe("the Worker", () => {
   it.todo("answers /songs/rent with 404.html and a 404");
 });
 
-describe("a web app alone (examples/web-only)", () => {
+describe("a web app alone (example/web-only)", () => {
   const origin = "http://localhost:4891";
   let server: ChildProcess | undefined = undefined;
 
   beforeAll(async (): Promise<void> => {
     server = await startExample({
-      app: join(EXAMPLES, "web-only"),
+      app: join(EXAMPLE, "web-only"),
       port: 4891,
     });
   }, 120_000);
@@ -181,13 +181,13 @@ describe("a web app alone (examples/web-only)", () => {
   });
 });
 
-describe("an API alone (examples/api-only)", () => {
+describe("an API alone (example/api-only)", () => {
   const origin = "http://localhost:4892";
   let server: ChildProcess | undefined = undefined;
 
   beforeAll(async (): Promise<void> => {
     server = await startExample({
-      app: join(EXAMPLES, "api-only"),
+      app: join(EXAMPLE, "api-only"),
       port: 4892,
     });
   }, 120_000);
