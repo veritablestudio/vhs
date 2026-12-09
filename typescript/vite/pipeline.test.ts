@@ -145,6 +145,17 @@ describe("vp build", () => {
     expect(web).toContain('"worker":"superbia-api"');
     await access(join(OUTPUT, "superbia-api/worker.config.json"));
   });
+
+  it("writes each domain's Swift, since the app has a Package.swift", async () => {
+    const song = join(APP, "src/domain/song");
+    const client = await readFile(join(song, "song.client.swift"), "utf8");
+    expect(client).toContain(
+      "func get(slug: String) async -> Result<Song, AppError> {",
+    );
+    expect(client).toContain("let song = SongClient()");
+    const schema = await readFile(join(song, "song.schema.swift"), "utf8");
+    expect(schema).toContain("struct Song: Codable, Equatable, Sendable {");
+  });
 });
 
 describe("the Worker", () => {

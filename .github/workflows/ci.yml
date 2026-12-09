@@ -22,5 +22,8 @@ jobs:
       - run: pnpm --filter superbia exec vue-tsc --noEmit
       - run: pnpm --filter web-only exec vue-tsc --noEmit
       - run: pnpm --filter api-only exec tsc --noEmit
+      # The Swift runtime, and superbia's generated Swift, compile and pass
+      - run: swift test
+      - run: swift build --package-path example/superbia
       # Generated files (clients, route types) must be committed as built
       - run: git diff --exit-code
