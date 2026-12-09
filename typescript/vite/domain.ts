@@ -17,6 +17,9 @@ const ROLES = [
   "test",
 ];
 
+// Top-level domains VHS's own routes already use, like /api/context.
+const RESERVED_DOMAINS = ["/context"];
+
 // Views live in these folders: page/ on a URL, component/ inside views.
 const VIEW_FOLDERS = ["page", "component"];
 const VIEW_EXTENSIONS = [".vue", ".swift"];
@@ -193,6 +196,11 @@ async function layoutProblems(
   }
 
   for (const domain of input.domains) {
+    if (RESERVED_DOMAINS.includes(domain.path)) {
+      problems.push(
+        `${domain.dir}/: /api${domain.path} is VHS's own route. Name the domain something else.`,
+      );
+    }
     for (const file of await namesInside({
       dir: join(input.root, domain.dir),
       kind: "file",

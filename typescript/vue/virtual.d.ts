@@ -4,5 +4,8 @@ declare module "virtual:vhs/web" {
   // The site's address with no trailing slash, like "https://superbia.example".
   const siteOrigin: string;
 
-  export { siteOrigin };
+  // Whether the app has an API Worker to ask for its context.
+  const hasApi: boolean;
+
+  export { hasApi, siteOrigin };
 }

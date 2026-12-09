@@ -26,13 +26,23 @@ const ENTRY = "src/app/main.ts";
 const UI_PACKAGES = ["@ui-sdk/vue", "@ui-sdk/core", "tailwindcss"];
 
 // virtual:vhs/web: the site origin, from vhs({ siteUrl }).
-type VirtualModuleCodeInput = { origin: string };
+type VirtualModuleCodeInput = {
+  origin: string;
+  hasApi: boolean;
+};
 function virtualModuleCode(input: VirtualModuleCodeInput): string {
-  return `export const siteOrigin = ${JSON.stringify(input.origin)};\n`;
+  return [
+    `export const siteOrigin = ${JSON.stringify(input.origin)};`,
+    `export const hasApi = ${JSON.stringify(input.hasApi)};`,
+    "",
+  ].join("\n");
 }
 
 // Serves virtual:vhs/web, and points virtual:vhs/entry at the app's main.
-type VirtualModulePluginInput = { origin: string };
+type VirtualModulePluginInput = {
+  origin: string;
+  hasApi: boolean;
+};
 function virtualModulePlugin(input: VirtualModulePluginInput): Plugin {
   let root = process.cwd();
   return {
@@ -53,7 +63,7 @@ function virtualModulePlugin(input: VirtualModulePluginInput): Plugin {
       if (id !== RESOLVED_VIRTUAL_ID) {
         return undefined;
       }
-      return virtualModuleCode({ origin: input.origin });
+      return virtualModuleCode({ origin: input.origin, hasApi: input.hasApi });
     },
   };
 }
@@ -139,7 +149,10 @@ type WebOptions = {
   vue?: VuePluginOptions;
   vueRouter?: VueRouterOptions;
 };
-type WebInput = WebOptions & { siteUrl: string };
+type WebInput = WebOptions & {
+  siteUrl: string;
+  hasApi: boolean;
+};
 async function web(
   input: WebInput,
 ): Promise<Array<NamedPlugin | Array<NamedPlugin>>> {
@@ -187,7 +200,7 @@ async function web(
     }), // must come before vue
     vuePlugin.default(input.vue),
     tailwindVite.default(),
-    virtualModulePlugin({ origin }),
+    virtualModulePlugin({ origin, hasApi: input.hasApi }),
     scriptPlugin(),
     buildPlugin({ origin, render }),
   ];

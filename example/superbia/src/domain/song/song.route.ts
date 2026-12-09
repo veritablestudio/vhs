@@ -4,10 +4,10 @@ import { song } from "./song.service.ts";
 
 // The song routes, mounted at /api/song.
 export default new Hono()
-  .get("/", (context) => {
-    return jsonFromResult({ context, result: song.list() });
+  .get("/", (c) => {
+    return jsonFromResult({ c, result: song.list() });
   })
-  .get("/:slug", (context) => {
-    const slug = context.req.param("slug");
-    return jsonFromResult({ context, result: song.get({ slug }) });
+  .get("/:slug", (c) => {
+    const slug = c.req.param("slug");
+    return jsonFromResult({ c, result: song.get({ slug }) });
   });

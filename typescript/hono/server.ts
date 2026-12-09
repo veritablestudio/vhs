@@ -3,9 +3,11 @@ import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { HTTPException } from "hono/http-exception";
 import { requestId } from "hono/request-id";
 import type { TypedResponse } from "hono";
+import type { ContextFromRequest } from "../context/index.ts";
 import {
   APP_ERROR_CATEGORIES,
   failure,
+  success,
   type AppErrorCategory,
   type Result,
 } from "../result/index.ts";
@@ -13,7 +15,7 @@ import {
 // A Result as Hono JSON with its category's status, typed for createApi.
 // Never cached: a refetch after a write must see the write.
 type JsonFromResultInput<Value> = {
-  context: Context;
+  c: Context; // Hono's own context: this request and its response
   result: Result<Value>;
 };
 function jsonFromResult<Value>(
@@ -23,7 +25,7 @@ function jsonFromResult<Value>(
   if (!input.result.ok) {
     status = APP_ERROR_CATEGORIES[input.result.error.category].status;
   }
-  return input.context.json(
+  return input.c.json(
     input.result,
     status as ContentfulStatusCode, // every category status has a body
     { "cache-control": "no-store" },
@@ -49,22 +51,19 @@ function categoryForStatus(input: CategoryForStatusInput): AppErrorCategory {
 // A thrown error as a failure Result; unexpected ones are logged, not shown.
 type ErrorResponseInput = {
   error: Error;
-  context: Context;
+  c: Context;
 };
 function errorResponse(input: ErrorResponseInput): Response {
   if (input.error instanceof HTTPException) {
     const category = categoryForStatus({ status: input.error.status });
     return jsonFromResult({
-      context: input.context,
+      c: input.c,
       result: failure({ category, message: input.error.message }),
     });
   }
-  console.error(
-    `Request ${input.context.get("requestId")} failed:`,
-    input.error,
-  );
+  console.error(`Request ${input.c.get("requestId")} failed:`, input.error);
   return jsonFromResult({
-    context: input.context,
+    c: input.c,
     result: failure({ category: "internal", code: "unexpected" }),
   });
 }
@@ -76,22 +75,43 @@ type ApiRoute = {
   route: Hono<any, Schema, string>;
 };
 
-// The API Worker: each domain's routes under /api, every error as a Result.
-// It never serves pages; the web Worker does.
-type CreateServerInput = { routes: Array<ApiRoute> };
-function createServer(input: CreateServerInput): Hono {
-  const app = new Hono();
+// The API Worker: the app's context for each request, each domain's routes
+// under /api, and every error as a Result. It never serves pages.
+// Without contextFromRequest, every request's context is {}.
+type CreateServerInput<AppContext> = {
+  routes: Array<ApiRoute>;
+  contextFromRequest?: ContextFromRequest<AppContext>;
+};
+type ServerEnv = { Variables: { context: unknown } };
+function createServer<AppContext>(
+  input: CreateServerInput<AppContext>,
+): Hono<ServerEnv> {
+  const app = new Hono<ServerEnv>();
   app.use(requestId());
-  app.onError((error: Error, context: Context): Response => {
-    return errorResponse({ error, context });
+  app.use(async (c, next): Promise<void> => {
+    let context: unknown = {};
+    if (input.contextFromRequest !== undefined) {
+      context = await input.contextFromRequest({
+        request: c.req.raw,
+        env: c.env,
+      });
+    }
+    c.set("context", context);
+    await next();
+  });
+  app.onError((error: Error, c: Context): Response => {
+    return errorResponse({ error, c });
   });
 
+  app.get("/api/context", (c) => {
+    return jsonFromResult({ c, result: success({ value: c.var.context }) });
+  }); // what the browser and apps hold as their context
   for (const route of input.routes) {
     app.route(`/api${route.path}`, route.route);
   }
-  app.notFound((context: Context): Response => {
+  app.notFound((c: Context): Response => {
     return jsonFromResult({
-      context,
+      c,
       result: failure({ category: "notFound", code: "noSuchRoute" }),
     });
   });

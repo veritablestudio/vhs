@@ -4,9 +4,9 @@ import { success, type Result } from "../result/index.ts";
 import { createApi, resultFromCall } from "./client.ts";
 import { jsonFromResult } from "../hono/server.ts";
 
-const api = new Hono().get("/songs", (context) => {
+const api = new Hono().get("/songs", (c) => {
   return jsonFromResult({
-    context,
+    c,
     result: success({ value: [{ slug: "sunday", title: "Sunday" }] }),
   });
 });

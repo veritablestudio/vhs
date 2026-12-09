@@ -5,9 +5,9 @@ import { success } from "../result/index.ts";
 import { createServer, jsonFromResult } from "./server.ts";
 
 const api = new Hono()
-  .get("/songs", (context) => {
+  .get("/songs", (c) => {
     return jsonFromResult({
-      context,
+      c,
       result: success({ value: ["30/90", "Sunday"] }),
     });
   })
@@ -79,10 +79,10 @@ describe("createServer", () => {
   it("passes the Worker's bindings to the api", async () => {
     const greeter = new Hono<{ Bindings: { GREETING: string } }>().get(
       "/hello",
-      (context) => {
+      (c) => {
         return jsonFromResult({
-          context,
-          result: success({ value: context.env.GREETING }),
+          c,
+          result: success({ value: c.env.GREETING }),
         });
       },
     );
@@ -99,14 +99,14 @@ describe("createServer", () => {
   });
 
   it("mounts each domain's routes under its own path", async () => {
-    const song = new Hono().get("/:slug", (context) => {
+    const song = new Hono().get("/:slug", (c) => {
       return jsonFromResult({
-        context,
-        result: success({ value: context.req.param("slug") }),
+        c,
+        result: success({ value: c.req.param("slug") }),
       });
     });
-    const room = new Hono().get("/", (context) => {
-      return jsonFromResult({ context, result: success({ value: "rooms" }) });
+    const room = new Hono().get("/", (c) => {
+      return jsonFromResult({ c, result: success({ value: "rooms" }) });
     });
     const server = createServer({
       routes: [
@@ -122,6 +122,52 @@ describe("createServer", () => {
       ok: true,
       value: "rooms",
     });
+  });
+
+  it("builds the app's context once per request, for routes to read", async () => {
+    type Context = { user: { name: string } | null };
+    const whoami = new Hono<{ Variables: { context: Context } }>().get(
+      "/",
+      (c) => {
+        return jsonFromResult({
+          c,
+          result: success({ value: c.var.context.user?.name }),
+        });
+      },
+    );
+    const server = createServer<Context>({
+      routes: [{ path: "/whoami", route: whoami }],
+      contextFromRequest: ({ request }): Context => {
+        const name = request.headers.get("x-name");
+        if (name === null) {
+          return { user: null };
+        }
+        return { user: { name } };
+      },
+    });
+    const response = await server.request("/api/whoami", {
+      headers: { "x-name": "Susan" },
+    });
+    expect(await response.json()).toEqual({ ok: true, value: "Susan" });
+  });
+
+  it("answers /api/context with the request's context", async () => {
+    const server = createServer({
+      routes: [],
+      contextFromRequest: () => {
+        return { user: null, stage: "local" };
+      },
+    });
+    const response = await server.request("/api/context");
+    expect(await response.json()).toEqual({
+      ok: true,
+      value: { user: null, stage: "local" },
+    });
+  });
+
+  it("uses an empty context when the app doesn't build one", async () => {
+    const response = await request({ path: "/api/context" });
+    expect(await response.json()).toEqual({ ok: true, value: {} });
   });
 
   it("adds a request id to every response", async () => {

@@ -133,6 +133,17 @@ describe("layoutProblems", () => {
     expect(problems[2]).toContain("src/domain/songs.ts");
   });
 
+  it("reserves /context for VHS's own route", async () => {
+    const app = await appWith({
+      files: ["src/domain/context/context.util.ts"],
+    });
+    const domains = await findDomains({ root: app });
+    const problems = await layoutProblems({ root: app, domains });
+    expect(problems).toEqual([
+      "src/domain/context/: /api/context is VHS's own route. Name the domain something else.",
+    ]);
+  });
+
   it("keeps code out of page/ and component/", async () => {
     const app = await appWith({
       files: ["src/domain/song/page/load.ts"],

@@ -153,6 +153,7 @@ async function vhs(
       ...(await web({
         ...input,
         siteUrl: input.siteUrl,
+        hasApi: workers.length > 0, // the API is the web Worker's neighbor
       })),
     );
   }

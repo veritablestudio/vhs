@@ -6,6 +6,7 @@ import {
   createSSRApp,
   type App,
   type Component,
+  type Ref,
 } from "vue";
 import {
   createMemoryHistory,
@@ -24,15 +25,18 @@ import {
   preloadLinks,
   type SsrManifest,
 } from "./html.ts";
+import { CONTEXT_KEY, loadContext, startingContext } from "./context.ts";
 import { shouldHydrate } from "./hydrate.ts";
 
-// What src/main.ts passes: the root component, setup for plugins, scroll.
+// What src/app/main.ts passes: the root component, the guest context from
+// src/app/context.ts, setup for plugins, and scroll.
 type SetupInput = {
   app: App;
   router: Router;
 };
 type CreateAppInput = {
   app: Component;
+  context?: unknown; // the guest, until the API says who this is
   setup?: (input: SetupInput) => void | Promise<void>;
   scrollBehavior?: RouterScrollBehavior;
 };
@@ -58,6 +62,7 @@ type BuildInput = {
 type Built = {
   app: App;
   router: Router;
+  context: Ref<unknown>;
 };
 async function build(input: BuildInput): Promise<Built> {
   let app = createBrowserApp(input.input.app);
@@ -65,6 +70,8 @@ async function build(input: BuildInput): Promise<Built> {
     app = createSSRApp(input.input.app);
   }
   app.use(input.head);
+  const context = startingContext({ guest: input.input.context });
+  app.provide(CONTEXT_KEY, context);
 
   const router = createRouter({
     history: input.history,
@@ -75,7 +82,7 @@ async function build(input: BuildInput): Promise<Built> {
 
   await input.input.setup?.({ app, router });
   app.use(router);
-  return { app, router };
+  return { app, router, context };
 }
 
 // The browser: hydrate a prerendered page or render the shell, then mount.
@@ -93,6 +100,7 @@ async function start(input: StartInput): Promise<void> {
   }
   await built.router.isReady();
   built.app.mount("#app");
+  await loadContext({ context: built.context }); // after hydrating as the guest
 }
 
 // The prerender: one page to HTML, with its chunks and head tags.

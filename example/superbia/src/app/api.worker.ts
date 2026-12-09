@@ -1,5 +1,12 @@
 import { createServer } from "@veritable/vhs/hono";
 import { routes } from "virtual:vhs/routes";
+import { GUEST, type Context } from "./context.ts";
 
-// The API Worker: every domain's routes, each under /api/<domain>.
-export default createServer({ routes });
+// The API Worker: every domain's routes, each under /api/<domain>, with the
+// context built once per request. Everyone is a guest until there's login.
+export default createServer<Context>({
+  routes,
+  contextFromRequest: (): Context => {
+    return GUEST;
+  },
+});

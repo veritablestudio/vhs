@@ -162,6 +162,7 @@ describe("the Worker", () => {
     { path: "/api/song", status: 200, contains: '"Louder Than Words"' },
     { path: "/api/song/sunday", status: 200, contains: '"Sunday"' },
     { path: "/api/song/rent", status: 404, contains: '"songNotFound"' },
+    { path: "/api/context", status: 200, contains: '"value":{"user":null}' },
     { path: "/api/nope", status: 404, contains: '"noSuchRoute"' },
     { path: "/song/rent", status: 404, contains: "Not found" },
   ];
@@ -286,8 +287,8 @@ describe("vp dev, while a domain is added (example/superbia)", () => {
         'import { jsonFromResult } from "@veritable/vhs/hono";',
         'import { success } from "@veritable/vhs/result";',
         'import { Hono } from "hono";',
-        'export default new Hono().get("/", (context) => {',
-        '  return jsonFromResult({ context, result: success({ value: "One more" }) });',
+        'export default new Hono().get("/", (c) => {',
+        '  return jsonFromResult({ c, result: success({ value: "One more" }) });',
         "});",
         "",
       ].join("\n"),
