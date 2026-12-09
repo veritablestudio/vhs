@@ -92,9 +92,10 @@ function prerenderWorker(input: PrerenderWorkerInput): WorkerConfig {
 
 // VHS: Cloudflare's plugin for every Worker in cloudflare.config.ts, then the
 // web app's plugins when there's an index.html.
-type VhsInput = WebInput;
+// siteUrl is required only when there's a web side: an API alone has no pages.
+type VhsInput = Omit<WebInput, "siteUrl"> & { siteUrl?: string };
 async function vhs(
-  input: VhsInput,
+  input: VhsInput = {},
 ): Promise<Array<NamedPlugin | Array<NamedPlugin>>> {
   const root = process.cwd();
   if (!(await hasFile({ root, file: CLOUDFLARE_CONFIG }))) {
@@ -133,7 +134,12 @@ async function vhs(
     cloudflareVite.cloudflare(options),
   ];
   if (hasWeb) {
-    plugins.push(...(await web(input)));
+    if (input.siteUrl === undefined) {
+      throw new Error(
+        `This app has a web side (${WEB_PAGE}), so vhs() needs its address: vhs({ siteUrl: "https://example.com" }).`,
+      );
+    }
+    plugins.push(...(await web({ ...input, siteUrl: input.siteUrl })));
   }
   return plugins;
 }

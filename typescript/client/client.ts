@@ -1,11 +1,7 @@
 import { hc, type ClientResponse } from "hono/client";
 import type { Hono } from "hono";
 import { resultFromResponse } from "../result/http.ts";
-import {
-  failure,
-  type Result,
-  type Success,
-} from "../result/index.ts";
+import { failure, type Result, type Success } from "../result/index.ts";
 
 // Hono's typed client for the API at /api: api.songs.$get().
 type CreateApiInput = { baseUrl?: string };

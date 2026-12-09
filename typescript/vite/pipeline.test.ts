@@ -3,22 +3,29 @@ import { readFile, access } from "node:fs/promises";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 
-// The whole pipeline, on the example app: `vp build` (pages prerendered by
+// The whole pipeline, on the example apps: `vp build` (pages prerendered by
 // the prerender Worker in workerd), then `vp preview`, which runs the built
-// web and API Workers in workerd, Cloudflare's runtime.
-const APP = join(import.meta.dirname, "../../examples/superbia");
+// Workers in workerd, Cloudflare's runtime. superbia has both sides;
+// web-only and api-only keep each side working alone.
+const EXAMPLES = join(import.meta.dirname, "../../examples");
+const APP = join(EXAMPLES, "superbia");
 const OUTPUT = join(APP, ".cloudflare/output/v1/workers");
 const CLIENT = join(OUTPUT, "default/assets");
 const PORT = 4890;
 const ORIGIN = `http://localhost:${PORT}`;
 
+// The test runner sets NODE_ENV=test, which would make Vite build in dev
+// mode. A real build starts without it.
+const env = { ...process.env, NODE_ENV: undefined };
+
 let preview: ChildProcess | undefined = undefined;
 
-// Waits until the preview server answers, or gives up after a while.
-async function waitForPreview(): Promise<void> {
+// Waits until a preview server answers, or gives up after a while.
+type WaitForPreviewInput = { origin: string };
+async function waitForPreview(input: WaitForPreviewInput): Promise<void> {
   for (let attempt = 0; attempt < 60; attempt += 1) {
     try {
-      await fetch(ORIGIN);
+      await fetch(input.origin);
       return;
     } catch {
       await new Promise((resolve): void => {
@@ -27,6 +34,34 @@ async function waitForPreview(): Promise<void> {
     }
   }
   throw new Error("vp preview didn't start.");
+}
+
+// Builds an example, then serves it with `vp preview` on a port.
+type StartExampleInput = {
+  app: string;
+  port: number;
+};
+async function startExample(input: StartExampleInput): Promise<ChildProcess> {
+  execFileSync("pnpm", ["vp", "build"], {
+    cwd: input.app,
+    stdio: "ignore",
+    env,
+  });
+  const server = spawn(
+    "pnpm",
+    ["vp", "preview", "--port", String(input.port), "--strictPort"],
+    { cwd: input.app, stdio: "ignore", detached: true, env },
+  );
+  await waitForPreview({ origin: `http://localhost:${input.port}` });
+  return server;
+}
+
+// Stops a preview: it runs under pnpm, so end the whole group.
+type StopExampleInput = { server: ChildProcess | undefined };
+function stopExample(input: StopExampleInput): void {
+  if (input.server?.pid !== undefined) {
+    process.kill(-input.server.pid);
+  }
 }
 
 type FileInput = { file: string };
@@ -43,25 +78,12 @@ async function exists(input: FileInput): Promise<boolean> {
   }
 }
 
-// The test runner sets NODE_ENV=test, which would make Vite build in dev
-// mode. A real build starts without it.
-const env = { ...process.env, NODE_ENV: undefined };
-
 beforeAll(async (): Promise<void> => {
-  execFileSync("pnpm", ["vp", "build"], { cwd: APP, stdio: "ignore", env });
-  preview = spawn(
-    "pnpm",
-    ["vp", "preview", "--port", String(PORT), "--strictPort"],
-    { cwd: APP, stdio: "ignore", detached: true, env },
-  );
-  await waitForPreview();
+  preview = await startExample({ app: APP, port: PORT });
 }, 120_000);
 
 afterAll((): void => {
-  if (preview?.pid !== undefined) {
-    // The preview runs under pnpm; end the whole group.
-    process.kill(-preview.pid);
-  }
+  stopExample({ server: preview });
 });
 
 describe("vp build", () => {
@@ -129,4 +151,63 @@ describe("the Worker", () => {
   // The web Worker's fallback, for paths with no file. To write next.
   it.todo("answers /room/42 with the shell");
   it.todo("answers /songs/rent with 404.html and a 404");
+});
+
+describe("a web app alone (examples/web-only)", () => {
+  const origin = "http://localhost:4891";
+  let server: ChildProcess | undefined = undefined;
+
+  beforeAll(async (): Promise<void> => {
+    server = await startExample({
+      app: join(EXAMPLES, "web-only"),
+      port: 4891,
+    });
+  }, 120_000);
+
+  afterAll((): void => {
+    stopExample({ server });
+  });
+
+  it("serves its prerendered home page", async () => {
+    const response = await fetch(origin + "/");
+    expect(response.status).toBe(200);
+    expect(await response.text()).toContain("Home · Boho Days");
+  });
+
+  it("answers /api/* with notFound: there's no API", async () => {
+    const response = await fetch(origin + "/api/hello");
+    expect(response.status).toBe(404);
+    expect(await response.text()).toContain('"noApi"');
+  });
+});
+
+describe("an API alone (examples/api-only)", () => {
+  const origin = "http://localhost:4892";
+  let server: ChildProcess | undefined = undefined;
+
+  beforeAll(async (): Promise<void> => {
+    server = await startExample({
+      app: join(EXAMPLES, "api-only"),
+      port: 4892,
+    });
+  }, 120_000);
+
+  afterAll((): void => {
+    stopExample({ server });
+  });
+
+  it("serves its routes", async () => {
+    const response = await fetch(origin + "/api/hello");
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      ok: true,
+      value: "No day but today",
+    });
+  });
+
+  it("answers any other path with a notFound Result", async () => {
+    const response = await fetch(origin + "/");
+    expect(response.status).toBe(404);
+    expect(await response.text()).toContain('"noSuchRoute"');
+  });
 });
