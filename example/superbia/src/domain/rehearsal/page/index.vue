@@ -17,13 +17,12 @@ onMounted(async (): Promise<void> => {
 </script>
 
 <template>
-  <main class="mx-auto max-w-lg p-6">
+  <main class="space-y-4">
     <h1 class="text-2xl font-semibold">Rehearsal</h1>
     <p v-if="setlist === undefined">Loading the setlist…</p>
     <p v-else-if="!setlist.ok">{{ setlist.error.message }}</p>
-    <ol v-else class="mt-4 list-decimal pl-6">
+    <ol v-else class="list-decimal pl-6">
       <li v-for="each in setlist.value" :key="each.slug">{{ each.title }}</li>
     </ol>
-    <RouterLink to="/" class="mt-6 block text-primary">Home</RouterLink>
   </main>
 </template>

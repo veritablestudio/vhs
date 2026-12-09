@@ -14,8 +14,8 @@ useSeo({ title: "Not found" });
 </script>
 
 <template>
-  <main class="mx-auto max-w-lg p-6">
-    <h1 class="text-2xl">Not found</h1>
-    <RouterLink to="/">Go home</RouterLink>
+  <main class="space-y-2">
+    <h1 class="text-2xl font-semibold">Not found</h1>
+    <p class="text-neutral-600">No page lives here.</p>
   </main>
 </template>

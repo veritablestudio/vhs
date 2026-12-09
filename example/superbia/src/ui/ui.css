@@ -3,3 +3,33 @@
 @theme {
   --color-primary: var(--color-violet-700);
 }
+
+/* Light or dark, following the device. */
+@variant dark {
+  :root {
+    --color-primary: var(--color-violet-400);
+  }
+}
+body {
+  @apply bg-white text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100;
+}
+
+/* Markdown pages, styled like the rest. */
+.comark-content {
+  @apply space-y-4;
+}
+.comark-content h1 {
+  @apply text-2xl font-semibold;
+}
+.comark-content h2 {
+  @apply pt-2 text-lg font-semibold;
+}
+.comark-content ul {
+  @apply list-disc pl-6;
+}
+.comark-content a {
+  @apply text-primary;
+}
+.comark-content pre {
+  @apply overflow-x-auto rounded-md p-3 text-sm;
+}

@@ -31,14 +31,11 @@ useSeo({ title });
 </script>
 
 <template>
-  <main class="mx-auto max-w-lg p-6">
+  <main class="space-y-4">
     <template v-if="song !== undefined">
       <h1 class="text-2xl font-semibold">{{ song.title }}</h1>
-      <p class="mt-4">{{ song.lyric }}</p>
+      <p>{{ song.lyric }}</p>
     </template>
     <p v-else>No such song.</p>
-    <RouterLink to="/song" class="mt-6 block text-primary"
-      >Every song</RouterLink
-    >
   </main>
 </template>

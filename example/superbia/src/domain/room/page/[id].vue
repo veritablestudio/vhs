@@ -10,8 +10,7 @@ useSeo({ title: "Room" });
 </script>
 
 <template>
-  <main class="mx-auto max-w-lg p-6">
+  <main>
     <h1 class="text-2xl font-semibold">Room {{ route.params.id }}</h1>
-    <RouterLink to="/" class="mt-6 block text-primary">Home</RouterLink>
   </main>
 </template>

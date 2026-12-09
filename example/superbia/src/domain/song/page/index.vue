@@ -47,7 +47,7 @@ onMounted(loadSongs);
 </script>
 
 <template>
-  <main class="mx-auto max-w-lg space-y-8 p-6">
+  <main class="space-y-8">
     <h1 class="text-2xl font-semibold">Songs</h1>
 
     <p v-if="setlist === undefined">Loading the songs…</p>
@@ -58,7 +58,9 @@ onMounted(loadSongs);
         :key="each.slug"
         :class="{ 'font-semibold text-primary': each.slug === opener }"
       >
-        <RouterLink :to="`/song/${each.slug}`">{{ each.title }}</RouterLink>
+        <RouterLink :to="`/song/${each.slug}`" class="text-primary">{{
+          each.title
+        }}</RouterLink>
       </li>
     </ol>
 
@@ -72,26 +74,26 @@ onMounted(loadSongs);
 
     <div>
       <Select v-model="opener" placeholder="Pick a song">
-        <SelectLabel class="block text-sm text-neutral-600"
+        <SelectLabel class="block text-sm text-neutral-500"
           >Opening number</SelectLabel
         >
         <SelectTrigger class="mt-1 rounded-md border px-3 py-1.5">
           <SelectValue />
         </SelectTrigger>
-        <SelectContent class="rounded-md border bg-white p-1 shadow">
+        <SelectContent
+          class="rounded-md border bg-white p-1 shadow dark:bg-neutral-900"
+        >
           <SelectItem
             v-for="each in songs"
             :key="each.slug"
             :value="each.slug"
-            class="rounded px-2 py-1 data-highlighted:bg-violet-100"
+            class="rounded px-2 py-1 data-highlighted:bg-violet-100 dark:data-highlighted:bg-violet-950"
             >{{ each.title }}</SelectItem
           >
         </SelectContent>
       </Select>
       <p class="mt-1 text-sm text-neutral-500">It moves to the top.</p>
     </div>
-
-    <RouterLink to="/" class="block text-primary">Home</RouterLink>
   </main>
 </template>
 
