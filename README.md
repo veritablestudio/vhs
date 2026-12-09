@@ -26,11 +26,14 @@ ships to Cloudflare: a web Worker for the pages, and an API Worker for your code
       index.html                   fonts, favicon, meta; vhs() adds the script
       vite.config.ts               plugins: [vhs({ siteUrl })]
       cloudflare.config.ts         the Workers: web (VHS's) and API (yours)
+      Package.swift                when there's Swift: every .swift file in src/
       src/
         app/                       the root domain, at /
-          main.ts                  export default createApp({ app: App })
+          main.ts                  export default createApp({ app: App, context: GUEST })
           app.vue                  the root component
           api.worker.ts            createServer({ routes }), when there's an API
+          context.ts               who is asking: the Context type, GUEST, role checks
+          context.swift            the same in Swift, written by hand, checked by VHS
           route.d.ts               generated: every page's URL, typed
           page/                    index.vue is /, [...path].vue the 404
         ui/
@@ -40,7 +43,9 @@ ships to Cloudflare: a web Worker for the pages, and an API Worker for your code
             song.schema.ts         its types
             song.service.ts        its logic
             song.route.ts          its Hono routes, at /api/song
-            song.client.ts         the typed client for those routes
+            song.client.ts         generated: song.list(), song.get({ slug })
+            song.client.swift      generated: the same client in Swift
+            song.schema.swift      generated: the types it sends, as Codable structs
             page/index.vue         /song
 
 Each side works alone. `example/superbia` has both: a song domain whose API
@@ -82,9 +87,10 @@ Pages come from `src/app/page/` and every domain's `page/`.
 
     import { createApp } from "@veritable/vhs/vue";
     import App from "./app.vue";
+    import { GUEST } from "./context.ts";
     import "../ui/ui.css";
 
-    export default createApp({ app: App });
+    export default createApp({ app: App, context: GUEST });
 
     /* src/ui/ui.css */
     @import "@veritable/vhs/ui.css";
@@ -92,7 +98,8 @@ Pages come from `src/app/page/` and every domain's `page/`.
       --color-primary: var(--color-violet-700);
     }
 
-`createApp({ app, setup, scrollBehavior })`. `setup({ app, router })` runs
+`createApp({ app, context, setup, scrollBehavior })`. `context` is who the
+page starts as (see Context below). `setup({ app, router })` runs
 before the app mounts: install Pinia or other plugins, add router guards.
 `ui.css` sets up Tailwind with UI SDK's styles underneath your utilities.
 
@@ -138,44 +145,85 @@ A `page/` folder's files are routes under its domain's URL:
     import { Hono } from "hono";
     import { song } from "./song.service.ts";
 
-    export default new Hono().get("/", (context) => {
-      return jsonFromResult({ context, result: song.list() });
-    });
+    export default new Hono()
+      .get("/", (c) => {
+        return jsonFromResult({ c, result: song.list() });
+      })
+      .get("/:slug", (c) => {
+        return jsonFromResult({ c, result: song.get({ slug: c.req.param("slug") }) });
+      });
 
     // src/app/api.worker.ts
     import { createServer } from "@veritable/vhs/hono";
     import { routes } from "virtual:vhs/routes";
+    import { GUEST, type Context } from "./context.ts";
 
-    export default createServer({ routes });
+    export default createServer<Context>({
+      routes,
+      contextFromRequest: () => GUEST, // who is asking, once per request
+    });
 
 `virtual:vhs/routes` is every domain's `<domain>.route.ts` with its path.
-`createServer({ routes })` mounts each under `/api`. A thrown error becomes a
+`createServer({ routes, contextFromRequest })` mounts each under `/api`. A thrown error becomes a
 500 `internal` failure (logged, never shown), Hono's `HTTPException` becomes
 the category for its status, and any unknown path is a 404 `notFound`.
 Answers are never cached (`no-store`).
 
 Durable Objects, cron and queue handlers are exported from
 `src/app/api.worker.ts`, like in any Worker. Bindings are typed with
-`new Hono<{ Bindings: Env }>()` and read from `context.env`.
+`new Hono<{ Bindings: Env }>()` and read from `c.env`.
+
+### Context
+
+`src/app/context.ts` is the app's own answer to "who is asking": a `Context`
+type, the `GUEST` everyone starts as, and role checks like `isAdmin`. VHS
+only carries it around:
+
+- The API Worker builds it once per request with `contextFromRequest`, and
+  every route reads it as `c.var.context`.
+- `GET /api/context` returns it, so the browser and apps hold the same thing.
+- A page starts as `GUEST`, then `createApp` asks the API who this is.
+  Components read it with `useContext<Context>()` from `@veritable/vhs/vue`.
 
 ### Calling the API from a page
 
-    // src/domain/song/song.client.ts
-    import { createApi } from "@veritable/vhs/client";
-    import type songRoute from "./song.route.ts";
+VHS writes `<domain>.client.ts` from `<domain>.route.ts`, one function per
+route, and rewrites it whenever the routes change:
 
-    const song = createApi<typeof songRoute>({ baseUrl: "/api/song" });
-    export { song };
+    import { song } from "../song.client.ts";
 
-    // in a page
-    const songs = await resultFromCall({ call: song.index.$get() });
+    const songs = await song.list();
     if (!songs.ok) {
       // songs.error.message
     }
+    const sunday = await song.get({ slug: "sunday" });
 
-`resultFromCall` never throws: network errors and bodies that aren't a
-`Result` become failures too. A page imports only types from a route or
-service, so server code never reaches the browser.
+A call never throws: network errors and bodies that aren't a `Result` become
+failures too. The client imports only types from the route, so server code
+never reaches the browser.
+
+### Swift
+
+Add a `Package.swift` to the app (see `example/superbia/Package.swift`) and
+VHS writes the Swift side too, beside the TypeScript:
+
+- `<domain>.client.swift`: the same functions, `await song.list()`, each
+  returning `Result<Value, AppError>`.
+- `<domain>.schema.swift`: every type those routes send, as `Codable`
+  structs. Strings, numbers, booleans, arrays, records, `| null` and string
+  unions translate; anything JSON can't carry (`Date`, `Map`, functions)
+  stops the build, naming the route file that sent it.
+- `src/app/context.swift` is written by hand, since it holds logic too
+  (`isAdmin`). VHS checks its fields match `context.ts` on every build and
+  prints the Swift to write when they don't.
+
+Generated Swift is committed, like `route.d.ts`. In the app, point the
+client at the API once, then call it from any screen:
+
+    API.shared.configure(baseURL: URL(string: "https://superbia.example")!)
+
+    let songs = await song.list()
+    let context = await API.shared.context(as: Context.self)
 
 ### cloudflare.config.ts
 
@@ -240,20 +288,26 @@ from scratch.
 
 ## Tapes
 
-VHS is made of tapes, one folder each in `typescript/` (and later `swift/`).
+VHS is made of tapes, one folder each in `typescript/` and `swift/`.
 An import path is named after its tape:
 
 - `@veritable/vhs/result`: `Result`, `success`, `failure`, `AppError` with
   nine categories, and `responseFromResult` / `resultFromResponse` to send a
   `Result` over HTTP.
-- `@veritable/vhs/client`: `createApi` and `resultFromCall`, for calling an
-  API.
+- `@veritable/vhs/context`: the types and helpers that carry an app's
+  context between Workers.
+- `@veritable/vhs/client`: `createApi` and `resultFromCall`, which the
+  generated clients are built on.
 - `@veritable/vhs/hono`: `createServer` and `jsonFromResult`, for the API
   Worker.
 - `@veritable/vhs/vue`: `createApp` and `useSeo`, for the web app.
 - `@veritable/vhs/vite`: `vhs()`, the build, and the web Worker.
 - `@veritable/vhs/ui.css`: Tailwind with UI SDK's layer.
 - `@veritable/vhs/Welcome.vue`: the page a fresh app opens on.
+
+In Swift, one package, `VHS`, with three modules: `VHSResult` (`AppError`
+and its categories), `VHSClient` (`API.shared` and `call`), and
+`VHSContext` (`API.shared.context(as:)`).
 
 ## Develop
 
@@ -262,5 +316,7 @@ An import path is named after its tape:
     pnpm vp lint
     pnpm vp fmt --check
     pnpm vp test
+    swift test
 
 `vp test` also builds every example and checks its routes in workerd.
+`swift test` runs the Swift runtime's tests.
