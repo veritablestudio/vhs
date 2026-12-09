@@ -140,6 +140,8 @@ describe("the Worker", () => {
     { path: "/api/songs", status: 200, contains: '"ok":true' },
     { path: "/api/songs/rent", status: 404, contains: '"songNotFound"' },
     { path: "/api/nope", status: 404, contains: '"noSuchRoute"' },
+    { path: "/room/42", status: 200, contains: '<div id="app"></div>' },
+    { path: "/songs/rent", status: 404, contains: "Not found" },
   ];
 
   it.each(cases)("answers $path with $status", async (input: CaseInput) => {
@@ -147,10 +149,6 @@ describe("the Worker", () => {
     expect(response.status).toBe(input.status);
     expect(await response.text()).toContain(input.contains);
   });
-
-  // The web Worker's fallback, for paths with no file. To write next.
-  it.todo("answers /room/42 with the shell");
-  it.todo("answers /songs/rent with 404.html and a 404");
 });
 
 describe("a web app alone (example/web-only)", () => {
