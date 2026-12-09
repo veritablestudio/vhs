@@ -3,174 +3,221 @@
   <main class="welcome">
     <svg
       class="tape"
-      viewBox="0 0 360 200"
+      viewBox="0 0 400 216"
       role="img"
       aria-label="A VHS tape, its reels turning"
     >
       <defs>
         <linearGradient id="vhs-shell" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#2a2724" />
-          <stop offset="0.5" stop-color="#1b1917" />
-          <stop offset="1" stop-color="#121110" />
+          <stop offset="0" stop-color="#262422" />
+          <stop offset="1" stop-color="#141312" />
+        </linearGradient>
+        <pattern
+          id="vhs-grain"
+          width="3"
+          height="3"
+          patternUnits="userSpaceOnUse"
+        >
+          <rect width="1.5" height="1.5" fill="#ffffff" opacity="0.035" />
+        </pattern>
+        <linearGradient id="vhs-clear" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#c9c9c5" />
+          <stop offset="1" stop-color="#8f8f8b" />
         </linearGradient>
         <linearGradient id="vhs-glare" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stop-color="#ffffff" stop-opacity="0.14" />
-          <stop offset="0.45" stop-color="#ffffff" stop-opacity="0.03" />
-          <stop offset="1" stop-color="#ffffff" stop-opacity="0" />
+          <stop offset="0" stop-color="#ffffff" stop-opacity="0.18" />
+          <stop offset="0.5" stop-color="#ffffff" stop-opacity="0" />
         </linearGradient>
-        <radialGradient id="vhs-pack">
-          <stop offset="0.35" stop-color="#3b2e26" />
-          <stop offset="1" stop-color="#1e1713" />
-        </radialGradient>
-        <clipPath id="vhs-window">
-          <rect x="92" y="80" width="176" height="62" rx="8" />
+        <clipPath id="vhs-left">
+          <path
+            d="M 44 66 H 130 Q 136 66 136 72 V 176 Q 136 182 130 182 H 44 Q 28 124 44 66 Z"
+          />
+        </clipPath>
+        <clipPath id="vhs-right">
+          <path
+            d="M 356 66 H 270 Q 264 66 264 72 V 176 Q 264 182 270 182 H 356 Q 372 124 356 66 Z"
+          />
         </clipPath>
       </defs>
 
-      <rect class="shell" x="4" y="4" width="352" height="192" rx="10" />
-      <rect class="edge" x="4.5" y="4.5" width="351" height="191" rx="9.5" />
+      <rect class="shell" x="8" y="8" width="384" height="200" rx="7" />
+      <rect class="grain" x="8" y="38" width="384" height="170" rx="7" />
 
-      <rect class="recess" x="38" y="15" width="284" height="50" rx="5" />
-      <rect class="label" x="44" y="20" width="272" height="40" rx="2" />
-      <path class="rule" d="M 58 34 H 302 M 58 47 H 302" />
+      <rect class="lid" x="8" y="8" width="384" height="30" rx="7" />
+      <path class="lid-edge" d="M 12 38 H 388" />
+      <rect class="notch" x="192" y="8" width="16" height="5" rx="1" />
+      <text class="engraving" x="374" y="29" text-anchor="end">VHS</text>
 
-      <g class="ribs">
-        <rect x="26" y="84" width="3" height="54" rx="1.5" />
-        <rect x="34" y="84" width="3" height="54" rx="1.5" />
-        <rect x="42" y="84" width="3" height="54" rx="1.5" />
-        <rect x="50" y="84" width="3" height="54" rx="1.5" />
-        <rect x="58" y="84" width="3" height="54" rx="1.5" />
-        <rect x="66" y="84" width="3" height="54" rx="1.5" />
-        <rect x="287" y="84" width="3" height="54" rx="1.5" />
-        <rect x="295" y="84" width="3" height="54" rx="1.5" />
-        <rect x="303" y="84" width="3" height="54" rx="1.5" />
-        <rect x="311" y="84" width="3" height="54" rx="1.5" />
-        <rect x="319" y="84" width="3" height="54" rx="1.5" />
-        <rect x="327" y="84" width="3" height="54" rx="1.5" />
-      </g>
-
-      <rect class="window" x="92" y="80" width="176" height="62" rx="8" />
-      <g clip-path="url(#vhs-window)">
-        <circle class="pack" cx="138" cy="111" r="29" />
-        <circle class="pack" cx="222" cy="111" r="19" />
-        <path class="ribbon" d="M 138 140 L 222 130" />
-        <g class="reel" style="transform-origin: 138px 111px">
-          <circle class="hub" cx="138" cy="111" r="11" />
-          <circle class="core" cx="138" cy="111" r="6" />
+      <g clip-path="url(#vhs-left)">
+        <rect class="clear" x="20" y="60" width="130" height="130" />
+        <path class="flange" d="M 124 124 L 52 78 L 52 170 Z" />
+        <circle class="pack" cx="124" cy="124" r="27" />
+        <g class="reel" style="transform-origin: 124px 124px">
+          <circle class="hub" cx="124" cy="124" r="20" />
+          <circle class="core" cx="124" cy="124" r="9" />
           <rect
-            x="136.5"
-            y="100"
-            width="3"
-            height="5"
+            x="122.4"
+            y="109"
+            width="3.2"
+            height="6"
             rx="1"
-            transform="rotate(0 138 111)"
+            transform="rotate(0 124 124)"
           />
           <rect
-            x="136.5"
-            y="100"
-            width="3"
-            height="5"
+            x="122.4"
+            y="109"
+            width="3.2"
+            height="6"
             rx="1"
-            transform="rotate(60 138 111)"
+            transform="rotate(45 124 124)"
           />
           <rect
-            x="136.5"
-            y="100"
-            width="3"
-            height="5"
+            x="122.4"
+            y="109"
+            width="3.2"
+            height="6"
             rx="1"
-            transform="rotate(120 138 111)"
+            transform="rotate(90 124 124)"
           />
           <rect
-            x="136.5"
-            y="100"
-            width="3"
-            height="5"
+            x="122.4"
+            y="109"
+            width="3.2"
+            height="6"
             rx="1"
-            transform="rotate(180 138 111)"
+            transform="rotate(135 124 124)"
           />
           <rect
-            x="136.5"
-            y="100"
-            width="3"
-            height="5"
+            x="122.4"
+            y="109"
+            width="3.2"
+            height="6"
             rx="1"
-            transform="rotate(240 138 111)"
+            transform="rotate(180 124 124)"
           />
           <rect
-            x="136.5"
-            y="100"
-            width="3"
-            height="5"
+            x="122.4"
+            y="109"
+            width="3.2"
+            height="6"
             rx="1"
-            transform="rotate(300 138 111)"
+            transform="rotate(225 124 124)"
+          />
+          <rect
+            x="122.4"
+            y="109"
+            width="3.2"
+            height="6"
+            rx="1"
+            transform="rotate(270 124 124)"
+          />
+          <rect
+            x="122.4"
+            y="109"
+            width="3.2"
+            height="6"
+            rx="1"
+            transform="rotate(315 124 124)"
           />
         </g>
-        <g class="reel" style="transform-origin: 222px 111px">
-          <circle class="hub" cx="222" cy="111" r="11" />
-          <circle class="core" cx="222" cy="111" r="6" />
+        <rect class="glare" x="20" y="60" width="130" height="130" />
+      </g>
+      <path
+        class="window-rim"
+        d="M 44 66 H 130 Q 136 66 136 72 V 176 Q 136 182 130 182 H 44 Q 28 124 44 66 Z"
+      />
+
+      <g clip-path="url(#vhs-right)">
+        <rect class="dark" x="250" y="60" width="130" height="130" />
+        <circle class="pack full" cx="276" cy="124" r="84" />
+        <circle class="ring" cx="276" cy="124" r="30" />
+        <circle class="ring" cx="276" cy="124" r="37" />
+        <circle class="ring" cx="276" cy="124" r="44" />
+        <circle class="ring" cx="276" cy="124" r="51" />
+        <circle class="ring" cx="276" cy="124" r="58" />
+        <circle class="ring" cx="276" cy="124" r="65" />
+        <circle class="ring" cx="276" cy="124" r="72" />
+        <g class="reel" style="transform-origin: 276px 124px">
+          <circle class="hub" cx="276" cy="124" r="20" />
+          <circle class="core" cx="276" cy="124" r="9" />
           <rect
-            x="220.5"
-            y="100"
-            width="3"
-            height="5"
+            x="274.4"
+            y="109"
+            width="3.2"
+            height="6"
             rx="1"
-            transform="rotate(0 222 111)"
+            transform="rotate(0 276 124)"
           />
           <rect
-            x="220.5"
-            y="100"
-            width="3"
-            height="5"
+            x="274.4"
+            y="109"
+            width="3.2"
+            height="6"
             rx="1"
-            transform="rotate(60 222 111)"
+            transform="rotate(45 276 124)"
           />
           <rect
-            x="220.5"
-            y="100"
-            width="3"
-            height="5"
+            x="274.4"
+            y="109"
+            width="3.2"
+            height="6"
             rx="1"
-            transform="rotate(120 222 111)"
+            transform="rotate(90 276 124)"
           />
           <rect
-            x="220.5"
-            y="100"
-            width="3"
-            height="5"
+            x="274.4"
+            y="109"
+            width="3.2"
+            height="6"
             rx="1"
-            transform="rotate(180 222 111)"
+            transform="rotate(135 276 124)"
           />
           <rect
-            x="220.5"
-            y="100"
-            width="3"
-            height="5"
+            x="274.4"
+            y="109"
+            width="3.2"
+            height="6"
             rx="1"
-            transform="rotate(240 222 111)"
+            transform="rotate(180 276 124)"
           />
           <rect
-            x="220.5"
-            y="100"
-            width="3"
-            height="5"
+            x="274.4"
+            y="109"
+            width="3.2"
+            height="6"
             rx="1"
-            transform="rotate(300 222 111)"
+            transform="rotate(225 276 124)"
+          />
+          <rect
+            x="274.4"
+            y="109"
+            width="3.2"
+            height="6"
+            rx="1"
+            transform="rotate(270 276 124)"
+          />
+          <rect
+            x="274.4"
+            y="109"
+            width="3.2"
+            height="6"
+            rx="1"
+            transform="rotate(315 276 124)"
           />
         </g>
-        <path class="glare" d="M 92 80 H 200 L 150 142 H 92 Z" />
+        <rect class="glare" x="250" y="60" width="130" height="130" />
       </g>
-      <rect class="window-rim" x="92" y="80" width="176" height="62" rx="8" />
+      <path
+        class="window-rim"
+        d="M 356 66 H 270 Q 264 66 264 72 V 176 Q 264 182 270 182 H 356 Q 372 124 356 66 Z"
+      />
 
-      <path class="flap" d="M 14 156 H 346" />
-      <text class="engraving-shadow" x="180" y="184" text-anchor="middle">
-        VHS
-      </text>
-      <text class="engraving" x="180" y="183" text-anchor="middle">VHS</text>
+      <rect class="panel" x="150" y="58" width="100" height="132" rx="5" />
+      <circle class="hole" cx="200" cy="172" r="4" />
     </svg>
 
     <h1 class="title">Welcome to VHS</h1>
-    <p class="tagline">A framework for realtime web and Apple apps.</p>
+    <p class="tagline">A framework for realtime web and iOS apps.</p>
 
     <ul class="stack">
       <li><span class="dot vue"></span>Vue</li>
@@ -207,7 +254,7 @@
 }
 
 .tape {
-  width: min(360px, 82vw);
+  width: min(400px, 86vw);
   height: auto;
   margin-bottom: 1rem;
   filter: drop-shadow(0 22px 28px rgb(28 25 23 / 0.22))
@@ -218,87 +265,90 @@
   fill: url(#vhs-shell);
 }
 
-.edge {
-  fill: none;
-  stroke: rgb(255 255 255 / 0.08);
+.grain {
+  fill: url(#vhs-grain);
 }
 
-.recess {
-  fill: #0f0e0d;
+.lid {
+  fill: #201e1c;
 }
 
-.label {
-  fill: #efe9dd;
+.lid-edge {
+  stroke: #0b0a0a;
+  stroke-width: 1.5;
 }
 
-.rule {
-  stroke: #d9d1c1;
-  stroke-width: 1;
-}
-
-.ribs rect {
-  fill: #141312;
-  stroke: rgb(255 255 255 / 0.05);
-  stroke-width: 0.5;
-}
-
-.window {
+.notch {
   fill: #0b0a0a;
 }
 
-.window-rim {
-  fill: none;
-  stroke: #3a3633;
-  stroke-width: 2;
+.engraving {
+  font-family: "Helvetica Neue", Arial, sans-serif;
+  font-size: 14px;
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  fill: #34302d;
+  stroke: rgb(255 255 255 / 0.1);
+  stroke-width: 0.4;
+}
+
+.clear {
+  fill: url(#vhs-clear);
+}
+
+.flange {
+  fill: rgb(255 255 255 / 0.22);
+}
+
+.dark {
+  fill: #0c0b0b;
 }
 
 .pack {
-  fill: url(#vhs-pack);
+  fill: #2b2522;
 }
 
-.ribbon {
-  stroke: #2e241e;
-  stroke-width: 2;
+.pack.full {
+  fill: #121010;
+}
+
+.ring {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.05);
 }
 
 .hub {
-  fill: #ece8e1;
+  fill: #e9e6e0;
+  stroke: rgb(0 0 0 / 0.25);
 }
 
 .core {
-  fill: #1c1917;
+  fill: #b9b5ae;
 }
 
 .reel rect {
-  fill: #2a2522;
+  fill: #8e8a84;
 }
 
 .glare {
   fill: url(#vhs-glare);
 }
 
-.flap {
-  stroke: #0d0c0b;
-  stroke-width: 1.5;
+.window-rim {
+  fill: none;
+  stroke: #0a0909;
+  stroke-width: 3;
 }
 
-.engraving,
-.engraving-shadow {
-  font-family: "Helvetica Neue", Arial, sans-serif;
-  font-size: 24px;
-  font-style: italic;
-  font-weight: 900;
-  letter-spacing: 0.08em;
+.panel {
+  fill: #191817;
+  stroke: #0d0c0c;
+  stroke-width: 2;
 }
 
-.engraving {
-  fill: #2c2926;
-  stroke: rgb(255 255 255 / 0.12);
-  stroke-width: 0.6;
-}
-
-.engraving-shadow {
-  fill: #0c0b0a;
+.hole {
+  fill: #080807;
 }
 
 .reel {
