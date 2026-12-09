@@ -12,3 +12,4 @@ dist/
 
 # Cloudflare's Vite plugin: build output, local state, generated types.
 .cloudflare/
+.build/

@@ -1,5 +1,12 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
-import { failure, success, type Failure } from "./result.ts";
+import {
+  APP_ERROR_CATEGORIES,
+  failure,
+  success,
+  type Failure,
+} from "./result.ts";
 
 describe("success", () => {
   it("wraps the value with ok true", () => {
@@ -82,5 +89,21 @@ describe("failure", () => {
       });
     };
     expect(inheritedStringCategoryFn).toThrow();
+  });
+});
+
+describe("the Swift categories", () => {
+  it("match these, status, message and retry", async () => {
+    const swift = await readFile(
+      join(import.meta.dirname, "../../swift/result/result.swift"),
+      "utf8",
+    );
+    for (const [category, info] of Object.entries(APP_ERROR_CATEGORIES)) {
+      expect(swift).toContain(`case .${category}: ${info.status}`);
+      expect(swift).toContain(
+        `case .${category}: ${JSON.stringify(info.defaultMessage)}`,
+      );
+      expect(swift).toContain(`case .${category}: ${info.retryable}`);
+    }
   });
 });
