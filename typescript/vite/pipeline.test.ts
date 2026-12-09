@@ -270,11 +270,13 @@ describe("vp dev, while a domain is added (example/superbia)", () => {
   }
 
   beforeAll(async (): Promise<void> => {
+    // vue-router stops watching pages when CI is set, since nothing edits
+    // files there. This test does, so it runs dev the way a laptop would.
     server = spawn("pnpm", ["vp", "dev", "--port", "4893", "--strictPort"], {
       cwd: APP,
       stdio: "ignore",
       detached: true,
-      env,
+      env: { ...env, CI: undefined },
     });
     await waitForPreview({ origin });
   }, 120_000);
