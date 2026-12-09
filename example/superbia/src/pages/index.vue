@@ -16,5 +16,6 @@ useSeo({ title: "Home" });
       </li>
     </ul>
     <RouterLink to="/rehearsal" class="mt-6 block">Rehearsal</RouterLink>
+    <RouterLink to="/backstage" class="mt-2 block">Backstage</RouterLink>
   </main>
 </template>

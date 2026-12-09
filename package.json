@@ -13,18 +13,21 @@
     "./hono": "./typescript/hono/index.ts",
     "./vue": "./typescript/vue/index.ts",
     "./vite": "./typescript/vite/index.ts",
-    "./web.worker": "./typescript/vite/web.worker.ts"
+    "./web.worker": "./typescript/vite/web.worker.ts",
+    "./ui.css": "./typescript/vite/ui.css"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "2.0.1",
     "@cloudflare/workers-types": "5.20261207.1",
-    "@comark/vue": "0.9.2",
-    "@nuxt/ui": "4.13.1",
+    "@tailwindcss/vite": "4.3.5",
     "@types/node": "24.19.2",
+    "@ui-sdk/core": "0.1.0-beta.24",
+    "@ui-sdk/vue": "0.1.0-beta.24",
     "@unhead/vue": "3.5.5",
     "@vitejs/plugin-vue": "6.0.11",
     "cf": "1.0.0",
     "hono": "4.13.21",
+    "tailwindcss": "4.3.5",
     "typescript": "6.0.3",
     "vite": "npm:@voidzero-dev/vite-plus-core@1.4.0",
     "vite-plus": "1.4.0",
@@ -33,12 +36,14 @@
   },
   "peerDependencies": {
     "@cloudflare/vite-plugin": "^2.0.1",
-    "@comark/vue": "^0.9.2",
-    "@nuxt/ui": "^4.13.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@ui-sdk/core": "^0.1.0-beta.24",
+    "@ui-sdk/vue": "^0.1.0-beta.24",
     "@unhead/vue": "^3.5.5",
     "@vitejs/plugin-vue": "^6.0.11",
     "cf": "^1.0.0",
     "hono": "^4.13.21",
+    "tailwindcss": "^4.3.5",
     "vite": "*",
     "vite-plus": "^1.4.0",
     "vue": "^3.5.46",
@@ -48,10 +53,13 @@
     "@cloudflare/vite-plugin": {
       "optional": true
     },
-    "@comark/vue": {
+    "@tailwindcss/vite": {
       "optional": true
     },
-    "@nuxt/ui": {
+    "@ui-sdk/core": {
+      "optional": true
+    },
+    "@ui-sdk/vue": {
       "optional": true
     },
     "@unhead/vue": {
@@ -64,6 +72,9 @@
       "optional": true
     },
     "hono": {
+      "optional": true
+    },
+    "tailwindcss": {
       "optional": true
     },
     "vue": {

@@ -6,11 +6,11 @@ type Song = {
 };
 
 const songs: Array<Song> = [
-  { slug: "30-90", title: "30/90", lyric: "**Thirty**, ninety. Tick, tick." },
+  { slug: "30-90", title: "30/90", lyric: "Thirty, ninety. Tick, tick." },
   {
     slug: "sunday",
     title: "Sunday",
-    lyric: "The *diner* on a Sunday morning.",
+    lyric: "The diner on a Sunday morning.",
   },
   {
     slug: "boho-days",

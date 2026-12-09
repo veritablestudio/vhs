@@ -3,8 +3,8 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@comark/vue": "0.9.2",
-    "@nuxt/ui": "4.13.1",
+    "@ui-sdk/core": "0.1.0-beta.24",
+    "@ui-sdk/vue": "0.1.0-beta.24",
     "@unhead/vue": "3.5.5",
     "@veritable/vhs": "workspace:*",
     "vue": "3.5.46",
@@ -13,9 +13,11 @@
   "devDependencies": {
     "@cloudflare/vite-plugin": "2.0.1",
     "@cloudflare/workers-types": "5.20261207.1",
+    "@tailwindcss/vite": "4.3.5",
     "@types/node": "24.19.2",
     "@vitejs/plugin-vue": "6.0.11",
     "cf": "1.0.0",
+    "tailwindcss": "4.3.5",
     "typescript": "6.0.3",
     "vite": "npm:@voidzero-dev/vite-plus-core@1.4.0",
     "vite-plus": "1.4.0",

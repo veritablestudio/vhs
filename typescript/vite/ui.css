@@ -1,0 +1,3 @@
+/* @veritable/vhs/ui.css: Tailwind, with UI SDK's styles under your utilities. */
+@layer ui-sdk;
+@import "tailwindcss";

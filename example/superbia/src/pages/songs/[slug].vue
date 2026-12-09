@@ -31,7 +31,7 @@ useSeo({ title });
   <main class="mx-auto max-w-lg p-6">
     <template v-if="song !== undefined">
       <h1 class="text-2xl">{{ song.title }}</h1>
-      <Markdown :value="song.lyric" />
+      <p class="mt-4">{{ song.lyric }}</p>
     </template>
     <p v-else>No such song.</p>
   </main>

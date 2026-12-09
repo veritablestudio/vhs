@@ -1,2 +1,5 @@
-@import "tailwindcss";
-@import "@nuxt/ui";
+@import "@veritable/vhs/ui.css";
+
+@theme {
+  --color-primary: var(--color-violet-700);
+}

@@ -92,10 +92,15 @@ describe("vp build", () => {
     expect(sunday).toContain("<title>Sunday · Superbia</title>");
     expect(sunday).toContain("<h1");
     expect(sunday).toContain("diner");
-    expect(sunday).toContain("<em>");
     expect(sunday).toContain(
       '<link rel="canonical" href="https://superbia.example/songs/sunday">',
     );
+  });
+
+  it("prerenders UI SDK parts, styled by Tailwind", async () => {
+    const backstage = await builtFile({ file: "backstage.html" });
+    expect(backstage).toContain('data-slot="button"');
+    expect(backstage).toContain("Save the setlist");
   });
 
   it("writes the shell for static spa pages", async () => {

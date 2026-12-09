@@ -23,6 +23,8 @@ minimumReleaseAgeExclude: # Chosen on purpose (2026-12-08): the latest web tape 
   - unhead@3.5.5 # required by @unhead/vue 3.5.5
   - "@unhead/vue@3.5.5"
   - "@unhead/bundler@3.5.5"
+  - "@ui-sdk/vue@0.1.0-beta.24" # 2026-12-03: the latest UI SDK, beta
+  - "@ui-sdk/core@0.1.0-beta.24"
 
 # Install scripts are blocked unless listed here.
 allowBuilds:

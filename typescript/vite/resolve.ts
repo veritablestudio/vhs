@@ -1,4 +1,4 @@
-import { readFile, realpath } from "node:fs/promises";
+import { access, readFile, realpath } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -96,4 +96,23 @@ async function importFromApp(input: ImportFromAppInput): Promise<unknown> {
   return await import(pathToFileURL(join(packageDir, target)).href);
 }
 
-export { exportTarget, importFromApp, subpathTarget };
+// The packages the app hasn't installed, from a list it needs.
+type MissingPackagesInput = {
+  root: string;
+  names: Array<string>;
+};
+async function missingPackages(
+  input: MissingPackagesInput,
+): Promise<Array<string>> {
+  const missing: Array<string> = [];
+  for (const name of input.names) {
+    try {
+      await access(join(input.root, "node_modules", name));
+    } catch {
+      missing.push(name);
+    }
+  }
+  return missing;
+}
+
+export { exportTarget, importFromApp, missingPackages, subpathTarget };

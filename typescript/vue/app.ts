@@ -1,10 +1,6 @@
 /// <reference types="vite/client" />
-// The types of virtual:vhs/web; a declaration file can only be referenced.
-// oxlint-disable-next-line typescript/triple-slash-reference
-/// <reference path="./virtual.d.ts" />
 import type { VueHeadClient } from "@unhead/vue";
 import { createHead as createBrowserHead } from "@unhead/vue/client";
-import { installUi } from "virtual:vhs/web";
 import {
   createApp as createBrowserApp,
   createSSRApp,
@@ -52,7 +48,7 @@ type WebEntry = {
   render: (input: RenderInput) => Promise<string>;
 };
 
-// One app: Vue, head, router, Nuxt UI, then the app's setup, in that order.
+// One app: Vue, head, router, then the app's setup, in that order.
 type BuildInput = {
   input: CreateAppInput;
   head: VueHeadClient;
@@ -77,7 +73,6 @@ async function build(input: BuildInput): Promise<Built> {
     scrollBehavior: input.input.scrollBehavior,
   });
 
-  installUi(app);
   await input.input.setup?.({ app, router });
   app.use(router);
   return { app, router };
