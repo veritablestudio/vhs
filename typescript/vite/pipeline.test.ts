@@ -343,7 +343,11 @@ describe("vp dev, while a domain is added (example/superbia)", () => {
     expect(gone).toBe(true);
     const unlisted = await eventually({
       check: async (): Promise<boolean> => {
-        return !(await pagesModule()).includes("/encore");
+        const types = await readFile(join(APP, "src/app/route.d.ts"), "utf8");
+        return (
+          !(await pagesModule()).includes("/encore") &&
+          !types.includes("/encore")
+        ); // route.d.ts is committed, so it must end as it began
       },
     });
     expect(unlisted).toBe(true);
