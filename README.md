@@ -9,30 +9,55 @@ Worker for the pages, and an API Worker for your code.
 - **Pages**: Vue with file-based routes, styled with UI SDK and Tailwind.
   Each page is built to HTML (`ssg`, the default) or rendered in the browser
   (`spa`), with SEO tags, a sitemap and `robots.txt`.
-- **API**: a plain Hono app, mounted at `/api`. Routes answer with a
+- **Domains**: an app is a set of folders, one per business idea. A domain's
+  pages are its URLs and its routes are its API: `src/domain/song/` is
+  `/song` and `/api/song`. No router config.
+- **API**: plain Hono routes, one file per domain. Routes answer with a
   `Result`, and errors become `Result`s too.
 - **Types end to end**: the browser calls the API through a typed client,
   and every call comes back as a `Result`.
 - **No magic**: every seam is a file you already know (`index.html`,
-  `src/main.ts`, `src/api.worker.ts`, `cloudflare.config.ts`,
+  `src/app/main.ts`, `src/app/api.worker.ts`, `cloudflare.config.ts`,
   `vite.config.ts`).
 
 ## An app
 
     my-app/
-      index.html             plain Vite, with <div id="app"></div>
-      vite.config.ts         plugins: [vhs({ siteUrl })]
-      cloudflare.config.ts   the Workers: web (VHS's) and API (yours)
-      src/main.ts            export default createApp({ app: App })
-      src/main.css           @import "@veritable/vhs/ui.css"
-      src/app.vue            the root component
-      src/pages/             one .vue file per page
-      src/api.worker.ts      the API (optional: without it, a static site)
+      index.html                   fonts, favicon, meta; vhs() adds the script
+      vite.config.ts               plugins: [vhs({ siteUrl })]
+      cloudflare.config.ts         the Workers: web (VHS's) and API (yours)
+      src/
+        app/                       the root domain, at /
+          main.ts                  export default createApp({ app: App })
+          app.vue                  the root component
+          api.worker.ts            createServer({ routes }), when there's an API
+          route.d.ts               generated: every page's URL, typed
+          page/                    index.vue is /, [...path].vue the 404
+        ui/
+          ui.css                   @import "@veritable/vhs/ui.css"; @theme { ... }
+        domain/
+          song/                    everything about songs, at /song
+            song.schema.ts         its types
+            song.service.ts        its logic
+            song.route.ts          its Hono routes, at /api/song
+            song.client.ts         the typed client for those routes
+            page/index.vue         /song
 
-Each side works alone. `example/superbia` has both: prerendered pages, a
-dynamic `ssg` route, an `spa` page that calls the API, a dynamic `spa` route,
-a UI SDK page and a 404. `example/web-only` is pages alone;
-`example/api-only` is an API alone.
+Each side works alone. `example/superbia` has both: a song domain whose API
+lists songs, and a page that loads them, with UI SDK's Button and Select.
+`example/web-only` is pages alone; `example/api-only` is an API alone.
+
+### The layout rules
+
+`vhs()` checks these and stops with every break and its fix:
+
+- `src/` holds only `app/`, `ui/` and `domain/`.
+- Every folder in `src/domain/` is a domain, singular, and nothing else is.
+  A folder inside a domain is a nested domain: `song/setlist/` is
+  `/song/setlist`.
+- A domain's modules are `<domain>.<role>.ts`, the role one of `sql`,
+  `schema`, `service`, `route`, `client`, `durable`, `util`, `test`.
+- `page/` and `component/` hold views (`.vue`, later `.swift`), never code.
 
 ### vite.config.ts
 
@@ -46,16 +71,17 @@ a UI SDK page and a 404. `example/web-only` is pages alone;
 Options: `siteUrl` (required with pages, for canonical URLs and the sitemap),
 `render` (the default for every page, `"ssg"` or `"spa"`), and `vue`,
 `vueRouter`, passed through to those plugins. An API alone is `vhs()`.
+Pages come from `src/app/page/` and every domain's `page/`.
 
-### src/main.ts, src/main.css and src/app.vue
+### src/app/main.ts, src/ui/ui.css and src/app/app.vue
 
     import { createApp } from "@veritable/vhs/vue";
     import App from "./app.vue";
-    import "./main.css";
+    import "../ui/ui.css";
 
     export default createApp({ app: App });
 
-    /* src/main.css */
+    /* src/ui/ui.css */
     @import "@veritable/vhs/ui.css";
     @theme {
       --color-primary: var(--color-violet-700);
@@ -76,8 +102,9 @@ before the app mounts: install Pinia or other plugins, add router guards.
 
 ### Pages
 
-Files in `src/pages` are routes: `index.vue` is `/`, `songs/[slug].vue` is
-`/songs/:slug`, `[...path].vue` catches everything else.
+A `page/` folder's files are routes under its domain's URL:
+`src/app/page/index.vue` is `/`, `src/domain/song/page/[slug].vue` is
+`/song/:slug`, and `src/app/page/[...path].vue` catches everything else.
 
     <script setup lang="ts">
     import { useSeo } from "@veritable/vhs/vue";
@@ -85,7 +112,7 @@ Files in `src/pages` are routes: `index.vue` is `/`, `songs/[slug].vue` is
 
     definePage({
       meta: {
-        paths: () => ["/songs/30-90", "/songs/sunday"], // URLs to build
+        paths: () => ["/song/30-90", "/song/sunday"], // URLs to build
       },
     });
     useSeo({ title: "Sunday", description: "The diner on a Sunday." });
@@ -99,56 +126,51 @@ Files in `src/pages` are routes: `index.vue` is `/`, `songs/[slug].vue` is
 - Import UI SDK, Vue and Hono from their own packages; VHS exports only what
   it adds.
 
-### src/api.worker.ts
+### A domain's routes, and the API Worker
 
-    import { createServer, jsonFromResult } from "@veritable/vhs/hono";
-    import { failure, success } from "@veritable/vhs/result";
+    // src/domain/song/song.route.ts, mounted at /api/song
+    import { jsonFromResult } from "@veritable/vhs/hono";
     import { Hono } from "hono";
+    import { song } from "./song.service.ts";
 
-    const api = new Hono().get("/songs/:slug", (context) => {
-      const song = findSong({ slug: context.req.param("slug") });
-      if (song === undefined) {
-        return jsonFromResult({
-          context,
-          result: failure({ category: "notFound", code: "songNotFound" }),
-        });
-      }
-      return jsonFromResult({ context, result: success({ value: song }) });
+    export default new Hono().get("/", (context) => {
+      return jsonFromResult({ context, result: song.list() });
     });
 
-    type Api = typeof api;
+    // src/app/api.worker.ts
+    import { createServer } from "@veritable/vhs/hono";
+    import { routes } from "virtual:vhs/routes";
 
-    export default createServer({ api });
-    export { type Api };
+    export default createServer({ routes });
 
-`createServer({ api })` mounts `api` at `/api`. A thrown error becomes a 500
-`internal` failure (logged, never shown), Hono's `HTTPException` becomes the
-category for its status, and any unknown path is a 404 `notFound`. Answers
-are never cached (`no-store`).
+`virtual:vhs/routes` is every domain's `<domain>.route.ts` with its path.
+`createServer({ routes })` mounts each under `/api`. A thrown error becomes a
+500 `internal` failure (logged, never shown), Hono's `HTTPException` becomes
+the category for its status, and any unknown path is a 404 `notFound`.
+Answers are never cached (`no-store`).
 
 Durable Objects, cron and queue handlers are exported from
-`src/api.worker.ts`, like in any Worker. Bindings are typed with
+`src/app/api.worker.ts`, like in any Worker. Bindings are typed with
 `new Hono<{ Bindings: Env }>()` and read from `context.env`.
 
 ### Calling the API from a page
 
-    // src/api.ts
+    // src/domain/song/song.client.ts
     import { createApi } from "@veritable/vhs/client";
-    import type { Api } from "./api.worker.ts";
+    import type songRoute from "./song.route.ts";
 
-    const api = createApi<Api>();
-    export { api };
+    const song = createApi<typeof songRoute>({ baseUrl: "/api/song" });
+    export { song };
 
     // in a page
-    const song = await resultFromCall({
-      call: api.songs[":slug"].$get({ param: { slug: "sunday" } }),
-    });
-    if (!song.ok) {
-      // song.error.message
+    const songs = await resultFromCall({ call: song.index.$get() });
+    if (!songs.ok) {
+      // songs.error.message
     }
 
 `resultFromCall` never throws: network errors and bodies that aren't a
-`Result` become failures too.
+`Result` become failures too. A page imports only types from a route or
+service, so server code never reaches the browser.
 
 ### cloudflare.config.ts
 
@@ -157,7 +179,7 @@ Durable Objects, cron and queue handlers are exported from
     export const api = defineWorker({
       name: "superbia-api",
       compatibilityDate: "2026-11-23",
-      entrypoint: "./src/api.worker.ts",
+      entrypoint: "./src/app/api.worker.ts",
     });
 
     export default defineConfig({
@@ -202,8 +224,8 @@ Tailwind is missing, `vp build` stops with the `pnpm add` line.
 2. VHS starts its prerender Worker in workerd, asks it for every `ssg` path,
    and has it render each page with the app's own code, reaching the API
    Worker through a binding.
-3. Each page is written as a flat file: `/songs/sunday` becomes
-   `songs/sunday.html`, which Cloudflare serves at `/songs/sunday`.
+3. Each page is written as a flat file: `/song/sunday` becomes
+   `song/sunday.html`, which Cloudflare serves at `/song/sunday`.
 4. Static `spa` pages get the shell (the template with an empty app).
    `_vhs/spa.json` lists every `spa` route for the web Worker to match.
 5. `404.html`, `sitemap.xml` and `robots.txt` are written.
