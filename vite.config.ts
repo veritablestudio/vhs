@@ -3,6 +3,7 @@ import { defineConfig } from "vite-plus";
 // Oxfmt formats (80 wide, vertical objects stay vertical); Oxlint lints.
 export default defineConfig({
   fmt: {
+    ignorePatterns: ["**/*.client.ts", "**/route.d.ts"], // generated, rewritten on save
     printWidth: 80,
     objectWrap: "preserve",
   },

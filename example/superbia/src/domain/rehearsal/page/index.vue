@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { resultFromCall } from "@veritable/vhs/client";
 import type { Result } from "@veritable/vhs/result";
 import { useSeo } from "@veritable/vhs/vue";
 import { onMounted, ref } from "vue";
@@ -13,7 +12,7 @@ useSeo({ title: "Rehearsal" });
 
 const setlist = ref<Result<Array<Song>> | undefined>(undefined);
 onMounted(async (): Promise<void> => {
-  setlist.value = await resultFromCall({ call: song.index.$get() });
+  setlist.value = await song.list();
 });
 </script>
 

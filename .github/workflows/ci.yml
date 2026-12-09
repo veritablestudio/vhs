@@ -22,3 +22,5 @@ jobs:
       - run: pnpm --filter superbia exec vue-tsc --noEmit
       - run: pnpm --filter web-only exec vue-tsc --noEmit
       - run: pnpm --filter api-only exec tsc --noEmit
+      # Generated files (clients, route types) must be committed as built
+      - run: git diff --exit-code

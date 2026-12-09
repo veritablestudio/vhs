@@ -6,6 +6,7 @@ import {
   routeFiles,
   type RouteFile,
 } from "./domain.ts";
+import { generateClients } from "./generate.ts";
 
 // The module the API Worker imports: every domain's routes, with its path.
 const ROUTES_ID = "virtual:vhs/routes";
@@ -46,6 +47,35 @@ function changesRoutes(input: ChangesRoutesInput): boolean {
     return true;
   }
   return input.path.endsWith(".route.ts");
+}
+
+// Whether a saved file can change what the clients look like: any of the
+// app's TypeScript except the clients themselves.
+type ChangesClientsInput = {
+  root: string;
+  path: string;
+};
+function changesClients(input: ChangesClientsInput): boolean {
+  if (!input.path.startsWith(join(input.root, "src") + sep)) {
+    return false;
+  }
+  if (input.path.endsWith(".client.ts") || input.path.endsWith(".d.ts")) {
+    return false;
+  }
+  return input.path.endsWith(".ts");
+}
+
+// Rewrites the clients after a save, and says in the terminal what's wrong.
+type RefreshClientsInput = {
+  root: string;
+  server: ViteDevServer;
+};
+async function refreshClients(input: RefreshClientsInput): Promise<void> {
+  const domains = await findDomains({ root: input.root });
+  const generated = await generateClients({ root: input.root, domains });
+  for (const problem of generated.problems) {
+    input.server.config.logger.error(`[vhs] ${problem}`);
+  }
 }
 
 // After a domain or route file comes or goes: rebuild the routes, say what
@@ -91,11 +121,22 @@ function routesPlugin(input: RoutesPluginInput): Plugin {
       return routesModuleCode({ root: input.root, files });
     },
     configureServer: (server: ViteDevServer): void => {
+      let waiting: ReturnType<typeof setTimeout> | undefined = undefined;
       const onChange = (path: string, isFolder: boolean): void => {
         if (changesRoutes({ root: input.root, path, isFolder })) {
           void refreshRoutes({ root: input.root, server });
         }
+        if (isFolder || !changesClients({ root: input.root, path })) {
+          return;
+        }
+        clearTimeout(waiting);
+        waiting = setTimeout((): void => {
+          void refreshClients({ root: input.root, server });
+        }, 100); // one rewrite for a burst of saves
       };
+      server.watcher.on("change", (path: string): void => {
+        onChange(path, false);
+      });
       server.watcher.on("add", (path: string): void => {
         onChange(path, false);
       });
@@ -112,4 +153,4 @@ function routesPlugin(input: RoutesPluginInput): Plugin {
   };
 }
 
-export { changesRoutes, routesModuleCode, routesPlugin };
+export { changesClients, changesRoutes, routesModuleCode, routesPlugin };

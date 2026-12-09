@@ -303,6 +303,20 @@ describe("vp dev, while a domain is added (example/superbia)", () => {
     expect(answers).toBe(true);
     expect(await pagesModule()).toContain("/encore");
 
+    const wroteClient = await eventually({
+      check: async (): Promise<boolean> => {
+        try {
+          await access(join(domain, "encore.client.ts"));
+          return true;
+        } catch {
+          return false;
+        }
+      },
+    });
+    expect(wroteClient).toBe(true);
+    const client = await readFile(join(domain, "encore.client.ts"), "utf8");
+    expect(client).toContain("const encore = { list };");
+
     await rm(domain, { recursive: true, force: true });
     const gone = await eventually({
       check: async (): Promise<boolean> => {

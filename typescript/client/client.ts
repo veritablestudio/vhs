@@ -1,18 +1,34 @@
-import { hc, type ClientResponse } from "hono/client";
+import {
+  hc,
+  type ClientResponse,
+  type InferRequestType,
+  type InferResponseType,
+} from "hono/client";
 import type { Hono } from "hono";
 import { resultFromResponse } from "../result/http.ts";
 import { failure, type Result, type Success } from "../result/index.ts";
 
-// Hono's typed client for the API at /api: api.songs.$get().
-type CreateApiInput = { baseUrl?: string };
+// Hono's typed client for one domain's routes: api[":slug"].$get().
+type CreateApiInput = { baseUrl: string };
 function createApi<Api extends Hono>(
-  input: CreateApiInput = {},
+  input: CreateApiInput,
 ): ReturnType<typeof hc<Api>> {
-  return hc<Api>(input.baseUrl ?? "/api");
+  return hc<Api>(input.baseUrl);
 }
 
 // The value a route's Result carries on success.
 type SuccessValue<Body> = Body extends Success<infer Value> ? Value : never;
+
+// What a generated client function takes: the route's path params, query and
+// JSON body, as one object, like song.get({ slug }).
+type Part<Request, Key extends string> =
+  Request extends Record<Key, infer Value> ? Value : Record<never, never>;
+type CallInput<Endpoint> = Part<InferRequestType<Endpoint>, "param"> &
+  Part<InferRequestType<Endpoint>, "query"> &
+  Part<InferRequestType<Endpoint>, "json">;
+
+// What a generated client function returns: the route's own Result.
+type CallResult<Endpoint> = Result<SuccessValue<InferResponseType<Endpoint>>>;
 
 // A call's response as a typed Result; network errors become failures too.
 type ResultFromCallInput<Body> = { call: Promise<ClientResponse<Body>> };
@@ -29,4 +45,4 @@ async function resultFromCall<Body>(
   return result as Result<SuccessValue<Body>>;
 }
 
-export { createApi, resultFromCall };
+export { createApi, resultFromCall, type CallInput, type CallResult };

@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import type * as CloudflareVite from "@cloudflare/vite-plugin";
 import { findDomains, layoutProblems } from "./domain.ts";
+import { generateClients } from "./generate.ts";
 import { importFromApp } from "./resolve.ts";
 import { routesPlugin } from "./routes.ts";
 import { web, type NamedPlugin, type WebOptions } from "./web.ts";
@@ -110,6 +111,12 @@ async function vhs(
   if (problems.length > 0) {
     throw new Error(
       `The app's layout breaks VHS's rules:\n- ${problems.join("\n- ")}`,
+    );
+  }
+  const generated = await generateClients({ root, domains });
+  if (generated.problems.length > 0) {
+    throw new Error(
+      `VHS can't write the clients:\n- ${generated.problems.join("\n- ")}`,
     );
   }
   const hasWeb = await hasFile({ root, file: WEB_PAGE });

@@ -8,7 +8,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@ui-sdk/vue/select";
-import { resultFromCall } from "@veritable/vhs/client";
 import type { Result } from "@veritable/vhs/result";
 import { useSeo } from "@veritable/vhs/vue";
 import { computed, onMounted, ref } from "vue";
@@ -23,7 +22,7 @@ const opener = ref<string | undefined>(undefined);
 
 // Asks the API for every song; the button stays pending until it answers.
 async function loadSongs(): Promise<void> {
-  setlist.value = await resultFromCall({ call: song.index.$get() });
+  setlist.value = await song.list();
 }
 
 const songs = computed((): Array<Song> => {
