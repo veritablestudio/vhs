@@ -13,3 +13,8 @@ dist/
 # Cloudflare's Vite plugin: build output, local state, generated types.
 .cloudflare/
 .build/
+
+# Private notes: the design, its reasons and the build log stay local.
+DESIGN.md
+PROGRESS.md
+WHY.md
