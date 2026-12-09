@@ -1,11 +1,25 @@
 import { access } from "node:fs/promises";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import type * as CloudflareVite from "@cloudflare/vite-plugin";
 import { importFromApp } from "./resolve.ts";
 import { web, type NamedPlugin, type WebInput } from "./web.ts";
 
-// The app's Worker; wrangler.jsonc's main points here too.
-const SERVER_ENTRY = "src/server.ts";
+// What runs on Cloudflare, and the web app's page, when the app has one.
+const CLOUDFLARE_CONFIG = "cloudflare.config.ts";
+const WEB_PAGE = "index.html";
+
+// VHS's prerender Worker, beside this file.
+const PRERENDER_WORKER = join(import.meta.dirname, "prerender.worker.ts");
+
+// A Worker as cloudflare.config.ts writes it; only the fields VHS reads.
+type WorkerConfig = {
+  name: string;
+  entrypoint?: unknown;
+  compatibilityDate?: string;
+  compatibilityFlags?: Array<string>;
+  env?: Record<string, unknown>;
+};
 
 // Whether the app has a file, relative to its root.
 type HasFileInput = {
@@ -21,24 +35,106 @@ async function hasFile(input: HasFileInput): Promise<boolean> {
   }
 }
 
-// VHS: the web tape, plus src/server.ts as the Worker when it exists.
+// Whether an export of cloudflare.config.ts is a Worker (from defineWorker).
+type IsWorkerConfigInput = { value: unknown };
+function isWorkerConfig(input: IsWorkerConfigInput): boolean {
+  if (typeof input.value !== "object" || input.value === null) {
+    return false;
+  }
+  return "name" in input.value && "entrypoint" in input.value;
+}
+
+// The Workers besides the main one: cloudflare.config.ts's named exports.
+type OtherWorkersInput = { root: string };
+async function otherWorkers(
+  input: OtherWorkersInput,
+): Promise<Array<WorkerConfig>> {
+  const file = pathToFileURL(join(input.root, CLOUDFLARE_CONFIG)).href;
+  const module = (await import(file)) as Record<string, unknown>;
+  const workers: Array<WorkerConfig> = [];
+  for (const [name, value] of Object.entries(module)) {
+    if (name === "default" || !isWorkerConfig({ value })) {
+      continue;
+    }
+    workers.push(value as WorkerConfig);
+  }
+  return workers;
+}
+
+// Whether a binding is to another Worker, like the web Worker's API.
+type IsWorkerBindingInput = { binding: unknown };
+function isWorkerBinding(input: IsWorkerBindingInput): boolean {
+  if (typeof input.binding !== "object" || input.binding === null) {
+    return false;
+  }
+  return "type" in input.binding && input.binding.type === "worker";
+}
+
+// The prerender Worker: VHS's file, with the main Worker's date and its
+// Worker bindings, so a page reaches the API while it's built.
+type PrerenderWorkerInput = { entryWorkerConfig: WorkerConfig };
+function prerenderWorker(input: PrerenderWorkerInput): WorkerConfig {
+  const main = input.entryWorkerConfig;
+  const env: Record<string, unknown> = {};
+  for (const [name, binding] of Object.entries(main.env ?? {})) {
+    if (isWorkerBinding({ binding })) {
+      env[name] = binding;
+    }
+  }
+  return {
+    name: `${main.name}-prerender`,
+    compatibilityDate: main.compatibilityDate,
+    compatibilityFlags: main.compatibilityFlags,
+    entrypoint: PRERENDER_WORKER,
+    env,
+  };
+}
+
+// VHS: Cloudflare's plugin for every Worker in cloudflare.config.ts, then the
+// web app's plugins when there's an index.html.
 type VhsInput = WebInput;
 async function vhs(
   input: VhsInput,
 ): Promise<Array<NamedPlugin | Array<NamedPlugin>>> {
   const root = process.cwd();
-  const plugins = await web(input);
-
-  const hasServer = await hasFile({ root, file: SERVER_ENTRY });
-  if (!hasServer) {
-    return plugins;
+  if (!(await hasFile({ root, file: CLOUDFLARE_CONFIG }))) {
+    throw new Error(
+      `VHS apps run on Cloudflare: add ${CLOUDFLARE_CONFIG}, which lists their Workers.`,
+    );
   }
+  const hasWeb = await hasFile({ root, file: WEB_PAGE });
+  const workers = await otherWorkers({ root });
+
   const cloudflareVite = (await importFromApp({
     root,
     name: "@cloudflare/vite-plugin",
     subpath: ".",
   })) as typeof CloudflareVite;
-  plugins.push(cloudflareVite.cloudflare());
+  const options: CloudflareVite.PluginConfig = {
+    auxiliaryWorkers: workers.map((worker: WorkerConfig) => {
+      return { config: worker as CloudflareVite.WorkerConfig };
+    }),
+  };
+  if (hasWeb) {
+    options.prerenderWorker = {
+      config: (provider: {
+        entryWorkerConfig: CloudflareVite.WorkerConfig;
+      }): CloudflareVite.WorkerConfig => {
+        return prerenderWorker({
+          entryWorkerConfig: provider.entryWorkerConfig as WorkerConfig,
+        }) as CloudflareVite.WorkerConfig;
+      },
+    };
+  }
+
+  // Cloudflare's plugin comes first: VHS's prerender runs after it has
+  // written every Worker.
+  const plugins: Array<NamedPlugin | Array<NamedPlugin>> = [
+    cloudflareVite.cloudflare(options),
+  ];
+  if (hasWeb) {
+    plugins.push(...(await web(input)));
+  }
   return plugins;
 }
 

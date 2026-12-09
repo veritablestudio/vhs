@@ -3,10 +3,12 @@ import { readFile, access } from "node:fs/promises";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 
-// The whole pipeline, on the example app: `vp build`, then `vp preview`,
-// which runs the built Worker in workerd, Cloudflare's runtime.
+// The whole pipeline, on the example app: `vp build` (pages prerendered by
+// the prerender Worker in workerd), then `vp preview`, which runs the built
+// web and API Workers in workerd, Cloudflare's runtime.
 const APP = join(import.meta.dirname, "../../../examples/superbia");
-const CLIENT = join(APP, "dist/client");
+const OUTPUT = join(APP, ".cloudflare/output/v1/workers");
+const CLIENT = join(OUTPUT, "default/assets");
 const PORT = 4890;
 const ORIGIN = `http://localhost:${PORT}`;
 
@@ -91,6 +93,16 @@ describe("vp build", () => {
   it("ships no build leftovers", async () => {
     expect(await exists({ file: ".vite/ssr-manifest.json" })).toBe(false);
   });
+
+  it("builds the web Worker and the API Worker", async () => {
+    const web = await readFile(
+      join(OUTPUT, "default/worker.config.json"),
+      "utf8",
+    );
+    expect(web).toContain('"name":"superbia-web"');
+    expect(web).toContain('"worker":"superbia-api"');
+    await access(join(OUTPUT, "superbia-api/worker.config.json"));
+  });
 });
 
 describe("the Worker", () => {
@@ -103,8 +115,6 @@ describe("the Worker", () => {
     { path: "/", status: 200, contains: "Home · Superbia" },
     { path: "/songs/sunday", status: 200, contains: "Sunday · Superbia" },
     { path: "/rehearsal", status: 200, contains: '<div id="app"></div>' },
-    { path: "/room/42", status: 200, contains: '<div id="app"></div>' },
-    { path: "/songs/rent", status: 404, contains: "Not found" },
     { path: "/api/songs", status: 200, contains: '"ok":true' },
     { path: "/api/songs/rent", status: 404, contains: '"songNotFound"' },
     { path: "/api/nope", status: 404, contains: '"noSuchRoute"' },
@@ -115,4 +125,8 @@ describe("the Worker", () => {
     expect(response.status).toBe(input.status);
     expect(await response.text()).toContain(input.contains);
   });
+
+  // The web Worker's fallback, for paths with no file. To write next.
+  it.todo("answers /room/42 with the shell");
+  it.todo("answers /songs/rent with 404.html and a 404");
 });

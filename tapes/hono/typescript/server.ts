@@ -1,4 +1,3 @@
-/// <reference types="vite/client" />
 import { Hono, type Context, type Env as HonoEnv } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { HTTPException } from "hono/http-exception";
@@ -10,9 +9,9 @@ import {
   type AppErrorCategory,
   type Result,
 } from "../../result/typescript/index.ts";
-import { pageResponse, type Assets } from "./pages.ts";
 
 // A Result as Hono JSON with its category's status, typed for createApi.
+// Never cached: a refetch after a write must see the write.
 type JsonFromResultInput<Value> = {
   context: Context;
   result: Result<Value>;
@@ -27,6 +26,7 @@ function jsonFromResult<Value>(
   return input.context.json(
     input.result,
     status as ContentfulStatusCode, // every category status has a body
+    { "cache-control": "no-store" },
   ) as Response & TypedResponse<Result<Value>>;
 }
 
@@ -69,40 +69,26 @@ function errorResponse(input: ErrorResponseInput): Response {
   });
 }
 
-// What the server needs from the Worker: Cloudflare's built files.
-type ServerBindings = { ASSETS: Assets };
-
-// The Worker: api at /api, Result errors, and pages for unmatched paths.
+// The API Worker: the app's routes at /api, and every error as a Result.
+// It never serves pages; the web Worker does.
 type CreateServerInput<Api extends HonoEnv> = { api: Hono<Api> };
 function createServer<Api extends HonoEnv>(
   input: CreateServerInput<Api>,
-): Hono<{ Bindings: ServerBindings }> {
-  const app = new Hono<{ Bindings: ServerBindings }>();
+): Hono {
+  const app = new Hono();
   app.use(requestId());
   app.onError((error: Error, context: Context): Response => {
     return errorResponse({ error, context });
   });
 
-  app.route("/api", input.api); // its own routes win over the catch-all below
-  app.all("/api/*", (context: Context): Response => {
+  app.route("/api", input.api);
+  app.notFound((context: Context): Response => {
     return jsonFromResult({
       context,
       result: failure({ category: "notFound", code: "noSuchRoute" }),
     });
   });
-
-  app.notFound(
-    async (
-      context: Context<{ Bindings: ServerBindings }>,
-    ): Promise<Response> => {
-      return await pageResponse({
-        url: context.req.url,
-        assets: context.env.ASSETS,
-        isDev: import.meta.env.DEV,
-      });
-    },
-  );
   return app;
 }
 
-export { createServer, jsonFromResult, type ServerBindings };
+export { createServer, jsonFromResult };

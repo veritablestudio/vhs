@@ -1,5 +1,4 @@
-import { rm } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { resolve } from "node:path";
 import type * as ComarkVite from "@comark/vue/vite";
 import type * as NuxtUiVite from "@nuxt/ui/vite";
 import type { NuxtUIOptions } from "@nuxt/ui/vite";
@@ -9,6 +8,7 @@ import type { Plugin, ViteBuilder } from "vite";
 import type { Options as VueRouterOptions } from "vue-router/unplugin";
 import type * as VueRouterVite from "vue-router/vite";
 import { prerender } from "./build.ts";
+import { startRenderer } from "./renderer.ts";
 import type { RenderMode } from "./prerender.ts";
 import { importFromApp } from "./resolve.ts";
 import { siteOrigin } from "./sitemap.ts";
@@ -19,8 +19,8 @@ type NamedPlugin = { name: string };
 const VIRTUAL_ID = "virtual:vhs/web";
 const RESOLVED_VIRTUAL_ID = "\0virtual:vhs/web";
 
-// Where the server build goes: a private folder, never shipped.
-const SERVER_OUT_DIR = ".vhs/prerender";
+// The app's src/main.ts, for VHS's prerender Worker to import.
+const ENTRY_ID = "virtual:vhs/entry";
 
 // virtual:vhs/web: the site origin, Nuxt UI, and a Suspense-wrapped <Markdown>.
 type VirtualModuleCodeInput = { origin: string };
@@ -52,14 +52,24 @@ export function installUi(app) {
 `;
 }
 
-// Serves virtual:vhs/web.
-type VirtualModulePluginInput = { origin: string };
+// Serves virtual:vhs/web, and points virtual:vhs/entry at the app's main.
+type VirtualModulePluginInput = {
+  origin: string;
+  entry: string;
+};
 function virtualModulePlugin(input: VirtualModulePluginInput): Plugin {
+  let root = process.cwd();
   return {
     name: "vhs:web:virtual",
+    configResolved: (config): void => {
+      root = config.root;
+    },
     resolveId: (id: string): string | undefined => {
       if (id === VIRTUAL_ID) {
         return RESOLVED_VIRTUAL_ID;
+      }
+      if (id === ENTRY_ID) {
+        return resolve(root, input.entry);
       }
       return undefined;
     },
@@ -72,11 +82,10 @@ function virtualModulePlugin(input: VirtualModulePluginInput): Plugin {
   };
 }
 
-// The build: client and server bundles, then every ssg page to HTML.
+// The build: after every bundle and Worker is built, every ssg page to HTML.
 type BuildPluginInput = {
   origin: string;
   render: RenderMode;
-  entry: string;
 };
 function buildPlugin(input: BuildPluginInput): Plugin {
   let root = process.cwd();
@@ -90,19 +99,9 @@ function buildPlugin(input: BuildPluginInput): Plugin {
         resolve: {
           dedupe: ["vue", "vue-router", "@unhead/vue", "@nuxt/ui"],
         }, // one copy of each, even when vhs is linked
-        ssr: { noExternal: true }, // bundle all deps, Nuxt UI included
         environments: {
           client: {
-            build: { ssrManifest: true },
-          },
-          ssr: {
-            build: {
-              outDir: SERVER_OUT_DIR,
-              rollupOptions: {
-                input: { main: resolve(root, input.entry) },
-                output: { entryFileNames: "[name].mjs" },
-              },
-            },
+            build: { ssrManifest: true }, // which chunks each page preloads
           },
         },
       };
@@ -116,19 +115,23 @@ function buildPlugin(input: BuildPluginInput): Plugin {
           }
         }
         const client = builder.environments.client;
-        const server = builder.environments.ssr;
-        if (client === undefined || server === undefined) {
-          throw new Error("vhs needs Vite's client and ssr environments.");
+        if (client === undefined) {
+          throw new Error("vhs needs Vite's client environment.");
         }
         const outDir = resolve(root, client.config.build.outDir);
-        const serverOutDir = resolve(root, server.config.build.outDir);
-        await prerender({
-          outDir,
-          serverEntry: join(serverOutDir, "main.mjs"),
-          origin: input.origin,
-          render: input.render,
-        });
-        await rm(serverOutDir, { recursive: true, force: true });
+        // Cloudflare's plugin has written every Worker by now (it runs first),
+        // so the preview can start the prerender Worker.
+        const renderer = await startRenderer({ root });
+        try {
+          await prerender({
+            outDir,
+            renderer,
+            origin: input.origin,
+            render: input.render,
+          });
+        } finally {
+          await renderer.close();
+        }
       },
     },
   };
@@ -185,8 +188,8 @@ async function web(
     vuePlugin.default(input.vue),
     nuxtUiVite.default(nuxtUiOptions),
     comarkVite.default(),
-    virtualModulePlugin({ origin }),
-    buildPlugin({ origin, render, entry }),
+    virtualModulePlugin({ origin, entry }),
+    buildPlugin({ origin, render }),
   ];
 }
 

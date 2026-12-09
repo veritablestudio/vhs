@@ -137,7 +137,20 @@ function spaRoutes(input: SpaRoutesInput): Array<string> {
   return Array.from(new Set(found));
 }
 
+// Where the build asks VHS's prerender Worker for the plan and for each page.
+const PLAN_PATH = "/_vhs/plan";
+const RENDER_PATH = "/_vhs/render";
+
+// The prerender Worker's plan: every ssg path to build, and every spa route.
+type Plan = {
+  pages: Array<string>;
+  spa: Array<string>;
+};
+
 export {
+  PLAN_PATH,
+  RENDER_PATH,
+  type Plan,
   isDynamic,
   pathsToPrerender,
   spaRoutes,

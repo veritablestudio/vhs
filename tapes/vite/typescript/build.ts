@@ -1,14 +1,8 @@
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { pathToFileURL } from "node:url";
-import type { WebEntry } from "../../vue/typescript/app.ts";
 import type { SsrManifest } from "../../vue/typescript/html.ts";
-import {
-  isDynamic,
-  pathsToPrerender,
-  spaRoutes,
-  type RenderMode,
-} from "./prerender.ts";
+import type { RenderMode } from "../../vue/typescript/render.ts";
+import { isDynamic, type Plan } from "./prerender.ts";
 import { robotsTxt, sitemapXml } from "./sitemap.ts";
 
 // Where the list of spa routes goes, for the Worker to match against.
@@ -36,22 +30,17 @@ function isIndexable(input: IsIndexableInput): boolean {
   return input.path !== "/404";
 }
 
-// src/main.ts's default export from the server build, checked.
-type LoadEntryInput = { serverEntry: string };
-async function loadEntry(input: LoadEntryInput): Promise<WebEntry> {
-  const module: unknown = await import(pathToFileURL(input.serverEntry).href);
-  if (typeof module !== "object" || module === null) {
-    throw new Error("Couldn't load the app's entry from the server build.");
-  }
-  if (!("default" in module)) {
-    throw new Error("src/main.ts must end with: export default createApp(...)");
-  }
-  const entry = module.default;
-  if (typeof entry !== "object" || entry === null || !("render" in entry)) {
-    throw new Error("src/main.ts must end with: export default createApp(...)");
-  }
-  return entry as WebEntry;
-}
+// What renders pages: VHS's prerender Worker, running in workerd while the
+// build runs. plan lists the pages; render turns one into HTML.
+type RenderPageInput = {
+  url: string;
+  template: string;
+  manifest: SsrManifest;
+};
+type Renderer = {
+  plan: (input: { render: RenderMode }) => Promise<Plan>;
+  render: (input: RenderPageInput) => Promise<string>;
+};
 
 // Writes one file under the output folder, making folders as needed.
 type WriteOutputInput = {
@@ -65,10 +54,10 @@ async function writeOutput(input: WriteOutputInput): Promise<void> {
   await writeFile(target, input.contents);
 }
 
-// After Vite's two builds: write every page, the shells, and the site files.
+// After Vite's builds: write every page, the shells, and the site files.
 type PrerenderInput = {
   outDir: string;
-  serverEntry: string;
+  renderer: Renderer;
   origin: string;
   render: RenderMode;
 };
@@ -83,14 +72,15 @@ async function prerender(input: PrerenderInput): Promise<PrerenderResult> {
     await readFile(manifestFile, "utf8"),
   ) as SsrManifest;
   await rm(manifestFile); // only the prerender needs it
-  const entry = await loadEntry({ serverEntry: input.serverEntry });
 
-  const pages = await pathsToPrerender({
-    routes: entry.routes,
-    render: input.render,
-  });
+  const plan = await input.renderer.plan({ render: input.render });
+  const pages = plan.pages;
   for (const path of pages) {
-    const html = await entry.render({ url: path, template, manifest });
+    const html = await input.renderer.render({
+      url: path,
+      template,
+      manifest,
+    });
     await writeOutput({
       outDir: input.outDir,
       file: fileForPath({ path }),
@@ -99,7 +89,7 @@ async function prerender(input: PrerenderInput): Promise<PrerenderResult> {
   }
 
   // Static spa pages get the shell as a file; the Worker matches the rest.
-  const spa = spaRoutes({ routes: entry.routes, render: input.render });
+  const spa = plan.spa;
   const shells: Array<string> = [];
   for (const route of spa) {
     if (isDynamic({ path: route })) {
@@ -140,4 +130,11 @@ async function prerender(input: PrerenderInput): Promise<PrerenderResult> {
   return { pages, shells };
 }
 
-export { fileForPath, prerender, SHELL_FILE, SPA_ROUTES_FILE };
+export {
+  fileForPath,
+  prerender,
+  SHELL_FILE,
+  SPA_ROUTES_FILE,
+  type Renderer,
+  type RenderPageInput,
+};
