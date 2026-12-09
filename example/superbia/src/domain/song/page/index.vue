@@ -33,15 +33,15 @@ const songs = computed((): Array<Song> => {
   return setlist.value.value;
 });
 
-// The picked opener's title, or undefined until one is picked.
-const openerTitle = computed((): string | undefined => {
-  const picked = songs.value.find((each: Song): boolean => {
+// The setlist with the picked opener moved to the top.
+const setlistOrder = computed((): Array<Song> => {
+  const first = songs.value.filter((each: Song): boolean => {
     return each.slug === opener.value;
   });
-  if (picked === undefined) {
-    return undefined;
-  }
-  return picked.title;
+  const rest = songs.value.filter((each: Song): boolean => {
+    return each.slug !== opener.value;
+  });
+  return [...first, ...rest];
 });
 
 onMounted(loadSongs);
@@ -54,7 +54,13 @@ onMounted(loadSongs);
     <p v-if="setlist === undefined">Loading the songs…</p>
     <p v-else-if="!setlist.ok">{{ setlist.error.message }}</p>
     <ol v-else class="list-decimal space-y-1 pl-6">
-      <li v-for="each in songs" :key="each.slug">{{ each.title }}</li>
+      <li
+        v-for="each in setlistOrder"
+        :key="each.slug"
+        :class="{ 'font-semibold text-primary': each.slug === opener }"
+      >
+        <RouterLink :to="`/song/${each.slug}`">{{ each.title }}</RouterLink>
+      </li>
     </ol>
 
     <Button
@@ -65,23 +71,26 @@ onMounted(loadSongs);
       <span data-show="pending">Loading…</span>
     </Button>
 
-    <Select v-model="opener" placeholder="Pick a song">
-      <SelectLabel class="block text-sm text-neutral-600">Opener</SelectLabel>
-      <SelectTrigger class="mt-1 rounded-md border px-3 py-1.5">
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent class="rounded-md border bg-white p-1 shadow">
-        <SelectItem
-          v-for="each in songs"
-          :key="each.slug"
-          :value="each.slug"
-          class="rounded px-2 py-1 data-highlighted:bg-violet-100"
-          >{{ each.title }}</SelectItem
+    <div>
+      <Select v-model="opener" placeholder="Pick a song">
+        <SelectLabel class="block text-sm text-neutral-600"
+          >Opening number</SelectLabel
         >
-      </SelectContent>
-    </Select>
-    <p v-if="openerTitle === undefined" data-testid="opener">No opener yet.</p>
-    <p v-else data-testid="opener">Opener: {{ openerTitle }}</p>
+        <SelectTrigger class="mt-1 rounded-md border px-3 py-1.5">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent class="rounded-md border bg-white p-1 shadow">
+          <SelectItem
+            v-for="each in songs"
+            :key="each.slug"
+            :value="each.slug"
+            class="rounded px-2 py-1 data-highlighted:bg-violet-100"
+            >{{ each.title }}</SelectItem
+          >
+        </SelectContent>
+      </Select>
+      <p class="mt-1 text-sm text-neutral-500">It moves to the top.</p>
+    </div>
 
     <RouterLink to="/" class="block text-primary">Home</RouterLink>
   </main>

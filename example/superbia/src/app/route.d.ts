@@ -43,11 +43,32 @@ declare module "vue-router/auto-routes" {
       { path: ParamValue<false> },
       never
     >;
+    "/rehearsal/": RouteRecordInfo<
+      "/rehearsal/",
+      "/rehearsal",
+      Record<never, never>,
+      Record<never, never>,
+      never
+    >;
+    "/room/[id]": RouteRecordInfo<
+      "/room/[id]",
+      "/room/:id",
+      { id: ParamValue<true> },
+      { id: ParamValue<false> },
+      never
+    >;
     "/song/": RouteRecordInfo<
       "/song/",
       "/song",
       Record<never, never>,
       Record<never, never>,
+      never
+    >;
+    "/song/[slug]": RouteRecordInfo<
+      "/song/[slug]",
+      "/song/:slug",
+      { slug: ParamValue<true> },
+      { slug: ParamValue<false> },
       never
     >;
   }
@@ -73,10 +94,25 @@ declare module "vue-router/auto-routes" {
       views: never;
       pathParamNames: "path";
     };
+    "src/domain/rehearsal/page/index.vue": {
+      routes: "/rehearsal/";
+      views: never;
+      pathParamNames: never;
+    };
+    "src/domain/room/page/[id].vue": {
+      routes: "/room/[id]";
+      views: never;
+      pathParamNames: "id";
+    };
     "src/domain/song/page/index.vue": {
       routes: "/song/";
       views: never;
       pathParamNames: never;
+    };
+    "src/domain/song/page/[slug].vue": {
+      routes: "/song/[slug]";
+      views: never;
+      pathParamNames: "slug";
     };
   }
 

@@ -44,7 +44,9 @@ Worker for the pages, and an API Worker for your code.
             page/index.vue         /song
 
 Each side works alone. `example/superbia` has both: a song domain whose API
-lists songs, and a page that loads them, with UI SDK's Button and Select.
+lists songs, a page that loads them with UI SDK's Button and Select, a page
+built per song, an `spa` page (`/rehearsal`), a dynamic `spa` route
+(`/room/:id`) and a 404.
 `example/web-only` is pages alone; `example/api-only` is an API alone.
 
 ### The layout rules

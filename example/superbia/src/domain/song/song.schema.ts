@@ -2,6 +2,7 @@
 type Song = {
   slug: string;
   title: string;
+  lyric: string;
 };
 
 export { type Song };

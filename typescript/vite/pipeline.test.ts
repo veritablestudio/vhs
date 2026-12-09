@@ -101,6 +101,23 @@ describe("vp build", () => {
     expect(song).toContain('data-slot="select-trigger"');
   });
 
+  it("prerenders each path a dynamic ssg page lists", async () => {
+    const sunday = await builtFile({ file: "song/sunday.html" });
+    expect(sunday).toContain("<title>Sunday · Superbia</title>");
+    expect(sunday).toContain("The diner on a Sunday morning.");
+    expect(await exists({ file: "song/louder-than-words.html" })).toBe(true);
+  });
+
+  it("writes the shell for static spa pages", async () => {
+    const rehearsal = await builtFile({ file: "rehearsal.html" });
+    expect(rehearsal).toMatch(/<div id="app"><\/div>/);
+  });
+
+  it("lists every spa route for the web Worker", async () => {
+    const spa = await builtFile({ file: "_vhs/spa.json" });
+    expect(JSON.parse(spa)).toEqual(["/rehearsal", "/room/:id"]);
+  });
+
   it("adds the app's script to index.html", async () => {
     const home = await builtFile({ file: "index.html" });
     expect(home).toMatch(/<script type="module"[^>]*src="\/assets\//);
@@ -109,8 +126,9 @@ describe("vp build", () => {
   it("writes 404.html, the sitemap and robots.txt", async () => {
     expect(await builtFile({ file: "404.html" })).toContain("Not found");
     const sitemap = await builtFile({ file: "sitemap.xml" });
-    expect(sitemap).toContain("https://superbia.example/song");
+    expect(sitemap).toContain("https://superbia.example/song/boho-days");
     expect(sitemap).not.toContain("/404");
+    expect(sitemap).not.toContain("/rehearsal");
     expect(await builtFile({ file: "robots.txt" })).toContain("Sitemap:");
   });
 
@@ -138,7 +156,12 @@ describe("the Worker", () => {
   const cases: Array<CaseInput> = [
     { path: "/", status: 200, contains: "Home · Superbia" },
     { path: "/song", status: 200, contains: "Songs · Superbia" },
+    { path: "/song/sunday", status: 200, contains: "Sunday · Superbia" },
+    { path: "/rehearsal", status: 200, contains: '<div id="app"></div>' },
+    { path: "/room/42", status: 200, contains: '<div id="app"></div>' },
     { path: "/api/song", status: 200, contains: '"Louder Than Words"' },
+    { path: "/api/song/sunday", status: 200, contains: '"Sunday"' },
+    { path: "/api/song/rent", status: 404, contains: '"songNotFound"' },
     { path: "/api/nope", status: 404, contains: '"noSuchRoute"' },
     { path: "/song/rent", status: 404, contains: "Not found" },
   ];
