@@ -18,6 +18,7 @@ jobs:
       - run: vp lint
       - run: vp fmt --check
       - run: vp test
-      # After the tests, which build the example (and write its generated
-      # types), check the example's Vue files too.
+      # After the tests build the examples (writing their generated types)
       - run: pnpm --filter superbia exec vue-tsc --noEmit
+      - run: pnpm --filter web-only exec vue-tsc --noEmit
+      - run: pnpm --filter api-only exec tsc --noEmit
