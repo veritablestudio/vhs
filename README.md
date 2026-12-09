@@ -226,6 +226,7 @@ An import path is named after its tape:
 - `@veritable/vhs/vue`: `createApp` and `useSeo`, for the web app.
 - `@veritable/vhs/vite`: `vhs()`, the build, and the web Worker.
 - `@veritable/vhs/ui.css`: Tailwind with UI SDK's layer.
+- `@veritable/vhs/Welcome.vue`: the page a fresh app opens on.
 
 ## Develop
 

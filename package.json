@@ -14,7 +14,8 @@
     "./vue": "./typescript/vue/index.ts",
     "./vite": "./typescript/vite/index.ts",
     "./web.worker": "./typescript/vite/web.worker.ts",
-    "./ui.css": "./typescript/vite/ui.css"
+    "./ui.css": "./typescript/vite/ui.css",
+    "./Welcome.vue": "./typescript/vue/Welcome.vue"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "2.0.1",
