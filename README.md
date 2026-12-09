@@ -186,7 +186,7 @@ has one copy of Vue, even with VHS linked from a folder.
 5. `404.html`, `sitemap.xml` and `robots.txt` are written.
 
 In the browser, `createApp` hydrates a prerendered page and renders a shell
-from scratch. Page changes use View Transitions where the browser has them.
+from scratch.
 
 ## Tapes
 

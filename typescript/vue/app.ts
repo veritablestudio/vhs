@@ -29,7 +29,6 @@ import {
   type SsrManifest,
 } from "./html.ts";
 import { shouldHydrate } from "./hydrate.ts";
-import { installTransitions } from "./transitions.ts";
 
 // What src/main.ts passes: the root component, setup for plugins, scroll.
 type SetupInput = {
@@ -94,7 +93,6 @@ async function start(input: StartInput): Promise<void> {
     history: createWebHistory(import.meta.env.BASE_URL),
     ssr: hydrate,
   });
-  installTransitions({ router: built.router });
   if (import.meta.hot) {
     handleHotUpdate(built.router);
   }
