@@ -2,8 +2,8 @@
 // it lists the pages to build and renders each one with the app's own code.
 // The build sends the requests; see buildPages in build.ts.
 import entry from "virtual:vhs/entry";
-import type { SsrManifest } from "../../vue/typescript/html.ts";
-import type { RenderMode } from "../../vue/typescript/render.ts";
+import type { SsrManifest } from "../vue/html.ts";
+import type { RenderMode } from "../vue/render.ts";
 import {
   pathsToPrerender,
   PLAN_PATH,

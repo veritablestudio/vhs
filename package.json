@@ -2,18 +2,18 @@
   "name": "@veritable/vhs",
   "private": true,
   "files": [
-    "tapes/*/typescript",
+    "typescript",
     "!**/*.test.ts",
     "!**/*.test-d.ts"
   ],
   "type": "module",
   "exports": {
-    "./result": "./tapes/result/typescript/index.ts",
-    "./hono": "./tapes/hono/typescript/index.ts",
-    "./hono/client": "./tapes/hono/typescript/client.ts",
-    "./vue": "./tapes/vue/typescript/index.ts",
-    "./vite": "./tapes/vite/typescript/index.ts",
-    "./web.worker": "./tapes/vite/typescript/web.worker.ts"
+    "./result": "./typescript/result/index.ts",
+    "./client": "./typescript/client/index.ts",
+    "./hono": "./typescript/hono/index.ts",
+    "./vue": "./typescript/vue/index.ts",
+    "./vite": "./typescript/vite/index.ts",
+    "./web.worker": "./typescript/vite/web.worker.ts"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "2.0.1",

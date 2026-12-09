@@ -1,4 +1,4 @@
-import type { RenderMode } from "../../vue/typescript/render.ts";
+import type { RenderMode } from "../vue/render.ts";
 
 type PrerenderRoute = {
   path: string;

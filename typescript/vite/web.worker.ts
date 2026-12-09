@@ -1,7 +1,7 @@
 // The web Worker: VHS's, the same in every app. Cloudflare serves a built
 // file before this runs, so it only sees /api/* and paths with no file.
-import { failure } from "../../result/typescript/result.ts";
-import { responseFromResult } from "../../result/typescript/http.ts";
+import { failure } from "../result/result.ts";
+import { responseFromResult } from "../result/http.ts";
 
 // What the Worker is given: the built files, and the API Worker if there is one.
 type Fetcher = { fetch: (request: Request) => Promise<Response> };

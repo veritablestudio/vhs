@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { resultFromCall } from "@veritable/vhs/hono/client";
+import { resultFromCall } from "@veritable/vhs/client";
 import type { Result } from "@veritable/vhs/result";
 import { useSeo } from "@veritable/vhs/vue";
 import { onMounted, ref } from "vue";

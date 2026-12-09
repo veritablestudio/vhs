@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 // The whole pipeline, on the example app: `vp build` (pages prerendered by
 // the prerender Worker in workerd), then `vp preview`, which runs the built
 // web and API Workers in workerd, Cloudflare's runtime.
-const APP = join(import.meta.dirname, "../../../examples/superbia");
+const APP = join(import.meta.dirname, "../../examples/superbia");
 const OUTPUT = join(APP, ".cloudflare/output/v1/workers");
 const CLIENT = join(OUTPUT, "default/assets");
 const PORT = 4890;

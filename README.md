@@ -125,7 +125,7 @@ and read from `context.env`.
 ### Calling the API from a page
 
     // src/api.ts
-    import { createApi } from "@veritable/vhs/hono/client";
+    import { createApi } from "@veritable/vhs/client";
     import type { Api } from "./server.ts";
 
     const api = createApi<Api>();
@@ -190,15 +190,16 @@ from scratch. Page changes use View Transitions where the browser has them.
 
 ## Tapes
 
-VHS is made of tapes, one folder each in `tapes/`. An import path is named
-after its tape:
+VHS is made of tapes, one folder each in `typescript/` (and later `swift/`).
+An import path is named after its tape:
 
 - `@veritable/vhs/result`: `Result`, `success`, `failure`, `AppError` with
   nine categories, and `responseFromResult` / `resultFromResponse` to send a
   `Result` over HTTP.
+- `@veritable/vhs/client`: `createApi` and `resultFromCall`, for calling an
+  API.
 - `@veritable/vhs/hono`: `createServer` and `jsonFromResult`, for the API
-  Worker. `@veritable/vhs/hono/client`: `createApi` and `resultFromCall`, for
-  calling it.
+  Worker.
 - `@veritable/vhs/vue`: `createApp` and `useSeo`, for the web app.
 - `@veritable/vhs/vite`: `vhs()`, the build.
 

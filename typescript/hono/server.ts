@@ -8,7 +8,7 @@ import {
   failure,
   type AppErrorCategory,
   type Result,
-} from "../../result/typescript/index.ts";
+} from "../result/index.ts";
 
 // A Result as Hono JSON with its category's status, typed for createApi.
 // Never cached: a refetch after a write must see the write.

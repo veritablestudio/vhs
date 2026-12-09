@@ -1,8 +1,8 @@
 import { Hono } from "hono";
 import { describe, expectTypeOf, it } from "vite-plus/test";
-import { success, type Result } from "../../result/typescript/index.ts";
+import { success, type Result } from "../result/index.ts";
 import { createApi, resultFromCall } from "./client.ts";
-import { jsonFromResult } from "./server.ts";
+import { jsonFromResult } from "../hono/server.ts";
 
 const api = new Hono().get("/songs", (context) => {
   return jsonFromResult({

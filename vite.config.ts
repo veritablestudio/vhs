@@ -36,7 +36,7 @@ export default defineConfig({
     },
     overrides: [
       {
-        files: ["tapes/**/*.client.ts"], // browser code: schemas and utils only
+        files: ["**/*.client.ts"], // browser code: schemas and utils only
         rules: {
           "no-restricted-imports": [
             "error",

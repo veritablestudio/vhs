@@ -5,7 +5,7 @@ import type * as Vite from "vite";
 import type { Renderer, RenderPageInput } from "./build.ts";
 import { PLAN_PATH, RENDER_PATH, type Plan } from "./prerender.ts";
 import { importFromApp } from "./resolve.ts";
-import type { RenderMode } from "../../vue/typescript/render.ts";
+import type { RenderMode } from "../vue/render.ts";
 
 // Tells Cloudflare's Vite plugin to run the prerender Worker in front.
 const PRERENDER_FLAG = "CLOUDFLARE_VITE_BUILD";

@@ -1,7 +1,7 @@
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import type { SsrManifest } from "../../vue/typescript/html.ts";
-import type { RenderMode } from "../../vue/typescript/render.ts";
+import type { SsrManifest } from "../vue/html.ts";
+import type { RenderMode } from "../vue/render.ts";
 import { isDynamic, type Plan } from "./prerender.ts";
 import { robotsTxt, sitemapXml } from "./sitemap.ts";
 
