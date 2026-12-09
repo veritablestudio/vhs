@@ -6,7 +6,7 @@ import type { Plugin, ViteBuilder } from "vite";
 import type { Options as VueRouterOptions } from "vue-router/unplugin";
 import type * as VueRouterVite from "vue-router/vite";
 import { prerender } from "./build.ts";
-import type { PageFolder } from "./domain.ts";
+import { domainPagePath } from "./domain.ts";
 import { startRenderer } from "./renderer.ts";
 import type { RenderMode } from "./prerender.ts";
 import { importFromApp, missingPackages } from "./resolve.ts";
@@ -139,10 +139,7 @@ type WebOptions = {
   vue?: VuePluginOptions;
   vueRouter?: VueRouterOptions;
 };
-type WebInput = WebOptions & {
-  siteUrl: string;
-  pageFolders: Array<PageFolder>;
-};
+type WebInput = WebOptions & { siteUrl: string };
 async function web(
   input: WebInput,
 ): Promise<Array<NamedPlugin | Array<NamedPlugin>>> {
@@ -174,7 +171,16 @@ async function web(
 
   return [
     vueRouterVite.default({
-      routesFolder: input.pageFolders,
+      routesFolder: [
+        { src: "src/app/page" }, // the root domain, at /
+        {
+          src: "src/domain",
+          filePatterns: ["**/page/**/*"], // every domain's pages, nested too
+          path: (file: string): string => {
+            return domainPagePath({ file });
+          },
+        },
+      ], // one watched folder, so a new domain's pages appear live
       dts: "src/app/route.d.ts",
       caseSensitive: true, // one URL per page
       ...input.vueRouter,

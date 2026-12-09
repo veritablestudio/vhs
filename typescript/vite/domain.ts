@@ -96,39 +96,14 @@ async function findDomains(input: FindDomainsInput): Promise<Array<Domain>> {
   return domains;
 }
 
-// The page folders, each with its URL prefix, for vue-router's file routes.
-type PageFolder = {
-  src: string;
-  path: string;
-};
-type PageFoldersInput = {
-  root: string;
-  domains: Array<Domain>;
-};
-async function pageFolders(
-  input: PageFoldersInput,
-): Promise<Array<PageFolder>> {
-  const folders: Array<PageFolder> = [];
-  if (
-    (
-      await namesInside({ dir: join(input.root, "src/app"), kind: "folder" })
-    ).includes("page")
-  ) {
-    folders.push({ src: "src/app/page", path: "" });
-  }
-  for (const domain of input.domains) {
-    const inside = await namesInside({
-      dir: join(input.root, domain.dir),
-      kind: "folder",
-    });
-    if (inside.includes("page")) {
-      folders.push({
-        src: `${domain.dir}/page`,
-        path: `${domain.path.slice(1)}/`, // vue-router wants "song/", not "/song"
-      });
-    }
-  }
-  return folders;
+// A domain page's file as vue-router should read it: the path under
+// src/domain without page/, so .../src/domain/song/page/[slug].vue is
+// song/[slug].vue, the URL /song/:slug.
+const DOMAIN_FOLDER = "src/domain/";
+type DomainPagePathInput = { file: string };
+function domainPagePath(input: DomainPagePathInput): string {
+  const start = input.file.lastIndexOf(DOMAIN_FOLDER) + DOMAIN_FOLDER.length;
+  return input.file.slice(start).replace("/page/", "/");
 }
 
 // A domain's routes: song.route.ts, mounted at /api/song.
@@ -246,12 +221,11 @@ async function layoutProblems(
 }
 
 export {
+  domainPagePath,
   findDomains,
   isModuleName,
   layoutProblems,
-  pageFolders,
   routeFiles,
   type Domain,
-  type PageFolder,
   type RouteFile,
 };

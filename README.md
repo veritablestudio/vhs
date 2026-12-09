@@ -61,6 +61,9 @@ built per song, an `spa` page (`/rehearsal`), a dynamic `spa` route
   `schema`, `service`, `route`, `client`, `durable`, `util`, `test`.
 - `page/` and `component/` hold views (`.vue`, later `.swift`), never code.
 
+In `vp dev`, a new domain's pages and routes work as soon as you save them,
+with no restart; a broken rule is printed in the terminal.
+
 ### vite.config.ts
 
     import { vhs } from "@veritable/vhs/vite";

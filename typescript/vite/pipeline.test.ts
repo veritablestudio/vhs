@@ -1,5 +1,5 @@
 import { spawn, type ChildProcess, execFileSync } from "node:child_process";
-import { readFile, access } from "node:fs/promises";
+import { access, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 
@@ -230,4 +230,86 @@ describe("an API alone (example/api-only)", () => {
     expect(response.status).toBe(404);
     expect(await response.text()).toContain('"noSuchRoute"');
   });
+});
+
+describe("vp dev, while a domain is added (example/superbia)", () => {
+  const origin = "http://localhost:4893";
+  const domain = join(APP, "src/domain/encore");
+  let server: ChildProcess | undefined = undefined;
+
+  // The module vue-router serves in dev: the list of every page.
+  async function pagesModule(): Promise<string> {
+    const response = await fetch(origin + "/@id/__x00__vue-router/auto-routes");
+    return await response.text();
+  }
+
+  // Asks until a check passes, since the dev server picks changes up soon after.
+  type EventuallyInput = { check: () => Promise<boolean> };
+  async function eventually(input: EventuallyInput): Promise<boolean> {
+    for (let attempt = 0; attempt < 40; attempt += 1) {
+      if (await input.check()) {
+        return true;
+      }
+      await new Promise((resolve): void => {
+        setTimeout(resolve, 250);
+      });
+    }
+    return false;
+  }
+
+  beforeAll(async (): Promise<void> => {
+    server = spawn("pnpm", ["vp", "dev", "--port", "4893", "--strictPort"], {
+      cwd: APP,
+      stdio: "ignore",
+      detached: true,
+      env,
+    });
+    await waitForPreview({ origin });
+  }, 120_000);
+
+  afterAll(async (): Promise<void> => {
+    stopExample({ server });
+    await rm(domain, { recursive: true, force: true });
+  });
+
+  it("serves a new domain's page and routes without restarting", async () => {
+    expect((await fetch(origin + "/api/encore")).status).toBe(404);
+
+    await mkdir(join(domain, "page"), { recursive: true });
+    await writeFile(
+      join(domain, "page/index.vue"),
+      "<template><h1>Encore</h1></template>\n",
+    );
+    await writeFile(
+      join(domain, "encore.route.ts"),
+      [
+        'import { jsonFromResult } from "@veritable/vhs/hono";',
+        'import { success } from "@veritable/vhs/result";',
+        'import { Hono } from "hono";',
+        'export default new Hono().get("/", (context) => {',
+        '  return jsonFromResult({ context, result: success({ value: "One more" }) });',
+        "});",
+        "",
+      ].join("\n"),
+    );
+
+    const answers = await eventually({
+      check: async (): Promise<boolean> => {
+        const response = await fetch(origin + "/api/encore");
+        return response.status === 200;
+      },
+    });
+    expect(answers).toBe(true);
+    expect(await pagesModule()).toContain("/encore");
+
+    await rm(domain, { recursive: true, force: true });
+    const gone = await eventually({
+      check: async (): Promise<boolean> => {
+        const response = await fetch(origin + "/api/encore");
+        return response.status === 404;
+      },
+    });
+    expect(gone).toBe(true);
+    expect(await pagesModule()).not.toContain("/encore");
+  }, 60_000);
 });

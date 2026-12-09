@@ -3,9 +3,9 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import {
+  domainPagePath,
   findDomains,
   layoutProblems,
-  pageFolders,
   routeFiles,
 } from "./domain.ts";
 
@@ -53,21 +53,23 @@ describe("findDomains", () => {
   });
 });
 
-describe("pageFolders", () => {
-  it("lists app/page at / and each domain's page/ under its URL", async () => {
-    const app = await appWith({
-      files: [
-        "src/app/page/index.vue",
-        "src/domain/song/page/index.vue",
-        "src/domain/song/song.route.ts",
-        "src/domain/room/room.service.ts",
-      ],
-    });
-    const domains = await findDomains({ root: app });
-    expect(await pageFolders({ root: app, domains })).toEqual([
-      { src: "src/app/page", path: "" },
-      { src: "src/domain/song/page", path: "song/" },
-    ]);
+describe("domainPagePath", () => {
+  it("drops everything up to src/domain/ and the page/ folder", () => {
+    expect(
+      domainPagePath({ file: "/app/src/domain/song/page/[slug].vue" }),
+    ).toBe("song/[slug].vue");
+  });
+
+  it("keeps a nested domain's parent in the URL", () => {
+    expect(
+      domainPagePath({ file: "/app/src/domain/song/setlist/page/index.vue" }),
+    ).toBe("song/setlist/index.vue");
+  });
+
+  it("keeps folders inside page/", () => {
+    expect(
+      domainPagePath({ file: "/app/src/domain/room/page/[id]/chat.vue" }),
+    ).toBe("room/[id]/chat.vue");
   });
 });
 
