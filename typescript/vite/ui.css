@@ -1,3 +1,13 @@
 /* @veritable/vhs/ui.css: Tailwind, with UI SDK's styles under your utilities. */
 @layer ui-sdk;
 @import "tailwindcss";
+
+/* Code in .md pages: highlighted at build in both themes; dark mode swaps in
+   the dark colors. */
+@variant dark {
+  .shiki,
+  .shiki span {
+    color: var(--shiki-dark) !important;
+    background-color: var(--shiki-dark-bg) !important;
+  }
+}

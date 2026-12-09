@@ -6,9 +6,10 @@ Write Vue pages, a Hono API and Swift screens the way you already know how.
 VHS prerenders the pages, generates typed clients for the web and iOS, and
 ships to Cloudflare: a web Worker for the pages, and an API Worker for your code.
 
-- **Pages**: Vue with file-based routes, styled with UI SDK and Tailwind.
-  Each page is built to HTML (`ssg`, the default) or rendered in the browser
-  (`spa`), with SEO tags, a sitemap and `robots.txt`.
+- **Pages**: Vue or Markdown with file-based routes, styled with UI SDK and
+  Tailwind. Each page is built to HTML (`ssg`, the default) or rendered in the
+  browser (`spa`), with SEO tags, a sitemap and `robots.txt`, plus a Markdown
+  copy and `llms.txt` for AI readers.
 - **Domains**: an app is a set of folders, one per business idea. A domain's
   pages are its URLs and its routes are its API: `src/domain/song/` is
   `/song` and `/api/song`. No router config.
@@ -80,7 +81,7 @@ with no restart; a broken rule is printed in the terminal.
 
 Options: `siteUrl` (required with pages, for canonical URLs and the sitemap),
 `render` (the default for every page, `"ssg"` or `"spa"`), and `vue`,
-`vueRouter`, passed through to those plugins. An API alone is `vhs()`.
+`vueRouter`, passed through to those plugins, and `markdown` (below). An API alone is `vhs()`.
 Pages come from `src/app/page/` and every domain's `page/`.
 
 ### src/app/main.ts, src/ui/ui.css and src/app/app.vue
@@ -137,6 +138,56 @@ A `page/` folder's files are routes under its domain's URL:
   `app.vue` sets the site's defaults; a page's own values win.
 - Import UI SDK, Vue and Hono from their own packages; VHS exports only what
   it adds.
+
+### Markdown pages
+
+A page can be a `.md` file, for docs, posts, or anything mostly words. VHS
+reads it with [Comark](https://comark.dev): standard Markdown, plus your own
+components.
+
+    ---
+    title: About
+    description: How Superbia is made.
+    order: 1
+    ---
+
+    # About Superbia
+
+    See [Sunday](/song/sunday).
+
+    > [!NOTE]
+    > Every song is on the cast album.
+
+    ::callout{type="warning"}
+    This is **Markdown** inside your own `Callout` component.
+    ::
+
+- `title`, `description` and `image` become its SEO tags, like `useSeo`.
+- All of its frontmatter lands in the route's `meta`, so a docs or blog app
+  can build its sidebar or index from `router.getRoutes()`, filtered by the
+  domain's path (`/doc/`, `/post/`).
+- Links inside the app are `RouterLink`s, so clicking one doesn't reload.
+- Headings get ids (`#the-setlist`), and code blocks are highlighted at build
+  (Shiki, GitHub light and dark), so no highlighter ships to the browser.
+- `::name` renders the component the app registered as `Name` (in
+  `createApp`'s `setup`, `app.component("Callout", Callout)`). An alert like
+  `> [!NOTE]` renders the app's `Note` component the same way, or a plain
+  blockquote if there isn't one.
+- It's wrapped in `<main>`. For a layout of your own, register a component
+  and pass `vhs({ markdown: { layout: "DocLayout" } })`; it gets the
+  `frontmatter` prop and renders `<main>` around its slot.
+- More syntax comes from Comark's plugins: `vhs({ markdown: { plugins: [toc(),
+  footnotes()] } })`.
+- `render: spa` in the frontmatter works like `definePage`.
+
+### Pages for AI readers
+
+Every `ssg` page also gets a Markdown copy at its URL plus `.md`:
+`/song/sunday.md` is the page's `<main>`, under its title and description.
+Buttons, forms, `svg`, anything `aria-hidden` and anything marked
+`data-no-md` are left out. A page with no `<main>` gets no copy, and the
+build says so. `/llms.txt` lists every copy, with the site's name and summary
+from the home page.
 
 ### A domain's routes, and the API Worker
 
@@ -281,7 +332,8 @@ Tailwind is missing, `vp build` stops with the `pnpm add` line.
    `song/sunday.html`, which Cloudflare serves at `/song/sunday`.
 4. Static `spa` pages get the shell (the template with an empty app).
    `_vhs/spa.json` lists every `spa` route for the web Worker to match.
-5. `404.html`, `sitemap.xml` and `robots.txt` are written.
+5. Each `ssg` page's `<main>` is written again as Markdown: `song/sunday.md`.
+6. `404.html`, `sitemap.xml`, `robots.txt` and `llms.txt` are written.
 
 In the browser, `createApp` hydrates a prerendered page and renders a shell
 from scratch.

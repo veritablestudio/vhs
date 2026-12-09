@@ -22,7 +22,7 @@ const RESERVED_DOMAINS = ["/context"];
 
 // Views live in these folders: page/ on a URL, component/ inside views.
 const VIEW_FOLDERS = ["page", "component"];
-const VIEW_EXTENSIONS = [".vue", ".swift"];
+const VIEW_EXTENSIONS = [".vue", ".md", ".swift"];
 
 // One business idea: src/domain/song is "song", mounted at /song.
 type Domain = {
@@ -150,7 +150,7 @@ function isModuleName(input: IsModuleNameInput): boolean {
   return false;
 }
 
-// Whether a file is a view: .vue or .swift.
+// Whether a file is a view: .vue, .md or .swift.
 type IsViewInput = { file: string };
 function isView(input: IsViewInput): boolean {
   return VIEW_EXTENSIONS.some((extension: string): boolean => {
@@ -219,7 +219,7 @@ async function layoutProblems(
       })) {
         if (!isView({ file })) {
           problems.push(
-            `${dir}/${file}: ${folder}/ holds views, .vue or .swift. Code goes beside it as ${domain.name}.<role>.ts.`,
+            `${dir}/${file}: ${folder}/ holds views, .vue, .md or .swift. Code goes beside it as ${domain.name}.<role>.ts.`,
           );
         }
       }

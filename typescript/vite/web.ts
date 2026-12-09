@@ -8,6 +8,11 @@ import type { Options as VueRouterOptions } from "vue-router/unplugin";
 import type * as VueRouterVite from "vue-router/vite";
 import { prerender } from "./build.ts";
 import { domainPagePath } from "./domain.ts";
+import {
+  frontmatterOf,
+  markdownPlugin,
+  type MarkdownOptions,
+} from "./markdown.ts";
 import { startRenderer } from "./renderer.ts";
 import type { RenderMode } from "./prerender.ts";
 import { importFromApp, missingPackages } from "./resolve.ts";
@@ -142,6 +147,9 @@ function buildPlugin(input: BuildPluginInput): Plugin {
             renderer,
             origin: input.origin,
             render: input.render,
+            warn: (message: string): void => {
+              client.config.logger.warn(`[vhs] ${message}`);
+            },
           });
         } finally {
           await renderer.close();
@@ -157,6 +165,7 @@ type WebOptions = {
   render?: RenderMode;
   vue?: VuePluginOptions;
   vueRouter?: VueRouterOptions;
+  markdown?: MarkdownOptions;
 };
 type WebInput = WebOptions & {
   siteUrl: string;
@@ -203,10 +212,19 @@ async function web(
           },
         },
       ], // one watched folder, so a new domain's pages appear live
+      extensions: [".vue", ".md"],
       dts: "src/app/route.d.ts",
       caseSensitive: true, // one URL per page
       ...input.vueRouter,
+      extendRoute: async (route): Promise<void> => {
+        const file = route.component;
+        if (file !== undefined && file.endsWith(".md")) {
+          route.addToMeta(await frontmatterOf({ file })); // for sidebars and indexes
+        }
+        await input.vueRouter?.extendRoute?.(route); // the app's own, if any
+      },
     }), // must come before vue
+    markdownPlugin({ options: input.markdown }), // .md pages, before vue
     vuePlugin.default(input.vue),
     tailwindVite.default(),
     virtualModulePlugin({ origin, hasApi: input.hasApi }),

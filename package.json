@@ -14,10 +14,17 @@
     "./client": "./typescript/client/index.ts",
     "./hono": "./typescript/hono/index.ts",
     "./vue": "./typescript/vue/index.ts",
+    "./markdown": "./typescript/vue/markdown.ts",
     "./vite": "./typescript/vite/index.ts",
     "./web.worker": "./typescript/vite/web.worker.ts",
     "./ui.css": "./typescript/vite/ui.css",
     "./Welcome.vue": "./typescript/vue/Welcome.vue"
+  },
+  "dependencies": {
+    "@comark/vue": "0.9.2",
+    "comark": "0.9.2",
+    "mdream": "^2.2.1",
+    "shiki": "^4.6.0"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "2.0.1",

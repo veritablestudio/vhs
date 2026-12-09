@@ -132,6 +132,36 @@ describe("vp build", () => {
     expect(await builtFile({ file: "robots.txt" })).toContain("Sitemap:");
   });
 
+  it("builds a .md page like any page, its frontmatter as SEO tags", async () => {
+    const about = await builtFile({ file: "about.html" });
+    expect(about).toContain("<title>About · Superbia</title>");
+    expect(about).toContain(
+      '<meta name="description" content="How Superbia is made, written as Markdown.">',
+    );
+    expect(about).toContain(
+      '<main><div class="comark-content"><h1 id="about-superbia">About Superbia</h1>',
+    );
+    expect(about).toContain('<a href="/song/sunday"'); // a RouterLink, built
+    expect(about).toContain('class="shiki'); // code highlighted at build
+  });
+
+  it("writes every ssg page's <main> as Markdown, and llms.txt", async () => {
+    const about = await builtFile({ file: "about.md" });
+    expect(about).toContain('title: "About"');
+    expect(about).toContain("# About Superbia");
+    expect(about).toContain("```ts");
+    const song = await builtFile({ file: "song.md" });
+    expect(song).toContain("# Songs");
+    expect(song).not.toContain("Reload the songs"); // a button, not content
+    expect(await exists({ file: "404.md" })).toBe(false);
+    expect(await exists({ file: "rehearsal.md" })).toBe(false); // spa
+    const llms = await builtFile({ file: "llms.txt" });
+    expect(llms).toContain("# Superbia");
+    expect(llms).toContain(
+      "- [About](https://superbia.example/about.md): How Superbia is made, written as Markdown.",
+    );
+  });
+
   it("ships no build leftovers", async () => {
     expect(await exists({ file: ".vite/ssr-manifest.json" })).toBe(false);
   });
@@ -170,6 +200,8 @@ describe("the Worker", () => {
     { path: "/song/sunday", status: 200, contains: "Sunday · Superbia" },
     { path: "/rehearsal", status: 200, contains: '<div id="app"></div>' },
     { path: "/room/42", status: 200, contains: '<div id="app"></div>' },
+    { path: "/about.md", status: 200, contains: "# About Superbia" },
+    { path: "/llms.txt", status: 200, contains: "## Pages" },
     { path: "/api/song", status: 200, contains: '"Louder Than Words"' },
     { path: "/api/song/sunday", status: 200, contains: '"Sunday"' },
     { path: "/api/song/rent", status: 404, contains: '"songNotFound"' },

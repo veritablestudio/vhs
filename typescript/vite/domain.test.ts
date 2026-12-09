@@ -151,7 +151,7 @@ describe("layoutProblems", () => {
     const domains = await findDomains({ root: app });
     const problems = await layoutProblems({ root: app, domains });
     expect(problems).toEqual([
-      "src/domain/song/page/load.ts: page/ holds views, .vue or .swift. Code goes beside it as song.<role>.ts.",
+      "src/domain/song/page/load.ts: page/ holds views, .vue, .md or .swift. Code goes beside it as song.<role>.ts.",
     ]);
   });
 });

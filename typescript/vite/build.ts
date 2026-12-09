@@ -2,6 +2,12 @@ import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import type { SsrManifest } from "../vue/html.ts";
 import type { RenderMode } from "../vue/render.ts";
+import {
+  llmsTxt,
+  markdownFile,
+  markdownFromHtml,
+  type LlmsPage,
+} from "./llms.ts";
 import { isDynamic, type Plan } from "./prerender.ts";
 import { robotsTxt, sitemapXml } from "./sitemap.ts";
 
@@ -54,12 +60,14 @@ async function writeOutput(input: WriteOutputInput): Promise<void> {
   await writeFile(target, input.contents);
 }
 
-// After Vite's builds: write every page, the shells, and the site files.
+// After Vite's builds: write every page and its Markdown copy, the shells,
+// and the site files.
 type PrerenderInput = {
   outDir: string;
   renderer: Renderer;
   origin: string;
   render: RenderMode;
+  warn: (message: string) => void;
 };
 type PrerenderResult = {
   pages: Array<string>;
@@ -75,6 +83,7 @@ async function prerender(input: PrerenderInput): Promise<PrerenderResult> {
 
   const plan = await input.renderer.plan({ render: input.render });
   const pages = plan.pages;
+  const readable: Array<LlmsPage> = []; // pages with a .md copy, for llms.txt
   for (const path of pages) {
     const html = await input.renderer.render({
       url: path,
@@ -86,6 +95,22 @@ async function prerender(input: PrerenderInput): Promise<PrerenderResult> {
       file: fileForPath({ path }),
       contents: html,
     });
+    if (!isIndexable({ path })) {
+      continue;
+    }
+    const page = markdownFromHtml({ html, origin: input.origin });
+    if (page === undefined) {
+      input.warn(
+        `${path} has no <main>, so it gets no .md copy. Put the page's content in <main>.`,
+      );
+      continue;
+    }
+    await writeOutput({
+      outDir: input.outDir,
+      file: markdownFile({ path }),
+      contents: page.markdown,
+    });
+    readable.push({ ...page, path });
   }
 
   // Static spa pages get the shell as a file; the Worker matches the rest.
@@ -125,6 +150,15 @@ async function prerender(input: PrerenderInput): Promise<PrerenderResult> {
     outDir: input.outDir,
     file: "robots.txt",
     contents: robotsTxt({ siteUrl: input.origin }),
+  });
+
+  const home = readable.find((page: LlmsPage): boolean => {
+    return page.path === "/";
+  });
+  await writeOutput({
+    outDir: input.outDir,
+    file: "llms.txt",
+    contents: llmsTxt({ origin: input.origin, home, pages: readable }),
   });
 
   return { pages, shells };
