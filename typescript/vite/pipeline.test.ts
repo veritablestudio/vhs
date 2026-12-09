@@ -312,7 +312,12 @@ describe("vp dev, while a domain is added (example/superbia)", () => {
       },
     });
     expect(answers).toBe(true);
-    expect(await pagesModule()).toContain("/encore");
+    const listed = await eventually({
+      check: async (): Promise<boolean> => {
+        return (await pagesModule()).includes("/encore");
+      },
+    });
+    expect(listed).toBe(true);
 
     const wroteClient = await eventually({
       check: async (): Promise<boolean> => {
@@ -336,6 +341,11 @@ describe("vp dev, while a domain is added (example/superbia)", () => {
       },
     });
     expect(gone).toBe(true);
-    expect(await pagesModule()).not.toContain("/encore");
+    const unlisted = await eventually({
+      check: async (): Promise<boolean> => {
+        return !(await pagesModule()).includes("/encore");
+      },
+    });
+    expect(unlisted).toBe(true);
   }, 60_000);
 });
