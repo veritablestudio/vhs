@@ -20,10 +20,6 @@
         >
           <rect width="1.5" height="1.5" fill="#ffffff" opacity="0.035" />
         </pattern>
-        <linearGradient id="vhs-clear" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stop-color="#c9c9c5" />
-          <stop offset="1" stop-color="#8f8f8b" />
-        </linearGradient>
         <linearGradient id="vhs-glare" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stop-color="#ffffff" stop-opacity="0.18" />
           <stop offset="0.5" stop-color="#ffffff" stop-opacity="0" />
@@ -49,9 +45,8 @@
       <text class="engraving" x="374" y="29" text-anchor="end">VHS</text>
 
       <g clip-path="url(#vhs-left)">
-        <rect class="clear" x="20" y="60" width="130" height="130" />
-        <path class="flange" d="M 124 124 L 52 78 L 52 170 Z" />
-        <circle class="pack" cx="124" cy="124" r="27" />
+        <rect class="dark" x="20" y="60" width="130" height="130" />
+        <circle class="pack full" cx="124" cy="124" r="40" />
         <g class="reel" style="transform-origin: 124px 124px">
           <circle class="hub" cx="124" cy="124" r="20" />
           <circle class="core" cx="124" cy="124" r="9" />
@@ -212,11 +207,15 @@
         d="M 356 66 H 270 Q 264 66 264 72 V 176 Q 264 182 270 182 H 356 Q 372 124 356 66 Z"
       />
 
-      <rect class="panel" x="150" y="58" width="100" height="132" rx="5" />
-      <circle class="hole" cx="200" cy="172" r="4" />
+      <rect class="panel" x="148" y="58" width="104" height="132" rx="5" />
+      <rect class="label" x="154" y="64" width="92" height="120" rx="2" />
+      <path
+        class="rule"
+        d="M 162 86 H 238 M 162 102 H 238 M 162 118 H 238 M 162 134 H 238 M 162 150 H 238 M 162 166 H 238"
+      />
     </svg>
 
-    <h1 class="title">Welcome to VHS</h1>
+    <h1 class="title">VHS</h1>
     <p class="tagline">A framework for realtime web and iOS apps.</p>
 
     <ul class="stack">
@@ -293,14 +292,6 @@
   stroke-width: 0.4;
 }
 
-.clear {
-  fill: url(#vhs-clear);
-}
-
-.flange {
-  fill: rgb(255 255 255 / 0.22);
-}
-
 .dark {
   fill: #0c0b0b;
 }
@@ -347,8 +338,13 @@
   stroke-width: 2;
 }
 
-.hole {
-  fill: #080807;
+.label {
+  fill: #efe9dd;
+}
+
+.rule {
+  stroke: #d8cfbf;
+  stroke-width: 1;
 }
 
 .reel {
