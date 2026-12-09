@@ -1,8 +1,8 @@
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
-import type { WebEntry } from "./app.ts";
-import type { SsrManifest } from "./html.ts";
+import type { WebEntry } from "../../vue/typescript/app.ts";
+import type { SsrManifest } from "../../vue/typescript/html.ts";
 import {
   isDynamic,
   pathsToPrerender,

@@ -5,7 +5,7 @@ import { useHead, useSeoMeta } from "@unhead/vue";
 import { siteOrigin } from "virtual:vhs/web";
 import { computed } from "vue";
 import { useRoute } from "vue-router";
-import type { RenderMode } from "./prerender.ts";
+import type { RenderMode } from "./render.ts";
 import { titleFromTemplate } from "./title.ts";
 
 // What a page can set with definePage({ meta: { ... } }).

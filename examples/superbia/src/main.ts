@@ -1,4 +1,4 @@
-import { createApp } from "@veritable/vhs";
+import { createApp } from "@veritable/vhs/vue";
 import App from "./app.vue";
 import "./main.css";
 

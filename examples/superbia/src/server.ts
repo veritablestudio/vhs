@@ -1,9 +1,5 @@
-import {
-  createServer,
-  failure,
-  jsonFromResult,
-  success,
-} from "@veritable/vhs/server";
+import { createServer, jsonFromResult } from "@veritable/vhs/hono";
+import { failure, success } from "@veritable/vhs/result";
 import { Hono } from "hono";
 import { songs, type Song } from "./songs.ts";
 

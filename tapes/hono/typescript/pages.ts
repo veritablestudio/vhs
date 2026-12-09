@@ -1,4 +1,4 @@
-import { isSpaPath } from "../../web/typescript/shell.ts";
+import { isSpaPath } from "../../vite/typescript/shell.ts";
 
 // Cloudflare's binding to the site's built files. Only fetch is needed.
 type Assets = { fetch: (request: Request | string) => Promise<Response> };

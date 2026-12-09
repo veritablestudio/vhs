@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useSeo } from "@veritable/vhs";
+import { useSeo } from "@veritable/vhs/vue";
 import { computed } from "vue";
 import { useRoute } from "vue-router";
 import { songs, type Song } from "../../songs.ts";

@@ -1,12 +1,8 @@
 import { access } from "node:fs/promises";
 import { join } from "node:path";
 import type * as CloudflareVite from "@cloudflare/vite-plugin";
-import { importFromApp } from "../../tapes/web/typescript/resolve.ts";
-import {
-  web,
-  type NamedPlugin,
-  type WebInput,
-} from "../../tapes/web/typescript/vite.ts";
+import { importFromApp } from "./resolve.ts";
+import { web, type NamedPlugin, type WebInput } from "./web.ts";
 
 // The app's Worker; wrangler.jsonc's main points here too.
 const SERVER_ENTRY = "src/server.ts";

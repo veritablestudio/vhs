@@ -1,3 +1,4 @@
+// @veritable/vhs/result: Result, AppError, and Result over HTTP.
 export {
   success,
   failure,
@@ -9,3 +10,4 @@ export {
   type AppErrorCategoryInfo,
   type AppErrorCategory,
 } from "./result.ts";
+export { responseFromResult, resultFromResponse } from "./http.ts";

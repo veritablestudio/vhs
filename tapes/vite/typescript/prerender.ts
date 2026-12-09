@@ -1,4 +1,4 @@
-type RenderMode = "ssg" | "spa";
+import type { RenderMode } from "../../vue/typescript/render.ts";
 
 type PrerenderRoute = {
   path: string;

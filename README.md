@@ -50,7 +50,7 @@ Options: `siteUrl` (required, for canonical URLs and the sitemap), `render`
 
 ### src/main.ts and src/app.vue
 
-    import { createApp } from "@veritable/vhs";
+    import { createApp } from "@veritable/vhs/vue";
     import App from "./app.vue";
     import "./main.css"; // @import "tailwindcss"; @import "@nuxt/ui";
 
@@ -60,7 +60,7 @@ Options: `siteUrl` (required, for canonical URLs and the sitemap), `render`
 before the app mounts: install Pinia or other plugins, add router guards.
 
     <script setup lang="ts">
-    import { useSeo } from "@veritable/vhs";
+    import { useSeo } from "@veritable/vhs/vue";
     useSeo({ siteName: "Superbia", titleTemplate: "%s · Superbia" });
     </script>
 
@@ -74,7 +74,7 @@ Files in `src/pages` are routes: `index.vue` is `/`, `songs/[slug].vue` is
 `/songs/:slug`, `[...path].vue` catches everything else.
 
     <script setup lang="ts">
-    import { useSeo } from "@veritable/vhs";
+    import { useSeo } from "@veritable/vhs/vue";
 
     definePage({
       meta: {
@@ -93,12 +93,8 @@ Files in `src/pages` are routes: `index.vue` is `/`, `songs/[slug].vue` is
 
 ### src/server.ts
 
-    import {
-      createServer,
-      failure,
-      jsonFromResult,
-      success,
-    } from "@veritable/vhs/server";
+    import { createServer, jsonFromResult } from "@veritable/vhs/hono";
+    import { failure, success } from "@veritable/vhs/result";
     import { Hono } from "hono";
 
     const api = new Hono().get("/songs/:slug", (context) => {
@@ -129,7 +125,7 @@ and read from `context.env`.
 ### Calling the API from a page
 
     // src/api.ts
-    import { createApi } from "@veritable/vhs";
+    import { createApi } from "@veritable/vhs/hono/client";
     import type { Api } from "./server.ts";
 
     const api = createApi<Api>();
@@ -194,14 +190,17 @@ from scratch. Page changes use View Transitions where the browser has them.
 
 ## Tapes
 
-The framework is made of tapes, and each one also works on its own:
+VHS is made of tapes, one folder each in `tapes/`. An import path is named
+after its tape:
 
-- `@veritable/vhs/result`: `Result`, `success`, `failure` and `AppError`
-  with nine categories. `@veritable/vhs/result/http` turns a `Result` into
-  a `Response` and back.
-- `@veritable/vhs/web` and `@veritable/vhs/web/vite`: the pages, without the
-  Worker (`web()` is `vhs()` without `src/server.ts`).
-- `@veritable/vhs/server`: `createServer` and `jsonFromResult`.
+- `@veritable/vhs/result`: `Result`, `success`, `failure`, `AppError` with
+  nine categories, and `responseFromResult` / `resultFromResponse` to send a
+  `Result` over HTTP.
+- `@veritable/vhs/hono`: `createServer` and `jsonFromResult`, for the API
+  Worker. `@veritable/vhs/hono/client`: `createApi` and `resultFromCall`, for
+  calling it.
+- `@veritable/vhs/vue`: `createApp` and `useSeo`, for the web app.
+- `@veritable/vhs/vite`: `vhs()`, the build.
 
 ## Develop
 

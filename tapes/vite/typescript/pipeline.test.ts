@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 
 // The whole pipeline, on the example app: `vp build`, then `vp preview`,
 // which runs the built Worker in workerd, Cloudflare's runtime.
-const APP = join(import.meta.dirname, "../../examples/superbia");
+const APP = join(import.meta.dirname, "../../../examples/superbia");
 const CLIENT = join(APP, "dist/client");
 const PORT = 4890;
 const ORIGIN = `http://localhost:${PORT}`;

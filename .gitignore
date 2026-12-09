@@ -13,3 +13,6 @@ typed-router.d.ts
 # Wrangler and workerd local state, and local secrets.
 .wrangler/
 .dev.vars*
+
+# Cloudflare's Vite plugin: build output, local state, generated types.
+.cloudflare/
