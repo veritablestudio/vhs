@@ -1,10 +1,10 @@
 # VHS
 
-Vue and Hono, beautifully paired.
+A framework for realtime web and iOS apps.
 
-Write Vue pages and a Hono API the way you already know how. VHS prerenders
-the pages, types the calls between them, and ships both to Cloudflare: a web
-Worker for the pages, and an API Worker for your code.
+Write Vue pages, a Hono API and Swift screens the way you already know how.
+VHS prerenders the pages, generates typed clients for the web and iOS, and
+ships to Cloudflare: a web Worker for the pages, and an API Worker for your code.
 
 - **Pages**: Vue with file-based routes, styled with UI SDK and Tailwind.
   Each page is built to HTML (`ssg`, the default) or rendered in the browser
