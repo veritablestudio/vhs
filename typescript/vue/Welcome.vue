@@ -49,7 +49,6 @@ import { vhsVersion } from "virtual:vhs/web";
       <rect class="lid" x="8" y="8" width="384" height="30" rx="7" />
       <path class="lid-edge" d="M 12 38 H 388" />
       <rect class="notch" x="192" y="8" width="16" height="5" rx="1" />
-      <text class="engraving" x="374" y="29" text-anchor="end">VHS</text>
 
       <g clip-path="url(#vhs-left)">
         <rect class="dark" x="20" y="60" width="130" height="130" />
@@ -220,9 +219,12 @@ import { vhsVersion } from "virtual:vhs/web";
         class="rule"
         d="M 162 86 H 238 M 162 102 H 238 M 162 118 H 238 M 162 134 H 238 M 162 150 H 238 M 162 166 H 238"
       />
-      <text class="handwriting" x="200" y="98" text-anchor="middle">
-        v{{ vhsVersion }}
-      </text>
+      <g class="handwriting">
+        <text class="name" x="200" y="123" text-anchor="middle">VHS</text>
+        <text class="version" x="200" y="139" text-anchor="middle">
+          v{{ vhsVersion }}
+        </text>
+      </g>
     </svg>
 
     <h1 class="title">VHS</h1>
@@ -291,17 +293,6 @@ import { vhsVersion } from "virtual:vhs/web";
   fill: #0b0a0a;
 }
 
-.engraving {
-  font-family: "Helvetica Neue", Arial, sans-serif;
-  font-size: 14px;
-  font-style: italic;
-  font-weight: 900;
-  letter-spacing: 0.04em;
-  fill: #34302d;
-  stroke: rgb(255 255 255 / 0.1);
-  stroke-width: 0.4;
-}
-
 .dark {
   fill: #0c0b0b;
 }
@@ -354,11 +345,18 @@ import { vhsVersion } from "virtual:vhs/web";
 
 .handwriting {
   font-family: "Marker Felt", "Bradley Hand", "Segoe Print", cursive;
-  font-size: 17px;
   fill: #23305a; /* ballpoint blue */
   transform: rotate(-3deg);
   transform-box: fill-box;
   transform-origin: center;
+}
+
+.name {
+  font-size: 19px;
+}
+
+.version {
+  font-size: 13px;
 }
 
 .rule {
