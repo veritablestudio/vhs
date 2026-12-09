@@ -1,4 +1,4 @@
-// One HTTP call to the app's API, answered as a Result. Generated clients
+// One HTTP request to the app's API, answered as a Result. Generated clients
 // (song.client.swift) only say which route and what comes back; this does the rest.
 import Foundation
 import VHSResult
@@ -8,7 +8,7 @@ import VHSResult
 #endif
 
 public final class API: @unchecked Sendable {  // @unchecked: the lock guards its state
-  // The one every generated client calls through.
+  // The one every generated client sends through.
   public static let shared = API()
 
   private let lock = NSLock()
@@ -27,8 +27,8 @@ public final class API: @unchecked Sendable {  // @unchecked: the lock guards it
   }
 
   // GET /api/song/sunday as a Result. Network errors are unavailable, like
-  // resultFromCall in TypeScript; body is sent as JSON.
-  public func call<Value: Decodable>(
+  // request() in TypeScript; body is sent as JSON.
+  public func request<Value: Decodable>(
     method: String,
     path: String,
     query: [URLQueryItem] = [],

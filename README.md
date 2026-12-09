@@ -249,9 +249,19 @@ route, and rewrites it whenever the routes change:
     }
     const sunday = await song.get({ slug: "sunday" });
 
-A call never throws: network errors and bodies that aren't a `Result` become
-failures too. The client imports only types from the route, so server code
-never reaches the browser.
+Each function is one `request()` from `@veritable/vhs/client`, with its
+types written out: `song.get` takes `{ slug: string }` and answers
+`Promise<Result<Song>>`, `Song` imported from `song.schema.ts`. Nothing in
+the client comes from Hono, so it imports no server code, and a route
+that changes shape changes its client on the next save.
+
+A request never throws: network errors and bodies that aren't a `Result`
+become failures too. In the browser it goes to the same site; anywhere
+else, point it at the API once:
+
+    import { configure } from "@veritable/vhs/client";
+
+    configure({ baseUrl: "https://superbia.example" });
 
 ### Swift
 
@@ -348,7 +358,7 @@ An import path is named after its tape:
   `Result` over HTTP.
 - `@veritable/vhs/context`: the types and helpers that carry an app's
   context between Workers.
-- `@veritable/vhs/client`: `createApi` and `resultFromCall`, which the
+- `@veritable/vhs/client`: `request`, `segment` and `configure`, which the
   generated clients are built on.
 - `@veritable/vhs/hono`: `createServer` and `jsonFromResult`, for the API
   Worker.
@@ -358,7 +368,7 @@ An import path is named after its tape:
 - `@veritable/vhs/Welcome.vue`: the page a fresh app opens on.
 
 In Swift, one package, `VHS`, with three modules: `VHSResult` (`AppError`
-and its categories), `VHSClient` (`API.shared` and `call`), and
+and its categories), `VHSClient` (`API.shared` and `request`), and
 `VHSContext` (`API.shared.context(as:)`).
 
 ## Develop

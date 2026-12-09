@@ -1,7 +1,3 @@
-// @veritable/vhs/client: typed calls to an API, each answering a Result.
-export {
-  createApi,
-  resultFromCall,
-  type CallInput,
-  type CallResult,
-} from "./client.ts";
+// @veritable/vhs/client: what every generated client is built on. Requests
+// to the API, each answered as a Result.
+export { configure, request, segment, type RequestInput } from "./client.ts";

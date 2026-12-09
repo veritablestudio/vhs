@@ -12,7 +12,8 @@ import {
   type Result,
 } from "../result/index.ts";
 
-// A Result as Hono JSON with its category's status, typed for createApi.
+// A Result as Hono JSON with its category's status, typed so the client
+// generator can read what each route answers.
 // Never cached: a refetch after a write must see the write.
 type JsonFromResultInput<Value> = {
   c: Context; // Hono's own context: this request and its response

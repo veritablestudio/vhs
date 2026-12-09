@@ -17,6 +17,14 @@ import {
   type SwiftField,
   type Translation,
 } from "./swift.ts";
+import {
+  importLines,
+  isIdentifier,
+  key,
+  typeText,
+  typeTranslation,
+  type TypeTranslation,
+} from "./typescript.ts";
 
 type Ts = typeof TypeScript;
 
@@ -174,41 +182,6 @@ function pascalCase(input: PascalCaseInput): string {
   return name.charAt(0).toUpperCase() + name.slice(1);
 }
 
-// How Hono's client reaches a path: "/:slug" is api[":slug"], "/" is api.index.
-type ClientPathInput = { path: string };
-function clientPath(input: ClientPathInput): string {
-  const parts = segments({ path: input.path });
-  if (parts.length === 0) {
-    return ".index";
-  }
-  return parts
-    .map((part: string): string => {
-      if (/^[A-Za-z_$][\w$]*$/.test(part)) {
-        return `.${part}`;
-      }
-      return `[${JSON.stringify(part)}]`;
-    })
-    .join("");
-}
-
-// The fields of one part of a call: { param: { slug: input.slug } }.
-type CallPartInput = {
-  part: string;
-  keys: Array<string>;
-};
-function callPart(input: CallPartInput): string | undefined {
-  if (input.keys.length === 0) {
-    return undefined;
-  }
-  const fields = input.keys.map((key: string): string => {
-    if (/^[A-Za-z_$][\w$]*$/.test(key)) {
-      return `${key}: input.${key}`;
-    }
-    return `${JSON.stringify(key)}: input[${JSON.stringify(key)}]`;
-  });
-  return `${input.part}: { ${fields.join(", ")} }`;
-}
-
 // Two routes that would get the same client name, as messages.
 type NameClashesInput = {
   domain: Domain;
@@ -232,84 +205,196 @@ function nameClashes(input: NameClashesInput): Array<string> {
   return clashes;
 }
 
-// song.client.ts: one function per route, named like the service's.
+// What a route's success carries: Result<Song[]> carries Song[]. Null for a
+// Result with no value; undefined when the route doesn't answer a Result.
+type ValueTypeInput = {
+  checker: TypeScript.TypeChecker;
+  endpoint: Endpoint;
+};
+function valueType(input: ValueTypeInput): TypeScript.Type | null | undefined {
+  let answersResult = false;
+  for (const output of input.endpoint.outputs) {
+    let members = [output];
+    if (output.isUnion()) {
+      members = output.types;
+    }
+    for (const member of members) {
+      if (input.checker.getPropertyOfType(member, "ok") !== undefined) {
+        answersResult = true;
+      }
+      const property = input.checker.getPropertyOfType(member, "value");
+      if (property !== undefined) {
+        return input.checker.getTypeOfSymbol(property);
+      }
+    }
+  }
+  if (answersResult) {
+    return null; // a Result with no value, like success()
+  }
+  return undefined;
+}
+
+// How code reads one input field: input.slug, or input["set-list"].
+type FieldAccessInput = { name: string };
+function fieldAccess(input: FieldAccessInput): string {
+  if (isIdentifier({ name: input.name })) {
+    return `.${input.name}`;
+  }
+  return `[${JSON.stringify(input.name)}]`;
+}
+
+// A route's path as a template the client fills in: "/:slug" is
+// `/api/song/${segment({ value: input.slug })}`.
+type RequestPathInput = {
+  domain: Domain;
+  endpoint: Endpoint;
+};
+function requestPath(input: RequestPathInput): string {
+  const parts = segments({ path: input.endpoint.path }).map(
+    (part: string): string => {
+      if (!part.startsWith(":")) {
+        return `/${part}`;
+      }
+      const param = part
+        .slice(1)
+        .replace(/\{.*\}$/, "")
+        .replace(/\?$/, "");
+      return `/\${segment({ value: input${fieldAccess({ name: param })} })}`;
+    },
+  );
+  return `\`/api${input.domain.path}${parts.join("")}\``;
+}
+
+// The fields of a request's query or body: { q: input.q }.
+type FieldsCodeInput = { names: Array<string> };
+function fieldsCode(input: FieldsCodeInput): string {
+  const fields = input.names.map((name: string): string => {
+    return `${key({ name })}: input${fieldAccess({ name })}`;
+  });
+  return `{ ${fields.join(", ")} }`;
+}
+
+// song.client.ts: one function per route, named like the service's, each a
+// request() with its types written out. Nothing in it comes from Hono.
 type TypescriptClientInput = {
+  translation: TypeTranslation;
   domain: Domain;
   endpoints: Array<Endpoint>;
+  problems: Array<string>;
 };
 function typescriptClient(input: TypescriptClientInput): string {
+  const checker = input.translation.checker;
+  const ts = input.translation.ts;
   const routeFile = `${input.domain.name}.route.ts`;
-  const lines: Array<string> = [
-    `${GENERATED} ${routeFile}. Don't edit: it's rewritten when the routes change.`,
-    "IMPORTS",
-    `import type route from "./${routeFile}";`,
-    "",
-    `const api = createApi<typeof route>({ baseUrl: ${JSON.stringify(`/api${input.domain.path}`)} });`,
-  ];
+  const where = `${input.domain.dir}/${routeFile}`;
+  const body: Array<string> = [];
+  let usesSegment = false;
 
   const tree: Record<string, unknown> = {};
   for (const endpoint of input.endpoints) {
     const name = clientName({ endpoint });
     const functionName = camelCase({ words: [...name.keys, name.verb] });
-    const reach = `api${clientPath({ path: endpoint.path })}.$${endpoint.method}`;
-    const endpointType = `typeof api${clientPath({ path: endpoint.path })}["$${endpoint.method}"]`;
-    const parts = [
-      callPart({ part: "param", keys: endpoint.params }),
-      callPart({ part: "query", keys: endpoint.query }),
-      callPart({ part: "json", keys: endpoint.json }),
-    ].filter((part): part is string => {
-      return part !== undefined;
-    });
-    const inputType = pascalCase({ words: [functionName, "input"] });
+    const method = endpoint.method.toUpperCase();
+    const route = `${method} /api${input.domain.path}${endpoint.path.replace(/\/$/, "")}`;
 
-    lines.push("");
-    lines.push(
-      `// ${endpoint.method.toUpperCase()} /api${input.domain.path}${endpoint.path.replace(/\/$/, "")}`,
+    const value = valueType({ checker, endpoint });
+    if (value === undefined) {
+      input.problems.push(
+        `${where}: ${method} ${endpoint.path} doesn't answer a Result, so its client can't read it. Answer with jsonFromResult.`,
+      );
+      continue;
+    }
+    let valueText = "undefined";
+    if (value !== null) {
+      valueText = typeText({ translation: input.translation, type: value });
+    }
+
+    const inputFields: Array<string> = endpoint.params.map(
+      (param: string): string => {
+        return `${key({ name: param })}: string`;
+      },
     );
-    if (parts.length === 0) {
-      lines.push(
-        `function ${functionName}(): Promise<CallResult<${endpointType}>> {`,
-        `  return resultFromCall({ call: ${reach}() });`,
+    const request = [
+      `method: ${JSON.stringify(method)}`,
+      `path: ${requestPath({ domain: input.domain, endpoint })}`,
+    ];
+    if (endpoint.params.length > 0) {
+      usesSegment = true;
+    }
+    for (const part of ["query", "json"]) {
+      const property = checker.getPropertyOfType(endpoint.request, part);
+      if (property === undefined) {
+        continue;
+      }
+      const partType = checker.getTypeOfSymbol(property);
+      const names: Array<string> = [];
+      for (const field of checker.getPropertiesOfType(partType)) {
+        names.push(field.name);
+        let fieldType = checker.getTypeOfSymbol(field);
+        let mark = "";
+        if ((field.flags & ts.SymbolFlags.Optional) !== 0) {
+          mark = "?";
+          fieldType = checker.getNonNullableType(fieldType);
+        }
+        let text = "string"; // a query's values are text
+        if (part === "json") {
+          text = typeText({ translation: input.translation, type: fieldType });
+        }
+        inputFields.push(`${key({ name: field.name })}${mark}: ${text}`);
+      }
+      let field = "query";
+      if (part === "json") {
+        field = "body";
+      }
+      request.push(`${field}: ${fieldsCode({ names })}`);
+    }
+
+    const returns = `Promise<Result<${valueText}>>`;
+    const call = `request<${valueText}>({ ${request.join(", ")} })`;
+    body.push("", `// ${route}`);
+    if (inputFields.length === 0) {
+      body.push(
+        `function ${functionName}(): ${returns} {`,
+        `  return ${call};`,
         "}",
       );
     } else {
-      lines.push(
-        `type ${inputType} = CallInput<${endpointType}>;`,
-        `function ${functionName}(input: ${inputType}): Promise<CallResult<${endpointType}>> {`,
-        `  return resultFromCall({ call: ${reach}({ ${parts.join(", ")} }) });`,
+      const inputType = pascalCase({ words: [functionName, "input"] });
+      body.push(
+        `type ${inputType} = { ${inputFields.join("; ")} };`,
+        `function ${functionName}(input: ${inputType}): ${returns} {`,
+        `  return ${call};`,
         "}",
       );
     }
 
     let branch = tree;
-    for (const key of name.keys) {
-      if (branch[key] === undefined) {
-        branch[key] = {};
+    for (const treeKey of name.keys) {
+      if (branch[treeKey] === undefined) {
+        branch[treeKey] = {};
       }
-      branch = branch[key] as Record<string, unknown>;
+      branch = branch[treeKey] as Record<string, unknown>;
     }
     branch[name.verb] = functionName;
   }
 
-  const takesInput = input.endpoints.some((endpoint: Endpoint): boolean => {
-    return (
-      endpoint.params.length + endpoint.query.length + endpoint.json.length > 0
-    );
-  });
-  let names = "createApi, resultFromCall, type CallResult";
-  if (takesInput) {
-    names = "createApi, resultFromCall, type CallInput, type CallResult";
+  let runtime = "request";
+  if (usesSegment) {
+    runtime = "request, segment";
   }
-  lines[1] = `import { ${names} } from "@veritable/vhs/client";`;
-
-  lines.push("");
-  lines.push(
-    `const ${camelCase({ words: [input.domain.name] })} = ${objectCode({ tree })};`,
-  );
-  lines.push("");
-  lines.push(`export { ${camelCase({ words: [input.domain.name] })} };`);
-  lines.push("");
-  return lines.join("\n");
+  const domainName = camelCase({ words: [input.domain.name] });
+  return [
+    `${GENERATED} ${routeFile}. Don't edit: it's rewritten when the routes change.`,
+    `import { ${runtime} } from "@veritable/vhs/client";`,
+    'import type { Result } from "@veritable/vhs/result";',
+    ...importLines({ imports: input.translation.imports }),
+    ...body,
+    "",
+    `const ${domainName} = ${objectCode({ tree })};`,
+    "",
+    `export { ${domainName} };`,
+    "",
+  ].join("\n");
 }
 
 // The client object's code: { list, get, lyrics: { get: lyricsGet } }.
@@ -789,7 +874,13 @@ async function generateClients(
     }
     endpointsOf.set(domain, endpoints);
     const file = join(input.root, domain.dir, `${domain.name}.client.ts`);
-    const text = typescriptClient({ domain, endpoints });
+    const translation = typeTranslation({
+      ts,
+      checker,
+      root: input.root,
+      clientFile: file,
+    });
+    const text = typescriptClient({ translation, domain, endpoints, problems });
     if (await writeIfChanged({ file, text })) {
       changed.push(file);
     }
@@ -829,7 +920,6 @@ export {
   camelCase,
   pascalCase,
   clientName,
-  clientPath,
   generateClients,
   readEndpoints,
   typescriptClient,

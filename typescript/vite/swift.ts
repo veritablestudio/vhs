@@ -549,9 +549,9 @@ function callCode(input: CallCodeInput): Array<string> {
     `${i}func ${call.verb}(${parameters.join(", ")}) async -> Result<${call.value}, AppError> {`,
   ];
   if (options.length === 2) {
-    lines.push(`${i}  await API.shared.call(${options.join(", ")})`);
+    lines.push(`${i}  await API.shared.request(${options.join(", ")})`);
   } else {
-    lines.push(`${i}  await API.shared.call(`);
+    lines.push(`${i}  await API.shared.request(`);
     const last = options.length - 1;
     options.forEach((option: string, index: number): void => {
       if (index === last) {
@@ -642,6 +642,8 @@ function swiftClient(input: SwiftClientInput): string {
 export {
   declarationCode,
   declarationsCode,
+  declaredIn,
+  ownName,
   readSwiftDeclarations,
   shapeDifference,
   swiftName,

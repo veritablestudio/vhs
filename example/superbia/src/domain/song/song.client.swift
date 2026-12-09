@@ -6,12 +6,12 @@ import VHSResult
 struct SongClient: Sendable {
   // GET /api/song
   func list() async -> Result<[Song], AppError> {
-    await API.shared.call(method: "GET", path: "/api/song")
+    await API.shared.request(method: "GET", path: "/api/song")
   }
 
   // GET /api/song/:slug
   func get(slug: String) async -> Result<Song, AppError> {
-    await API.shared.call(method: "GET", path: "/api/song/\(API.segment(slug))")
+    await API.shared.request(method: "GET", path: "/api/song/\(API.segment(slug))")
   }
 }
 

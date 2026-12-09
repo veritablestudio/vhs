@@ -8,6 +8,6 @@ extension API {
   public func context<AppContext: Decodable>(
     as type: AppContext.Type = AppContext.self
   ) async -> Result<AppContext, AppError> {
-    await call(method: "GET", path: "/api/context", as: type)
+    await request(method: "GET", path: "/api/context", as: type)
   }
 }

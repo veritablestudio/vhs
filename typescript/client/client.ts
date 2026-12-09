@@ -1,48 +1,84 @@
-import {
-  hc,
-  type ClientResponse,
-  type InferRequestType,
-  type InferResponseType,
-} from "hono/client";
-import type { Hono } from "hono";
 import { resultFromResponse } from "../result/http.ts";
-import { failure, type Result, type Success } from "../result/index.ts";
+import { failure, type Result } from "../result/index.ts";
 
-// Hono's typed client for one domain's routes: api[":slug"].$get().
-type CreateApiInput = { baseUrl: string };
-function createApi<Api extends Hono>(
-  input: CreateApiInput,
-): ReturnType<typeof hc<Api>> {
-  return hc<Api>(input.baseUrl);
+// Where requests go and what sends them. In the browser the API is on the
+// same site, so the default is "" (relative URLs) and the browser's fetch;
+// a terminal app or a build sets its own.
+type ApiConfig = {
+  baseUrl: string;
+  fetch: typeof fetch;
+};
+const config: ApiConfig = {
+  baseUrl: "",
+  fetch: (...args: Parameters<typeof fetch>): ReturnType<typeof fetch> => {
+    return fetch(...args); // looked up on each call, so tests can swap it
+  },
+};
+
+// Points every generated client somewhere else, once, at startup.
+type ConfigureInput = Partial<ApiConfig>;
+function configure(input: ConfigureInput): void {
+  if (input.baseUrl !== undefined) {
+    config.baseUrl = input.baseUrl.replace(/\/$/, "");
+  }
+  if (input.fetch !== undefined) {
+    config.fetch = input.fetch;
+  }
 }
 
-// The value a route's Result carries on success.
-type SuccessValue<Body> = Body extends Success<infer Value> ? Value : never;
+// One path part, encoded, so a slug like "a/b" stays one part.
+type SegmentInput = { value: string };
+function segment(input: SegmentInput): string {
+  return encodeURIComponent(input.value);
+}
 
-// What a generated client function takes: the route's path params, query and
-// JSON body, as one object, like song.get({ slug }).
-type Part<Request, Key extends string> =
-  Request extends Record<Key, infer Value> ? Value : Record<never, never>;
-type CallInput<Endpoint> = Part<InferRequestType<Endpoint>, "param"> &
-  Part<InferRequestType<Endpoint>, "query"> &
-  Part<InferRequestType<Endpoint>, "json">;
+// A path with its query: undefined values are left out.
+type UrlInput = {
+  path: string;
+  query?: Record<string, string | undefined>;
+};
+function url(input: UrlInput): string {
+  const search = new URLSearchParams();
+  if (input.query !== undefined) {
+    for (const [key, value] of Object.entries(input.query)) {
+      if (value !== undefined) {
+        search.set(key, value);
+      }
+    }
+  }
+  const text = search.toString();
+  if (text.length === 0) {
+    return config.baseUrl + input.path;
+  }
+  return `${config.baseUrl}${input.path}?${text}`;
+}
 
-// What a generated client function returns: the route's own Result.
-type CallResult<Endpoint> = Result<SuccessValue<InferResponseType<Endpoint>>>;
-
-// A call's response as a typed Result; network errors become failures too.
-type ResultFromCallInput<Body> = { call: Promise<ClientResponse<Body>> };
-async function resultFromCall<Body>(
-  input: ResultFromCallInput<Body>,
-): Promise<Result<SuccessValue<Body>>> {
+// One HTTP request to the API, answered as a Result. Every generated client
+// function is one of these. It never throws: a network error, or a body
+// that isn't a Result, comes back as a failure too.
+type RequestInput = {
+  method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+  path: string; // "/api/song/sunday"
+  query?: Record<string, string | undefined>;
+  body?: unknown; // sent as JSON
+};
+async function request<Value>(input: RequestInput): Promise<Result<Value>> {
+  const init: RequestInit = { method: input.method };
+  if (input.body !== undefined) {
+    init.headers = { "content-type": "application/json" };
+    init.body = JSON.stringify(input.body);
+  }
   let response: Response;
   try {
-    response = (await input.call) as unknown as Response;
+    response = await config.fetch(
+      url({ path: input.path, query: input.query }),
+      init,
+    );
   } catch {
     return failure({ category: "unavailable", code: "networkError" });
   }
   const result = await resultFromResponse({ response });
-  return result as Result<SuccessValue<Body>>;
+  return result as Result<Value>; // the generator typed Value from the route
 }
 
-export { createApi, resultFromCall, type CallInput, type CallResult };
+export { configure, request, segment, url, type RequestInput };

@@ -44,10 +44,10 @@ private struct Song: Codable, Equatable {
   let slug: String
 }
 
-@Suite(.serialized) struct Calls {
+@Suite(.serialized) struct Requests {
   @Test func aCallAnswersItsResult() async {
     FakeNetwork.answer = #"{"ok":true,"value":{"slug":"sunday"}}"#
-    let result = await FakeNetwork.api().call(method: "GET", path: "/api/song/sunday", as: Song.self)
+    let result = await FakeNetwork.api().request(method: "GET", path: "/api/song/sunday", as: Song.self)
     #expect(result == .success(Song(slug: "sunday")))
     #expect(FakeNetwork.lastRequest?.url?.absoluteString == "https://superbia.example/api/song/sunday")
     #expect(FakeNetwork.lastRequest?.httpMethod == "GET")
@@ -55,7 +55,7 @@ private struct Song: Codable, Equatable {
 
   @Test func queryGoesOnTheURL() async {
     FakeNetwork.answer = #"{"ok":true,"value":{"slug":"sunday"}}"#
-    _ = await FakeNetwork.api().call(
+    _ = await FakeNetwork.api().request(
       method: "GET",
       path: "/api/song",
       query: [URLQueryItem(name: "act", value: "2")],
@@ -66,13 +66,13 @@ private struct Song: Codable, Equatable {
 
   @Test func aDownNetworkIsUnavailable() async {
     FakeNetwork.answer = nil
-    let result = await FakeNetwork.api().call(method: "GET", path: "/api/song", as: Song.self)
+    let result = await FakeNetwork.api().request(method: "GET", path: "/api/song", as: Song.self)
     #expect(result == .failure(AppError(category: .unavailable, code: "networkError")))
   }
 }
 
 @Test func anUnconfiguredAPISaysSo() async {
-  let result = await API().call(method: "GET", path: "/api/song", as: Song.self)
+  let result = await API().request(method: "GET", path: "/api/song", as: Song.self)
   guard case .failure(let error) = result else {
     Issue.record("expected a failure")
     return
