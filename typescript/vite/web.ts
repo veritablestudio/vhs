@@ -118,6 +118,16 @@ function buildPlugin(input: BuildPluginInput): Plugin {
         resolve: {
           dedupe: ["vue", "vue-router", "@unhead/vue"],
         }, // one copy of each, even when vhs is linked
+        // Dev pre-bundles the browser's packages. Pages load through
+        // virtual modules the scanner can't open, so without this it finds
+        // their packages late and reloads the page.
+        optimizeDeps: {
+          // Every page and component, and what they import; server files
+          // are never reached, since no page imports them.
+          entries: ["src/app/main.ts", "src/**/*.vue"],
+          // What VHS's own browser code imports, which no app file shows.
+          include: ["vue-router/experimental", "@veritable/vhs > @comark/vue"],
+        },
         environments: {
           client: {
             build: { ssrManifest: true }, // which chunks each page preloads
