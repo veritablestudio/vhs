@@ -1,6 +1,12 @@
 {
   "name": "@veritable/vhs",
   "version": "0.0.1",
+  "description": "Vue, Hono and Swift on Cloudflare: one toolkit for web, API and iOS apps.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/veritablestudio/vhs.git"
+  },
   "files": [
     "dist"
   ],
