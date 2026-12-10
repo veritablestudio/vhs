@@ -36,7 +36,7 @@ ships to Cloudflare: a web Worker for the pages, and an API Worker for your code
           context.ts               who is asking: the Context type, GUEST, role checks
           context.swift            the same in Swift, written by hand, checked by VHS
           route.d.ts               generated: every page's URL, typed
-          page/                    index.vue is /, [...path].vue the 404
+          page/                    index.vue is /, [...notFound].vue the 404
         ui/
           ui.css                   @import "@veritable/vhs/ui.css"; @theme { ... }
         domain/
@@ -117,7 +117,7 @@ before the app mounts: install Pinia or other plugins, add router guards.
 
 A `page/` folder's files are routes under its domain's URL:
 `src/app/page/index.vue` is `/`, `src/domain/song/page/[slug].vue` is
-`/song/:slug`, and `src/app/page/[...path].vue` catches everything else.
+`/song/:slug`, and `src/app/page/[...notFound].vue` catches everything else.
 
     <script setup lang="ts">
     import { useSeo } from "@veritable/vhs/vue";

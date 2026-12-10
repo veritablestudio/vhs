@@ -38,11 +38,11 @@ declare module 'vue-router/auto-routes' {
       Record<never, never>,
       | never
     >,
-    '/[...path]': RouteRecordInfo<
-      '/[...path]',
-      '/:path(.*)',
-      { path: ParamValue<true> },
-      { path: ParamValue<false> },
+    '/[...notFound]': RouteRecordInfo<
+      '/[...notFound]',
+      '/:notFound(.*)',
+      { notFound: ParamValue<true> },
+      { notFound: ParamValue<false> },
       | never
     >,
     '/about': RouteRecordInfo<
@@ -101,13 +101,13 @@ declare module 'vue-router/auto-routes' {
       pathParamNames:
         | never
     }
-    'src/app/page/[...path].vue': {
+    'src/app/page/[...notFound].vue': {
       routes:
-        | '/[...path]'
+        | '/[...notFound]'
       views:
         | never
       pathParamNames:
-        | 'path'
+        | 'notFound'
     }
     'src/app/page/about.md': {
       routes:

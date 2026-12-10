@@ -15,7 +15,10 @@ import { song } from "../song.client.ts";
 import type { Song } from "../song.schema.ts";
 
 // The setlist: built as HTML, then the songs load from the API.
-useSeo({ title: "Songs" });
+useSeo({
+  title: "Songs",
+  description: "Every song in Superbia, in setlist order.",
+});
 
 const setlist = ref<Result<Array<Song>> | undefined>(undefined);
 const opener = ref<string | undefined>(undefined);
@@ -72,7 +75,7 @@ onMounted(loadSongs);
       <span data-show="pending">Loading…</span>
     </Button>
 
-    <div>
+    <div data-no-md>
       <Select v-model="opener" placeholder="Pick a song">
         <SelectLabel class="block text-sm text-neutral-500"
           >Opening number</SelectLabel
