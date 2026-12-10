@@ -203,9 +203,9 @@ function importedPaths(input: ImportedPathsInput): Array<string> {
   return paths;
 }
 
-// Pages and components reach a domain's code only through its generated
-// client, which has its calls and the types they use. The rest of a domain
-// (service, route, sql, schema, util) is the server's.
+// Pages and components reach a domain through its generated client (its
+// calls and the types they use) and its util (logic both sides share). The
+// rest of a domain (service, route, sql, durable) is the server's.
 type ViewImportProblemsInput = { root: string };
 async function viewImportProblems(
   input: ViewImportProblemsInput,
@@ -225,7 +225,7 @@ async function viewImportProblems(
       if (!target.startsWith(domainDir) || !target.endsWith(".ts")) {
         continue;
       }
-      if (target.endsWith(".client.ts")) {
+      if (target.endsWith(".client.ts") || target.endsWith(".util.ts")) {
         continue;
       }
       const domain = basename(target).split(".")[0];
@@ -234,7 +234,7 @@ async function viewImportProblems(
         client = `./${client}`;
       }
       problems.push(
-        `${view} imports ${path}: pages and components reach a domain only through its client. Import from ${client}, which has ${domain}'s calls and the types they use.`,
+        `${view} imports ${path}: pages and components reach a domain only through its client and util. Import from ${client}, which has ${domain}'s calls and the types they use.`,
       );
     }
   }
@@ -314,6 +314,36 @@ async function schemaImportProblems(
       }
       problems.push(
         `${file} imports ${module}: a schema holds only Zod shapes, so everyone can share it. Move that code to ${domain.name}.util.ts or the service.`,
+      );
+    }
+  }
+  return problems;
+}
+
+// A util is logic the server and the pages share, so it touches neither side:
+// song.util.ts imports Zod, schemas and other utils, nothing else.
+type UtilImportProblemsInput = {
+  root: string;
+  domains: Array<Domain>;
+};
+async function utilImportProblems(
+  input: UtilImportProblemsInput,
+): Promise<Array<string>> {
+  const problems: Array<string> = [];
+  for (const domain of input.domains) {
+    const file = `${domain.dir}/${domain.name}.util.ts`;
+    const text = await textOf({ file: join(input.root, file) });
+    for (const module of importedModules({ text })) {
+      const isZod = module === "zod" || module.startsWith("zod/");
+      if (
+        isZod ||
+        module.endsWith(".schema.ts") ||
+        module.endsWith(".util.ts")
+      ) {
+        continue;
+      }
+      problems.push(
+        `${file} imports ${module}: a util is shared by the server and the pages, so it imports only Zod, schemas and other utils. Move that code to the service, or to src/ui/ if it's for pages.`,
       );
     }
   }
@@ -467,6 +497,10 @@ async function layoutProblems(
     })),
     ...(await viewImportProblems({ root: input.root })),
     ...(await schemaImportProblems({
+      root: input.root,
+      domains: input.domains,
+    })),
+    ...(await utilImportProblems({
       root: input.root,
       domains: input.domains,
     })),

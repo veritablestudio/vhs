@@ -37,8 +37,10 @@ ships to Cloudflare: a web Worker for the pages, and an API Worker for your code
           context.swift            the same in Swift, written by hand, checked by VHS
           route.d.ts               generated: every page's URL, typed
           page/                    index.vue is /, [...notFound].vue the 404
-        ui/
+        ui/                        how it looks and behaves, beyond one page
           ui.css                   @import "@veritable/vhs/ui.css"; @theme { ... }
+          component/               shared components: your Button.vue on UI SDK's
+          composable/              shared Vue logic: useDocList(), useTheme()
         domain/
           song/                    everything about songs, at /song
             song.schema.ts         its types
@@ -46,6 +48,7 @@ ships to Cloudflare: a web Worker for the pages, and an API Worker for your code
             song.route.ts          its Hono routes, at /api/song
             song.client.ts         generated: song.list(), song.read({ slug }), and Song
             song.client.swift      generated: the same client in Swift, with Song as a struct
+            song.util.ts           logic the server and pages share: slugFromTitle()
             page/index.vue         /song
 
 Each side works alone. `example/superbia` has both: a song domain whose API
@@ -65,6 +68,10 @@ built per song, an `spa` page (`/rehearsal`), a dynamic `spa` route
 - A domain's modules are `<domain>.<role>.ts`, the role one of `sql`,
   `schema`, `service`, `route`, `client`, `durable`, `util`, `test`.
 - `page/` and `component/` hold views (`.vue`, later `.swift`), never code.
+- Pages and components reach a domain through its client and its util,
+  never its service, sql or route files.
+- A schema imports only Zod and other schemas; a util imports only Zod,
+  schemas and other utils, since the server and the pages both run it.
 
 In `vp dev`, a new domain's pages and routes work as soon as you save them,
 with no restart; a broken rule is printed in the terminal.
@@ -101,7 +108,9 @@ Pages come from `src/app/page/` and every domain's `page/`.
 `createApp({ app, context, setup, scrollBehavior })`. `context` is who the
 page starts as (see Context below). `setup({ app, router })` runs
 before the app mounts: install Pinia or other plugins, add router guards.
-`ui.css` sets up Tailwind with UI SDK's styles underneath your utilities.
+`ui.css` sets up Tailwind. UI SDK's components come unstyled: wrap the ones
+you use in `src/ui/component/` (a `Button.vue` around UI SDK's `Button`) and
+style them with Tailwind classes on their `data-` states.
 
     <script setup lang="ts">
     import { useSeo } from "@veritable/vhs/vue";
@@ -456,7 +465,8 @@ imports by where its code runs:
 - `@veritable/vhs/vue`: `createApp`, `useContext`, `useQuery` and `useSeo`,
   for the web app, plus `MarkdownPage`, which `.md` pages render through.
 - `@veritable/vhs/vite`: `vhs()`, the build, and the web Worker.
-- `@veritable/vhs/ui.css`: Tailwind with UI SDK's layer.
+- `@veritable/vhs/ui.css`: Tailwind, the pointer cursor on anything you can
+  press, and dark-mode colors for code blocks.
 - `@veritable/vhs/Welcome.vue`: the page a fresh app opens on.
 
 In Swift, one module: `import VHS` gives `AppError` and its categories,

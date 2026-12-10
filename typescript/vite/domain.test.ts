@@ -206,6 +206,27 @@ describe("layoutProblems", () => {
     ]);
   });
 
+  it("keeps a util to Zod, schemas and other utils", async () => {
+    const app = await appWith({
+      files: ["src/domain/song/song.util.ts"],
+      texts: {
+        "src/domain/song/song.util.ts": [
+          'import { z } from "zod";',
+          'import { Song } from "./song.schema.ts";',
+          'import { words } from "../word/word.util.ts";',
+          'import { songTable } from "./song.sql.ts";',
+          'import { ref } from "vue";',
+        ].join("\n"),
+      },
+    });
+    const domains = await findDomains({ root: app });
+    const problems = await layoutProblems({ root: app, domains });
+    expect(problems).toEqual([
+      "src/domain/song/song.util.ts imports ./song.sql.ts: a util is shared by the server and the pages, so it imports only Zod, schemas and other utils. Move that code to the service, or to src/ui/ if it's for pages.",
+      "src/domain/song/song.util.ts imports vue: a util is shared by the server and the pages, so it imports only Zod, schemas and other utils. Move that code to the service, or to src/ui/ if it's for pages.",
+    ]);
+  });
+
   it("lets a domain read another's table, but write only its own", async () => {
     const app = await appWith({
       files: [
@@ -230,12 +251,17 @@ describe("layoutProblems", () => {
     ]);
   });
 
-  it("lets pages reach a domain only through its client", async () => {
+  it("lets pages reach a domain only through its client and util", async () => {
     const app = await appWith({
-      files: ["src/app/page/index.vue", "src/domain/song/song.schema.ts"],
+      files: [
+        "src/app/page/index.vue",
+        "src/domain/song/song.schema.ts",
+        "src/domain/song/song.util.ts",
+      ],
       texts: {
         "src/app/page/index.vue": [
           'import type { Song } from "../../domain/song/song.schema.ts";',
+          'import { slugFromTitle } from "../../domain/song/song.util.ts";',
           'import { isGuest } from "../context.ts";',
         ].join("\n"),
       },
@@ -243,7 +269,7 @@ describe("layoutProblems", () => {
     const domains = await findDomains({ root: app });
     const problems = await layoutProblems({ root: app, domains });
     expect(problems).toEqual([
-      "src/app/page/index.vue imports ../../domain/song/song.schema.ts: pages and components reach a domain only through its client. Import from ../../domain/song/song.client.ts, which has song's calls and the types they use.",
+      "src/app/page/index.vue imports ../../domain/song/song.schema.ts: pages and components reach a domain only through its client and util. Import from ../../domain/song/song.client.ts, which has song's calls and the types they use.",
     ]);
   });
 });
