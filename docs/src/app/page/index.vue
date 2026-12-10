@@ -95,15 +95,17 @@ const FEATURES = [
       </p>
       <StackLine class="mt-10" />
       <div class="mt-10 grid gap-3">
+        <!-- Like a docs code block: the card clips its corners, and the code
+             scrolls edge to edge, so the scrollbar sits on the card's bottom. -->
         <div
           v-for="call in CALLS"
           :key="call.where"
-          class="rounded-3xl bg-zinc-100 px-5 py-4 dark:bg-zinc-900"
+          class="min-w-0 overflow-hidden rounded-3xl bg-zinc-100 dark:bg-zinc-900"
         >
-          <p class="text-zinc-500">{{ call.where }}</p>
-          <code class="mt-1 block overflow-x-auto font-mono whitespace-pre">{{
-            call.code
-          }}</code>
+          <p class="px-5 pt-4 text-zinc-500">{{ call.where }}</p>
+          <pre
+            class="code-scroll overflow-x-auto px-5 pt-1 pb-4 font-mono"
+          ><code>{{ call.code }}</code></pre>
         </div>
       </div>
     </section>
@@ -117,14 +119,21 @@ const FEATURES = [
         routes and the page. You write four files, and VHS generates the two
         clients.
       </p>
-      <div class="mt-8 rounded-3xl bg-zinc-100 p-5 font-mono dark:bg-zinc-900">
-        <div
-          v-for="file in DOMAIN_FILES"
-          :key="file.name"
-          class="flex justify-between gap-4 py-0.5"
-        >
-          <span class="whitespace-pre">{{ file.name }}</span>
-          <span class="truncate text-zinc-500">{{ file.note }}</span>
+      <div
+        class="mt-8 min-w-0 overflow-hidden rounded-3xl bg-zinc-100 dark:bg-zinc-900"
+      >
+        <div class="code-scroll overflow-x-auto p-5 font-mono">
+          <!-- As wide as the longest line, so a narrow screen scrolls it. -->
+          <div class="w-max min-w-full">
+            <div
+              v-for="file in DOMAIN_FILES"
+              :key="file.name"
+              class="flex justify-between gap-6 py-0.5 whitespace-pre"
+            >
+              <span>{{ file.name }}</span>
+              <span class="text-zinc-500">{{ file.note }}</span>
+            </div>
+          </div>
         </div>
       </div>
     </section>
