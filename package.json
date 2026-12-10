@@ -1,11 +1,8 @@
 {
   "name": "@veritable/vhs",
-  "version": "0.1.0",
-  "private": true,
+  "version": "0.0.1",
   "files": [
-    "typescript",
-    "!**/*.test.ts",
-    "!**/*.test-d.ts"
+    "dist"
   ],
   "type": "module",
   "exports": {
@@ -17,6 +14,39 @@
     "./web.worker": "./typescript/vite/web.worker.ts",
     "./ui.css": "./typescript/vite/ui.css",
     "./Welcome.vue": "./typescript/vue/Welcome.vue"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./hono": {
+        "types": "./dist/hono/index.d.ts",
+        "default": "./dist/hono/index.js"
+      },
+      "./hono/test": {
+        "types": "./dist/hono/test.d.ts",
+        "default": "./dist/hono/test.js"
+      },
+      "./vue": {
+        "types": "./dist/vue/index.d.ts",
+        "default": "./dist/vue/index.js"
+      },
+      "./vite": {
+        "types": "./dist/vite/index.d.ts",
+        "default": "./dist/vite/index.js"
+      },
+      "./web.worker": {
+        "types": "./dist/vite/web.worker.d.ts",
+        "default": "./dist/vite/web.worker.js"
+      },
+      "./ui.css": "./dist/vite/ui.css",
+      "./Welcome.vue": "./dist/vue/Welcome.vue"
+    }
+  },
+  "scripts": {
+    "prepack": "vp pack"
   },
   "dependencies": {
     "@comark/vue": "0.9.2",

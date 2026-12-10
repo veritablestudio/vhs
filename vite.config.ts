@@ -3,7 +3,40 @@ import { defineConfig } from "vite-plus";
 // Oxfmt formats (80 wide, vertical objects stay vertical); Oxlint lints.
 // Tests use the local Postgres (example/superbia/compose.yaml): VHS's own
 // copy its template from "vhs"; each example runs its tests in its folder.
+// The compiler drops /// references, so @veritable/vhs/hono gets its
+// virtual:vhs/routes types back here.
+type RoutesTypesReferenceInput = { fileName: string };
+function routesTypesReference(
+  input: RoutesTypesReferenceInput,
+): { dts: string } | undefined {
+  if (input.fileName !== "hono/index.d.ts") {
+    return undefined;
+  }
+  return { dts: '/// <reference path="./virtual.d.ts" />' };
+}
+
 export default defineConfig({
+  // vp pack: what npm ships. Each source file becomes one .js and .d.ts in
+  // dist/, since Node won't run TypeScript inside node_modules.
+  pack: {
+    entry: [
+      "typescript/**/*.ts",
+      "!typescript/**/*.test.ts",
+      "!typescript/**/*.test-d.ts",
+      "!typescript/**/*.d.ts",
+    ],
+    unbundle: true,
+    fixedExtension: false,
+    dts: true,
+    deps: { neverBundle: [/^virtual:/, /^cloudflare:/] }, // the app's build fills these
+    copy: [
+      { from: "typescript/hono/virtual.d.ts", to: "dist/hono" }, // virtual:vhs/routes
+      { from: "typescript/vue/virtual.d.ts", to: "dist/vue" }, // for Welcome.vue
+      { from: "typescript/vue/Welcome.vue", to: "dist/vue" },
+      { from: "typescript/vite/ui.css", to: "dist/vite" },
+    ],
+    banner: routesTypesReference,
+  },
   test: {
     exclude: ["**/node_modules/**", "example/**"],
     globalSetup: ["./typescript/vite/database.setup.ts"],

@@ -1,5 +1,5 @@
 import { access } from "node:fs/promises";
-import { join } from "node:path";
+import { extname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import type * as CloudflareVite from "@cloudflare/vite-plugin";
 import { findDomains, layoutProblems, type Domain } from "./domain.ts";
@@ -13,11 +13,20 @@ import { web, type NamedPlugin, type WebOptions } from "./web.ts";
 const CLOUDFLARE_CONFIG = "cloudflare.config.ts";
 const WEB_PAGE = "index.html";
 
+// .ts here, .js once packed for npm: sibling files share this file's.
+const OWN_EXTENSION = extname(import.meta.filename);
+
 // VHS's prerender Worker, beside this file.
-const PRERENDER_WORKER = join(import.meta.dirname, "prerender.worker.ts");
+const PRERENDER_WORKER = join(
+  import.meta.dirname,
+  `prerender.worker${OWN_EXTENSION}`,
+);
 
 // What vp test runs once before the tests: the test database's template.
-const DATABASE_SETUP = join(import.meta.dirname, "database.setup.ts");
+const DATABASE_SETUP = join(
+  import.meta.dirname,
+  `database.setup${OWN_EXTENSION}`,
+);
 
 // A Worker as cloudflare.config.ts writes it; only the fields VHS reads.
 type WorkerConfig = {
