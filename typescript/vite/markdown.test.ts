@@ -35,6 +35,15 @@ describe("markdownPlugin", () => {
     expect(code).toContain("shiki"); // code highlighted at build
   });
 
+  it("links each section heading to itself, but not the page title", async () => {
+    const id = await markdownFile({ text: "# About\n\n## The band\n" });
+    const code = await load({ id });
+    expect(code).toContain('["h1",{"id":"about"},"About"]');
+    expect(code).toMatch(
+      /\["h2",\{"id":"the-band"\},\["a",\{[^}]*"href":"#the-band"/,
+    );
+  });
+
   it("leaves every other file alone", async () => {
     expect(await load({ id: "/app/src/app/page/index.vue" })).toBeNull();
   });

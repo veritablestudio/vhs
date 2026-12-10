@@ -37,6 +37,7 @@ import {
 } from "../store/store.ts";
 import { CONTEXT_KEY, loadContext, startingContext } from "./context.ts";
 import { shouldHydrate } from "./hydrate.ts";
+import { scrollAsBrowsers } from "./scroll.ts";
 
 // What src/app/main.ts passes: the root component, the guest context from
 // src/app/context.ts, setup for plugins, and scroll.
@@ -48,7 +49,7 @@ type CreateAppInput = {
   app: Component;
   context?: unknown; // the guest, until the API says who this is
   setup?: (input: SetupInput) => void | Promise<void>;
-  scrollBehavior?: RouterScrollBehavior;
+  scrollBehavior?: RouterScrollBehavior; // replaces scrollAsBrowsers
 };
 
 // src/main.ts's default export; the prerender lists routes and renders pages.
@@ -85,11 +86,15 @@ async function build(input: BuildInput): Promise<Built> {
   app.provide(CONTEXT_KEY, context);
   app.provide(STORE_KEY, input.store);
 
+  let scrollBehavior: RouterScrollBehavior = scrollAsBrowsers;
+  if (input.input.scrollBehavior !== undefined) {
+    scrollBehavior = input.input.scrollBehavior; // the app's own
+  }
   const router = createRouter({
     history: input.history,
     routes,
     sensitive: true, // one URL per page
-    scrollBehavior: input.input.scrollBehavior,
+    scrollBehavior,
   });
 
   await input.input.setup?.({ app, router });

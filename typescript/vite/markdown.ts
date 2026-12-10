@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { parseMarkdown, type ComarkPlugin } from "comark";
+import headingLinks from "comark/plugins/heading-links";
 import shiki from "comark/plugins/shiki";
 import { bundledThemes } from "shiki/themes";
 import type { Plugin } from "vite";
@@ -15,6 +16,12 @@ async function shikiPlugin(): Promise<ComarkPlugin> {
   const light = await bundledThemes["github-light"]();
   const dark = await bundledThemes["github-dark"]();
   return shiki({ themes: { light: light.default, dark: dark.default } });
+}
+
+// Each ##, ### and #### heading links to itself (<a href="#its-id">), so a
+// reader can click one and share the URL. The # heading is the page title.
+function linkedHeadings(): ComarkPlugin {
+  return headingLinks({ tags: ["h2", "h3", "h4"] });
 }
 
 // A .md page's frontmatter, for its route's meta.
@@ -77,7 +84,7 @@ function markdownPlugin(input: MarkdownPluginInput): Plugin {
       }
       const source = await readFile(file, "utf8");
       const document = await parseMarkdown(source, {
-        plugins: [await highlight, ...appPlugins],
+        plugins: [await highlight, linkedHeadings(), ...appPlugins],
       });
       return pageModule({ document, layout });
     },
