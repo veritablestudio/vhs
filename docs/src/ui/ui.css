@@ -69,16 +69,20 @@
   .doc :is(h1, h2, h3, h4)[id] {
     scroll-margin-top: 5rem;
   }
-  /* A heading's link to itself looks like the heading, with a faint # on hover. */
+  /* A heading's link to itself looks like the heading. A faint # after the
+     text shows on hover, inside the column; only with a mouse, so a tap on
+     a phone never leaves it stuck. */
   .doc :is(h2, h3, h4) > a {
-    @apply relative font-[inherit] text-inherit no-underline;
+    @apply font-[inherit] text-inherit no-underline;
   }
-  .doc :is(h2, h3, h4) > a::before {
-    @apply absolute -left-[1em] text-primary-ink opacity-0 transition-opacity;
+  .doc :is(h2, h3, h4) > a::after {
+    @apply ml-2 text-primary-ink opacity-0 transition-opacity;
     content: "#";
   }
-  .doc :is(h2, h3, h4) > a:hover::before {
-    @apply opacity-100;
+  @media (hover: hover) {
+    .doc :is(h2, h3, h4) > a:hover::after {
+      @apply opacity-100;
+    }
   }
   .doc :not(pre) > code {
     @apply rounded-lg bg-zinc-100 px-1.5 py-0.5 text-[0.9em] dark:bg-zinc-900;
