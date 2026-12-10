@@ -1,6 +1,18 @@
-/* @veritable/vhs/ui.css: Tailwind, with UI SDK's styles under your utilities. */
-@layer ui-sdk;
+/* @veritable/vhs/ui.css: Tailwind. UI SDK's components come unstyled, so
+   an app styles them with its own classes. */
 @import "tailwindcss";
+
+/* Anything you can press shows the hand, as links do. Tailwind 4 gives
+   buttons the plain arrow; this puts the hand back. */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  summary,
+  label[for],
+  select {
+    cursor: pointer;
+  }
+}
 
 /* Code in .md pages: highlighted at build in both themes; dark mode swaps in
    the dark colors. */
