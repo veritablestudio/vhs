@@ -1,11 +1,27 @@
 import { testServer, type TestServer } from "@veritable/vhs/hono";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import server from "../../app/api.worker.ts";
+import { songTable } from "./song.sql.ts";
 
-// Each test file gets its own copy of the migrated database, setlist included.
+// Each test file gets its own copy of the migrated database, empty, and adds
+// the rows it needs: two songs, written in the reverse of setlist order.
 let api: TestServer;
 beforeAll(async (): Promise<void> => {
   api = await testServer({ server });
+  await api.db.insert(songTable).values([
+    {
+      slug: "sunday",
+      title: "Sunday",
+      lyric: "The diner on a Sunday morning.",
+      position: 2,
+    },
+    {
+      slug: "30-90",
+      title: "30/90",
+      lyric: "Thirty, ninety. Tick, tick.",
+      position: 1,
+    },
+  ]);
 });
 afterAll(async (): Promise<void> => {
   await api.close();
@@ -35,7 +51,7 @@ describe("the song API", () => {
       body.value.map((song: { slug: string }): string => {
         return song.slug;
       }),
-    ).toEqual(["30-90", "sunday", "boho-days", "louder-than-words"]);
+    ).toEqual(["30-90", "sunday"]);
   });
 
   it("reads one song, or answers notFound", async () => {

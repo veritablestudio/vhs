@@ -2,6 +2,10 @@
   "name": "superbia",
   "private": true,
   "type": "module",
+  "scripts": {
+    "migrate": "drizzle-kit migrate",
+    "seed": "node seed.ts"
+  },
   "dependencies": {
     "@hono/standard-validator": "0.4.1",
     "@ui-sdk/core": "0.1.0-beta.24",

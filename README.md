@@ -269,7 +269,10 @@ read listens to its domain (`song.list`) or its first path part
 
 Locally, Postgres runs in Docker (OrbStack on a Mac): `docker compose up -d`
 with the app's `compose.yaml`. Migrations are SQL in `db/`, written and run
-by drizzle-kit: `pnpm drizzle-kit generate`, then `pnpm drizzle-kit migrate`.
+by drizzle-kit: `pnpm vp exec drizzle-kit generate --name <what>` writes
+one, and `pnpm vp run migrate` runs them.
+They hold tables only, since they run in production too. Demo rows for dev
+go in `seed.ts` (`pnpm vp run seed`), and each test adds the rows it needs.
 
 Tests get the API on their own database:
 
@@ -397,11 +400,12 @@ matches an `spa` route, or `404.html` with a real 404.
 ### Commands
 
     docker compose up -d            the local Postgres
-    pnpm drizzle-kit migrate        its tables, from db/
-    vp dev                          every Worker in workerd, pages live
-    vp test                         the tests, each file on its own database
-    vp build                        pages, the web Worker and the API Worker
-    vp preview                      the built Workers in workerd
+    pnpm vp run migrate             its tables, from db/ (drizzle-kit migrate)
+    pnpm vp run seed                demo data, from seed.ts (dev only)
+    pnpm vp dev                     every Worker in workerd, pages live
+    pnpm vp test                    the tests, inside workerd, a database each
+    pnpm vp build                   pages, the web Worker and the API Worker
+    pnpm vp preview                 the built Workers in workerd
     cf deploy                       the web Worker and the built pages
     cf deploy --worker superbia-api the API Worker alone
 
@@ -460,7 +464,10 @@ helpers.
 ## Develop
 
     pnpm install
-    pnpm tsc --noEmit
+    docker compose -f example/superbia/compose.yaml up -d
+    pnpm vp -C example/superbia run migrate
+    pnpm vp -C example/superbia run seed
+    pnpm vp exec tsc --noEmit
     pnpm vp lint
     pnpm vp fmt --check
     pnpm vp test

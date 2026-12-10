@@ -25,17 +25,18 @@ jobs:
         with:
           node-version: "24"
           cache: true
-      - run: pnpm tsc --noEmit
-      - run: vp lint
-      - run: vp fmt --check
-      # Superbia's tables and setlist, for its build and its tests
-      - run: pnpm --filter superbia exec drizzle-kit migrate
-      - run: vp test
-      - run: pnpm --filter superbia exec vp test
+      - run: pnpm vp exec tsc --noEmit
+      - run: pnpm vp lint
+      - run: pnpm vp fmt --check
+      # Superbia's tables and demo songs, which its build prerenders
+      - run: pnpm vp -C example/superbia run migrate
+      - run: pnpm vp -C example/superbia run seed
+      - run: pnpm vp test
+      - run: pnpm vp -C example/superbia test
       # After the tests build the examples (writing their generated types)
-      - run: pnpm --filter superbia exec vue-tsc --noEmit
-      - run: pnpm --filter web-only exec vue-tsc --noEmit
-      - run: pnpm --filter api-only exec tsc --noEmit
+      - run: pnpm vp -C example/superbia exec vue-tsc --noEmit
+      - run: pnpm vp -C example/web-only exec vue-tsc --noEmit
+      - run: pnpm vp -C example/api-only exec tsc --noEmit
       # The Swift runtime, and superbia's generated Swift, compile and pass
       - run: swift test
       - run: swift build --package-path example/superbia
