@@ -45,6 +45,55 @@ declare module 'vue-router/auto-routes' {
       { notFound: ParamValue<false> },
       | never
     >,
+    '/doc/api': RouteRecordInfo<
+      '/doc/api',
+      '/doc/api',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
+    '/doc/client': RouteRecordInfo<
+      '/doc/client',
+      '/doc/client',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
+    '/doc/data': RouteRecordInfo<
+      '/doc/data',
+      '/doc/data',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
+    '/doc/database': RouteRecordInfo<
+      '/doc/database',
+      '/doc/database',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
+    '/doc/deploy': RouteRecordInfo<
+      '/doc/deploy',
+      '/doc/deploy',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
+    '/doc/layout': RouteRecordInfo<
+      '/doc/layout',
+      '/doc/layout',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
+    '/doc/pages': RouteRecordInfo<
+      '/doc/pages',
+      '/doc/pages',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
     '/doc/start': RouteRecordInfo<
       '/doc/start',
       '/doc/start',
@@ -55,6 +104,20 @@ declare module 'vue-router/auto-routes' {
     '/doc/status': RouteRecordInfo<
       '/doc/status',
       '/doc/status',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
+    '/doc/styling': RouteRecordInfo<
+      '/doc/styling',
+      '/doc/styling',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
+    '/doc/test': RouteRecordInfo<
+      '/doc/test',
+      '/doc/test',
       Record<never, never>,
       Record<never, never>,
       | never
@@ -88,6 +151,62 @@ declare module 'vue-router/auto-routes' {
       pathParamNames:
         | 'notFound'
     }
+    'src/domain/doc/page/api.md': {
+      routes:
+        | '/doc/api'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/domain/doc/page/client.md': {
+      routes:
+        | '/doc/client'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/domain/doc/page/data.md': {
+      routes:
+        | '/doc/data'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/domain/doc/page/database.md': {
+      routes:
+        | '/doc/database'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/domain/doc/page/deploy.md': {
+      routes:
+        | '/doc/deploy'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/domain/doc/page/layout.md': {
+      routes:
+        | '/doc/layout'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/domain/doc/page/pages.md': {
+      routes:
+        | '/doc/pages'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
     'src/domain/doc/page/start.md': {
       routes:
         | '/doc/start'
@@ -99,6 +218,22 @@ declare module 'vue-router/auto-routes' {
     'src/domain/doc/page/status.md': {
       routes:
         | '/doc/status'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/domain/doc/page/styling.md': {
+      routes:
+        | '/doc/styling'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/domain/doc/page/test.md': {
+      routes:
+        | '/doc/test'
       views:
         | never
       pathParamNames:

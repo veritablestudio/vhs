@@ -25,6 +25,7 @@ VHS is at `0.0.x`. It works end to end, and its shapes will still change.
   tests that run in workerd on their own database.
 - **Releases**: on npm as `@veritable/vhs`, built and signed by GitHub
   Actions.
+- **These docs**: a page for each part, built with VHS.
 
 ## Next
 
@@ -32,7 +33,6 @@ VHS is at `0.0.x`. It works end to end, and its shapes will still change.
 - **Realtime**: pages that update the moment data changes, over a socket.
 - **Security headers**: safe defaults for every page.
 - **A starter**: `pnpm create vhs`.
-- **These docs**: a page for each part above.
 
 ## Later
 
