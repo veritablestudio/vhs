@@ -506,10 +506,10 @@ function shapeDifference(input: ShapeDifferenceInput): string | undefined {
   return undefined;
 }
 
-// One route as a Swift call: song.get(slug:) is GET /api/song/:slug.
+// One route as a Swift call: song.read(slug:) is GET /api/song/:slug.
 type SwiftCall = {
-  keys: Array<string>; // ["lyrics"] for song.lyrics.get
-  verb: string; // "get"
+  keys: Array<string>; // ["lyrics"] for song.lyrics.read
+  verb: string; // "read"
   method: string; // "GET"
   route: string; // "/api/song/:slug", for its comment
   path: string; // the path as Swift text: /api/song/\(API.segment(slug))

@@ -195,7 +195,7 @@ describe("vp build", () => {
     const song = join(APP, "src/domain/song");
     const client = await readFile(join(song, "song.client.swift"), "utf8");
     expect(client).toContain(
-      "func get(slug: String) async -> Result<Song, AppError> {",
+      "func read(slug: String) async -> Result<Song, AppError> {",
     );
     expect(client).toContain("let song = SongClient()");
     const schema = await readFile(join(song, "song.schema.swift"), "utf8");

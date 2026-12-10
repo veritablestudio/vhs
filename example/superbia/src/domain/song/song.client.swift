@@ -9,7 +9,7 @@ struct SongClient: Sendable {
   }
 
   // GET /api/song/:slug
-  func get(slug: String) async -> Result<Song, AppError> {
+  func read(slug: String) async -> Result<Song, AppError> {
     await API.shared.request(method: "GET", path: "/api/song/\(API.segment(slug))")
   }
 }

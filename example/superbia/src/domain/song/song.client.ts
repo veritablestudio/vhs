@@ -9,12 +9,12 @@ function list(): Promise<Result<Array<Song>>> {
 list.key = "song.list"; // for useQuery
 
 // GET /api/song/:slug
-type GetInput = { slug: string };
-function get(input: GetInput): Promise<Result<Song>> {
+type ReadInput = { slug: string };
+function read(input: ReadInput): Promise<Result<Song>> {
   return request<Song>({ method: "GET", path: `/api/song/${segment({ value: input.slug })}` });
 }
-get.key = "song.get"; // for useQuery
+read.key = "song.read"; // for useQuery
 
-const song = { list, get };
+const song = { list, read };
 
 export { song };

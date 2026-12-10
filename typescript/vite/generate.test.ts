@@ -34,14 +34,14 @@ describe("clientName", () => {
   };
   const cases: Array<CaseInput> = [
     { method: "get", path: "/", name: "list" },
-    { method: "get", path: "/:slug", name: "get" },
+    { method: "get", path: "/:slug", name: "read" },
     { method: "post", path: "/", name: "create" },
     { method: "patch", path: "/:slug", name: "update" },
     { method: "put", path: "/:slug", name: "update" },
     { method: "delete", path: "/:slug", name: "remove" },
     { method: "get", path: "/featured", name: "featured.list" },
     { method: "get", path: "/:slug/lyrics", name: "lyrics.list" },
-    { method: "get", path: "/:slug/lyrics/:line", name: "lyrics.get" },
+    { method: "get", path: "/:slug/lyrics/:line", name: "lyrics.read" },
   ];
 
   it.each(cases)("names $method $path as $name", (input: CaseInput) => {
@@ -54,7 +54,7 @@ describe("clientName", () => {
 
 describe("camelCase", () => {
   it("joins words, and splits dashes", () => {
-    expect(camelCase({ words: ["lyrics", "get"] })).toBe("lyricsGet");
+    expect(camelCase({ words: ["lyrics", "read"] })).toBe("lyricsRead");
     expect(camelCase({ words: ["set-list"] })).toBe("setList");
   });
 });
@@ -137,7 +137,7 @@ describe("the TypeScript client", () => {
     expect(code).toContain(
       'function list(): Promise<Result<Array<Song>>> {\n  return request<Array<Song>>({ method: "GET", path: `/api/song` });',
     );
-    expect(code).toContain("type GetInput = { slug: string };");
+    expect(code).toContain("type ReadInput = { slug: string };");
     expect(code).toContain(
       "path: `/api/song/${segment({ value: input.slug })}`",
     );
@@ -166,7 +166,7 @@ describe("the TypeScript client", () => {
 
   it("names every function like a service", () => {
     expect(code).toContain(
-      "const song = { list, create, get, remove, lyrics: { list: lyricsList } };",
+      "const song = { list, create, read, remove, lyrics: { list: lyricsList } };",
     );
   });
 });

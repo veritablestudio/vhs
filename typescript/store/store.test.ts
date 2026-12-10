@@ -12,11 +12,11 @@ import {
 
 // A client function the way the generator writes one, counting its calls.
 let calls = 0;
-function get(input: { slug: string }): Promise<Result<string>> {
+function read(input: { slug: string }): Promise<Result<string>> {
   calls += 1;
   return Promise.resolve(success({ value: `Song ${input.slug}` }));
 }
-get.key = "song.get";
+read.key = "song.read";
 
 // Renders a page that asks for one song, the way the build does.
 type RenderInput = { store: Store };
@@ -24,7 +24,7 @@ async function render(input: RenderInput): Promise<string> {
   const page = defineComponent({
     setup() {
       const { result, loading } = useQuery({
-        query: get,
+        query: read,
         input: { slug: "sunday" },
       });
       return (): ReturnType<typeof h> => {
@@ -46,7 +46,7 @@ describe("useQuery while building a page", () => {
     const store = createStore({ saved: {} });
     expect(await render({ store })).toBe("<p>Song sunday</p>");
     expect(calls).toBe(1);
-    expect([...store.answers.keys()]).toEqual(['song.get {"slug":"sunday"}']);
+    expect([...store.answers.keys()]).toEqual(['song.read {"slug":"sunday"}']);
   });
 });
 

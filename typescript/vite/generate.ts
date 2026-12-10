@@ -45,10 +45,10 @@ type Endpoint = {
   outputs: Array<TypeScript.Type>; // one per response the route can send
 };
 
-// A client function's place in the client object: song.lyrics.get.
+// A client function's place in the client object: song.lyrics.read.
 type ClientName = {
   keys: Array<string>; // ["lyrics"]
-  verb: string; // "get"
+  verb: string; // "read"
 };
 
 // The names of a type's properties, or none when it has no such part.
@@ -132,7 +132,7 @@ function segments(input: SegmentsInput): Array<string> {
   });
 }
 
-// A route's client name: GET / is list, GET /:slug is get, POST / is create,
+// A route's client name: GET / is list, GET /:slug is read, POST / is create,
 // PUT or PATCH is update, DELETE is remove; plain path parts nest.
 type ClientNameInput = { endpoint: Endpoint };
 function clientName(input: ClientNameInput): ClientName {
@@ -145,7 +145,7 @@ function clientName(input: ClientNameInput): ClientName {
 
   let verb = "remove";
   if (input.endpoint.method === "get" && endsAtOne) {
-    verb = "get";
+    verb = "read";
   }
   if (input.endpoint.method === "get" && !endsAtOne) {
     verb = "list";
@@ -159,7 +159,7 @@ function clientName(input: ClientNameInput): ClientName {
   return { keys, verb };
 }
 
-// A name in camelCase: "set-list" and ["lyrics", "get"] both read as words.
+// A name in camelCase: "set-list" and ["lyrics", "read"] both read as words.
 type CamelCaseInput = { words: Array<string> };
 function camelCase(input: CamelCaseInput): string {
   const words = input.words.flatMap((word: string): Array<string> => {
@@ -175,7 +175,7 @@ function camelCase(input: CamelCaseInput): string {
     .join("");
 }
 
-// A name in PascalCase, for types: ["get", "input"] is GetInput.
+// A name in PascalCase, for types: ["read", "input"] is ReadInput.
 type PascalCaseInput = { words: Array<string> };
 function pascalCase(input: PascalCaseInput): string {
   const name = camelCase({ words: input.words });
@@ -400,7 +400,7 @@ function typescriptClient(input: TypescriptClientInput): string {
   ].join("\n");
 }
 
-// The client object's code: { list, get, lyrics: { get: lyricsGet } }.
+// The client object's code: { list, read, lyrics: { read: lyricsRead } }.
 type ObjectCodeInput = { tree: Record<string, unknown> };
 function objectCode(input: ObjectCodeInput): string {
   const fields = Object.entries(input.tree).map(

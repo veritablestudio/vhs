@@ -159,7 +159,7 @@ describe("swiftClient", () => {
       calls: [
         {
           keys: [],
-          verb: "get",
+          verb: "read",
           method: "GET",
           route: "/api/song/:slug",
           path: "/api/song/\\(API.segment(slug))",
@@ -184,7 +184,7 @@ describe("swiftClient", () => {
     expect(text).toContain("struct SongClient: Sendable {");
     expect(text).toContain("  let lyrics = SongLyricsClient()");
     expect(text).toContain(
-      "  func get(slug: String) async -> Result<Song, AppError> {",
+      "  func read(slug: String) async -> Result<Song, AppError> {",
     );
     expect(text).toContain(
       "    func list(act: String? = nil) async -> Result<[String], AppError> {",

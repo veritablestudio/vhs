@@ -8,8 +8,8 @@ function list(): Result<Array<Song>> {
 }
 
 // One song by its slug, or notFound.
-type GetInput = { slug: string };
-function get(input: GetInput): Result<Song> {
+type ReadInput = { slug: string };
+function read(input: ReadInput): Result<Song> {
   const found = SONGS.find((each: Song): boolean => {
     return each.slug === input.slug;
   });
@@ -20,6 +20,6 @@ function get(input: GetInput): Result<Song> {
 }
 
 // The song domain's logic; routes and other services call it.
-const song = { list, get };
+const song = { list, read };
 
 export { song };

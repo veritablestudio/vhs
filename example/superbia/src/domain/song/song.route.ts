@@ -9,5 +9,5 @@ export default new Hono()
   })
   .get("/:slug", (c) => {
     const slug = c.req.param("slug");
-    return jsonFromResult({ c, result: song.get({ slug }) });
+    return jsonFromResult({ c, result: song.read({ slug }) });
   });

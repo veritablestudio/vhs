@@ -44,7 +44,7 @@ ships to Cloudflare: a web Worker for the pages, and an API Worker for your code
             song.schema.ts         its types
             song.service.ts        its logic
             song.route.ts          its Hono routes, at /api/song
-            song.client.ts         generated: song.list(), song.get({ slug })
+            song.client.ts         generated: song.list(), song.read({ slug })
             song.client.swift      generated: the same client in Swift
             song.schema.swift      generated: the types it sends, as Codable structs
             page/index.vue         /song
@@ -201,7 +201,7 @@ from the home page.
         return jsonFromResult({ c, result: song.list() });
       })
       .get("/:slug", (c) => {
-        return jsonFromResult({ c, result: song.get({ slug: c.req.param("slug") }) });
+        return jsonFromResult({ c, result: song.read({ slug: c.req.param("slug") }) });
       });
 
     // src/app/api.worker.ts
@@ -247,10 +247,10 @@ route, and rewrites it whenever the routes change:
     if (!songs.ok) {
       // songs.error.message
     }
-    const sunday = await song.get({ slug: "sunday" });
+    const sunday = await song.read({ slug: "sunday" });
 
 Each function is one `request()` from `@veritable/vhs`, with its
-types written out: `song.get` takes `{ slug: string }` and answers
+types written out: `song.read` takes `{ slug: string }` and answers
 `Promise<Result<Song>>`, `Song` imported from `song.schema.ts`. Nothing in
 the client comes from Hono, so it imports no server code, and a route
 that changes shape changes its client on the next save.
@@ -271,7 +271,7 @@ A page that shows API data asks for it with `useQuery` from
     const { result, loading, refreshing, refresh } = useQuery({
       query: song.list,
     });
-    const sunday = useQuery({ query: song.get, input: { slug: "sunday" } });
+    const sunday = useQuery({ query: song.read, input: { slug: "sunday" } });
 
 - On an `ssg` page the build waits for the answer, so the HTML (and its
   `.md` copy) holds the real songs. The answer is saved into the page, and
