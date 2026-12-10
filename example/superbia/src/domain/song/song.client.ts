@@ -7,6 +7,7 @@ function list(): Promise<Result<Array<Song>>> {
   return request<Array<Song>>({ method: "GET", path: `/api/song` });
 }
 list.key = "song.list"; // for useQuery
+list.channels = (): Array<string> => { return ["song"]; }; // what refreshes it
 
 // GET /api/song/:slug
 type SongReadInput = { slug: string };
@@ -14,6 +15,7 @@ function read(input: SongReadInput): Promise<Result<Song>> {
   return request<Song>({ method: "GET", path: `/api/song/${segment({ value: input.slug })}` });
 }
 read.key = "song.read"; // for useQuery
+read.channels = (input: SongReadInput): Array<string> => { return [`song/${input.slug}`]; }; // what refreshes it
 
 const song = { list, read };
 

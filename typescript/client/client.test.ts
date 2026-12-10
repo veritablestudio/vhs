@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it } from "vite-plus/test";
-import { configure, request, requestContext, segment } from "./client.ts";
+import {
+  configure,
+  listenForChannels,
+  request,
+  requestContext,
+  segment,
+} from "./client.ts";
 
 // What the fake network saw, and answers with.
 type Sent = { url: string; init: RequestInit | undefined };
@@ -78,5 +84,41 @@ describe("requestContext", () => {
 describe("segment", () => {
   it("keeps a slug with a slash as one path part", () => {
     expect(segment({ value: "seasons/love" })).toBe("seasons%2Flove");
+  });
+});
+
+describe("listenForChannels", () => {
+  it("hears the channels a response names, until it stops", async () => {
+    configure({
+      fetch: async (): Promise<Response> => {
+        return Response.json(
+          { ok: true },
+          { headers: { "vhs-channels": "song,song/30-90" } },
+        );
+      },
+    });
+    const heard: Array<Array<string>> = [];
+    const stop = listenForChannels({
+      listener: (details: { channels: Array<string> }): void => {
+        heard.push(details.channels);
+      },
+    });
+    await request({ method: "POST", path: "/api/song" });
+    stop();
+    await request({ method: "POST", path: "/api/song" });
+    expect(heard).toEqual([["song", "song/30-90"]]);
+  });
+
+  it("hears nothing when a response names no channels", async () => {
+    configure({ fetch: answer({ body: { ok: true } }) });
+    const heard: Array<Array<string>> = [];
+    const stop = listenForChannels({
+      listener: (details: { channels: Array<string> }): void => {
+        heard.push(details.channels);
+      },
+    });
+    await request({ method: "GET", path: "/api/song" });
+    stop();
+    expect(heard).toEqual([]);
   });
 });

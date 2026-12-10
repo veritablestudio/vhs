@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { success } from "../result/index.ts";
+import { publish } from "./publish.ts";
 import { createServer, jsonFromResult } from "./server.ts";
 
 const api = new Hono()
@@ -10,6 +11,10 @@ const api = new Hono()
       c,
       result: success({ value: ["30/90", "Sunday"] }),
     });
+  })
+  .post("/songs", (c) => {
+    publish({ channel: "song/30-90" });
+    return jsonFromResult({ c, result: success({ value: "30/90" }) });
   })
   .get("/broken", () => {
     throw new Error("the diner burned down");
@@ -187,5 +192,50 @@ describe("createServer", () => {
       ok: false,
       error: { category: "notFound", code: "noSuchRoute" },
     });
+  });
+});
+
+describe("publish", () => {
+  it("names the channel and its parents in the response", async () => {
+    const response = await app.request("/api/songs", { method: "POST" });
+    expect(response.headers.get("vhs-channels")).toBe("song,song/30-90");
+  });
+
+  it("adds no header when nothing was published", async () => {
+    const response = await request({ path: "/api/songs" });
+    expect(response.headers.get("vhs-channels")).toBeNull();
+  });
+
+  it("refuses a channel name a header can't carry", () => {
+    expect((): void => {
+      publish({ channel: "song/thirty ninety" });
+    }).toThrow(/can't be a channel/);
+  });
+
+  it("does nothing outside a request", () => {
+    expect((): void => {
+      publish({ channel: "song" });
+    }).not.toThrow();
+  });
+});
+
+describe("middleware", () => {
+  it("runs the app's middleware after the context, before the routes", async () => {
+    const seen: Array<unknown> = [];
+    const server = createServer({
+      routes: [{ path: "", route: api }],
+      contextFromRequest: (): { user: string } => {
+        return { user: "jon" };
+      },
+      middleware: [
+        async (c, next): Promise<void> => {
+          seen.push(c.var.context);
+          await next();
+        },
+      ],
+    });
+    const response = await server.request("/api/songs");
+    expect(response.status).toBe(200);
+    expect(seen).toEqual([{ user: "jon" }]);
   });
 });

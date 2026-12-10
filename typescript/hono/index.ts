@@ -9,3 +9,4 @@ export {
   type ContextFromRequest,
   type ContextFromRequestInput,
 } from "./server.ts";
+export { publish } from "./publish.ts";

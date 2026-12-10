@@ -3,18 +3,31 @@ import {
   inject,
   onMounted,
   onServerPrefetch,
+  onUnmounted,
   ref,
   shallowRef,
   type ComputedRef,
   type InjectionKey,
   type Ref,
+  type ShallowRef,
 } from "vue";
 import type { Result } from "../result/index.ts";
 
-// Every answer the app has, by key: "song.list", or song.get's
-// 'song.get {"slug":"sunday"}'. One store per app in the browser, and one
+// One answer the store keeps, and how to ask for it again.
+type Entry = {
+  result: ShallowRef<Result<unknown> | undefined>;
+  fetching: Ref<boolean>;
+  running: Promise<void> | undefined; // the fetch in flight, shared
+  fetchAgain: boolean; // a poke came while fetching: that answer may be old
+  load: (() => Promise<Result<unknown>>) | undefined; // set by useQuery
+  channels: Array<string>; // what this answer listens to: "song/30-90"
+  watchers: number; // the pages and components showing it now
+};
+
+// Every answer the app has, by key: "song.list", or song.read's
+// 'song.read {"slug":"sunday"}'. One store per app in the browser, and one
 // per page while the build renders it.
-type Store = { answers: Map<string, Result<unknown>> };
+type Store = { entries: Map<string, Entry> };
 
 // Where createApp keeps the store, for useQuery to find.
 const STORE_KEY: InjectionKey<Store> = Symbol("vhs:store");
@@ -22,10 +35,28 @@ const STORE_KEY: InjectionKey<Store> = Symbol("vhs:store");
 // The id of the script tag a prerendered page carries its answers in.
 const SAVED_ID = "vhs-data";
 
+// An entry with nothing asked yet, or with an answer a page brought.
+type NewEntryInput = { result: Result<unknown> | undefined };
+function newEntry(input: NewEntryInput): Entry {
+  return {
+    result: shallowRef(input.result),
+    fetching: ref(false),
+    running: undefined,
+    fetchAgain: false,
+    load: undefined,
+    channels: [],
+    watchers: 0,
+  };
+}
+
 // A store, starting from the answers a page brought (or none).
 type CreateStoreInput = { saved: Record<string, Result<unknown>> };
 function createStore(input: CreateStoreInput): Store {
-  return { answers: new Map(Object.entries(input.saved)) };
+  const entries = new Map<string, Entry>();
+  for (const [key, result] of Object.entries(input.saved)) {
+    entries.set(key, newEntry({ result }));
+  }
+  return { entries };
 }
 
 // The answers a prerendered page brought, read once as the app starts.
@@ -41,22 +72,87 @@ function savedAnswers(): Record<string, Result<unknown>> {
 // are none. "<" is escaped, so no answer can end the tag early.
 type SavedScriptInput = { store: Store };
 function savedScript(input: SavedScriptInput): string {
-  if (input.store.answers.size === 0) {
+  const answers: Record<string, Result<unknown>> = {};
+  for (const [key, entry] of input.store.entries) {
+    if (entry.result.value !== undefined) {
+      answers[key] = entry.result.value;
+    }
+  }
+  if (Object.keys(answers).length === 0) {
     return "";
   }
-  const json = JSON.stringify(Object.fromEntries(input.store.answers));
+  const json = JSON.stringify(answers);
   return `<script type="application/json" id="${SAVED_ID}">${json.replace(/</g, "\\u003c")}</script>`;
 }
 
-// A generated client function, which knows its own key: song.list.key is
-// "song.list".
+// Asks until the answer is current: a poke during the fetch means the
+// answer may predate the write, so it asks once more and keeps only that.
+type FetchUntilCurrentInput = { entry: Entry };
+async function fetchUntilCurrent(input: FetchUntilCurrentInput): Promise<void> {
+  const entry = input.entry;
+  if (entry.load === undefined) {
+    return; // no page has asked for it yet, so nothing knows how
+  }
+  entry.fetching.value = true;
+  entry.fetchAgain = true;
+  while (entry.fetchAgain) {
+    entry.fetchAgain = false;
+    const answer = await entry.load();
+    if (!entry.fetchAgain) {
+      entry.result.value = answer;
+    }
+  }
+  entry.fetching.value = false;
+}
+
+// Fetches an entry, or joins the fetch already in flight.
+type FetchEntryInput = { entry: Entry };
+function fetchEntry(input: FetchEntryInput): Promise<void> {
+  const entry = input.entry;
+  if (entry.running === undefined) {
+    entry.running = fetchUntilCurrent({ entry }).finally((): void => {
+      entry.running = undefined;
+    });
+  }
+  return entry.running;
+}
+
+// Channels changed: answers on screen refetch now, one mid-fetch asks once
+// more, and the rest refetch when they're shown again.
+type PokedInput = {
+  store: Store;
+  channels: Array<string>;
+};
+function poked(input: PokedInput): void {
+  for (const entry of input.store.entries.values()) {
+    const listens = entry.channels.some((channel: string): boolean => {
+      return input.channels.includes(channel);
+    });
+    if (!listens) {
+      continue;
+    }
+    if (entry.running !== undefined) {
+      entry.fetchAgain = true;
+      continue;
+    }
+    if (entry.watchers > 0) {
+      void fetchEntry({ entry });
+    }
+  }
+}
+
+// A generated client function, which knows its key and channels:
+// song.read.key is "song.read", and its channels are ["song/30-90"].
 type Query<Input, Value> = ((input: Input) => Promise<Result<Value>>) & {
   key: string;
+  channels: (input: Input) => Array<string>;
 };
 
-// What useQuery asks: the client function, and its input when it takes one.
+// What useQuery asks: the client function, its input when it takes one, and
+// any channels to listen to beyond the ones the client names.
 type UseQueryInput<Input, Value> = {
   query: Query<Input, Value>;
+  channels?: Array<string>;
 } & (undefined extends Input ? { input?: Input } : { input: Input });
 
 // What a page gets back. loading: nothing to show yet. refreshing: showing
@@ -83,7 +179,8 @@ function queryKey(input: QueryKeyInput): string {
 // One client call's answer, kept in the store. While the build renders a
 // page, it waits for the answer, which is saved into the HTML. In the
 // browser it starts from the saved answer (or the last one it had), so the
-// first draw matches the HTML, then asks again once the page is alive.
+// first draw matches the HTML, then asks again once the page is alive, and
+// again whenever one of its channels changes while it's on screen.
 function useQuery<Input, Value>(
   input: UseQueryInput<Input, Value>,
 ): QueryState<Value> {
@@ -93,31 +190,41 @@ function useQuery<Input, Value>(
   }
   const callInput = (input as { input?: Input }).input as Input;
   const key = queryKey({ key: input.query.key, input: callInput });
-  const result = shallowRef(
-    store.answers.get(key) as Result<Value> | undefined,
-  );
-  const fetching = ref(false);
+  let entry = store.entries.get(key);
+  if (entry === undefined) {
+    entry = newEntry({ result: undefined });
+    store.entries.set(key, entry);
+  }
+  const found = entry;
+  found.load = (): Promise<Result<unknown>> => {
+    return input.query(callInput);
+  };
+  found.channels = input.query.channels(callInput);
+  if (input.channels !== undefined) {
+    found.channels.push(...input.channels);
+  }
 
   async function refresh(): Promise<void> {
-    fetching.value = true;
-    const answer = await input.query(callInput);
-    store?.answers.set(key, answer);
-    result.value = answer;
-    fetching.value = false;
+    await fetchEntry({ entry: found });
   }
 
   onServerPrefetch(refresh); // the build waits for this before writing HTML
   onMounted((): void => {
+    found.watchers += 1;
     void refresh(); // after hydrating, so the first draw matched the HTML
   });
+  onUnmounted((): void => {
+    found.watchers -= 1;
+  });
 
+  const result = found.result as ShallowRef<Result<Value> | undefined>;
   return {
     result,
     loading: computed((): boolean => {
       return result.value === undefined;
     }),
     refreshing: computed((): boolean => {
-      return fetching.value && result.value !== undefined;
+      return found.fetching.value && result.value !== undefined;
     }),
     refresh,
   };
@@ -125,6 +232,7 @@ function useQuery<Input, Value>(
 
 export {
   createStore,
+  poked,
   savedAnswers,
   savedScript,
   STORE_KEY,

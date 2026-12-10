@@ -271,6 +271,33 @@ function fieldsCode(input: FieldsCodeInput): string {
   return `{ ${fields.join(", ")} }`;
 }
 
+// The channels a read listens to: its domain, or the first thing its path
+// names. GET / is "song"; GET /:slug is `song/${input.slug}`.
+type ChannelsCodeInput = {
+  domain: Domain;
+  endpoint: Endpoint;
+  functionName: string;
+  inputType: string;
+};
+function channelsCode(input: ChannelsCodeInput): string {
+  const where = `${input.functionName}.channels`;
+  const first = segments({ path: input.endpoint.path }).find(
+    (part: string): boolean => {
+      return part.startsWith(":");
+    },
+  );
+  if (first === undefined) {
+    const channel = JSON.stringify(input.domain.name);
+    return `${where} = (): Array<string> => { return [${channel}]; }; // what refreshes it`;
+  }
+  const param = first
+    .slice(1)
+    .replace(/\{.*\}$/, "")
+    .replace(/\?$/, "");
+  const channel = `\`${input.domain.name}/\${input${fieldAccess({ name: param })}}\``;
+  return `${where} = (input: ${input.inputType}): Array<string> => { return [${channel}]; }; // what refreshes it`;
+}
+
 // song.client.ts: one function per route, named like the service's, each a
 // request() with its types written out, plus every type those functions use,
 // so pages import a domain only from here. Nothing in it comes from Hono.
@@ -373,6 +400,19 @@ function typescriptClient(input: TypescriptClientInput): string {
     body.push(
       `${functionName}.key = ${JSON.stringify(queryKey)}; // for useQuery`,
     );
+    if (endpoint.method === "get") {
+      const inputType = pascalCase({
+        words: [input.domain.name, functionName, "input"],
+      });
+      body.push(
+        channelsCode({
+          domain: input.domain,
+          endpoint,
+          functionName,
+          inputType,
+        }),
+      );
+    }
 
     let branch = tree;
     for (const treeKey of name.keys) {

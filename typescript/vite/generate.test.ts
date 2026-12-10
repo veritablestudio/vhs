@@ -160,6 +160,20 @@ describe("the TypeScript client", () => {
     expect(code).toContain("body: { title: input.title, act: input.act }");
   });
 
+  it("names the channels each read listens to, and none for writes", () => {
+    expect(code).toContain(
+      'list.channels = (): Array<string> => { return ["song"]; };',
+    );
+    expect(code).toContain(
+      "read.channels = (input: SongReadInput): Array<string> => { return [`song/${input.slug}`]; };",
+    );
+    expect(code).toContain(
+      "lyricsList.channels = (input: SongLyricsListInput): Array<string> => { return [`song/${input.slug}`]; };",
+    );
+    expect(code).not.toContain("create.channels");
+    expect(code).not.toContain("remove.channels");
+  });
+
   it("answers undefined for a Result with no value", () => {
     expect(code).toContain(
       "function remove(input: SongRemoveInput): Promise<Result<undefined>> {",

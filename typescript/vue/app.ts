@@ -26,8 +26,10 @@ import {
   preloadLinks,
   type SsrManifest,
 } from "./html.ts";
+import { listenForChannels } from "../client/client.ts";
 import {
   createStore,
+  poked,
   savedAnswers,
   savedScript,
   STORE_KEY,
@@ -99,12 +101,18 @@ async function build(input: BuildInput): Promise<Built> {
 type StartInput = { input: CreateAppInput };
 async function start(input: StartInput): Promise<void> {
   const hydrate = shouldHydrate({ root: document.getElementById("app") });
+  const store = createStore({ saved: savedAnswers() }); // what the page was built with
+  listenForChannels({
+    listener: (details: { channels: Array<string> }): void => {
+      poked({ store, channels: details.channels }); // this app's own writes
+    },
+  });
   const built = await build({
     input: input.input,
     head: createBrowserHead(),
     history: createWebHistory(import.meta.env.BASE_URL),
     ssr: hydrate,
-    store: createStore({ saved: savedAnswers() }), // what the page was built with
+    store,
   });
   if (import.meta.hot) {
     handleHotUpdate(built.router);

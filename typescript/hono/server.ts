@@ -1,4 +1,4 @@
-import { Hono, type Context, type Schema } from "hono";
+import { Hono, type Context, type MiddlewareHandler, type Schema } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { HTTPException } from "hono/http-exception";
 import { requestId } from "hono/request-id";
@@ -10,6 +10,7 @@ import {
   type AppErrorCategory,
   type Result,
 } from "../result/index.ts";
+import { channelsMiddleware } from "./publish.ts";
 
 // How the API Worker builds a context, once per request: the app's
 // contextFromRequest in src/app/context.ts.
@@ -85,20 +86,20 @@ type ApiRoute = {
   route: Hono<any, Schema, string>;
 };
 
-// The API Worker: the app's context for each request, each domain's routes
-// under /api, and every error as a Result. It never serves pages.
+type ServerEnv = { Variables: { context: unknown } };
+
+// Gives each request an id, for logs and for errors a person reports.
+const requestIdMiddleware = requestId();
+
+// Builds the app's context once per request, for every route after it.
 // Without contextFromRequest, every request's context is {}.
-type CreateServerInput<AppContext> = {
-  routes: Array<ApiRoute>;
+type ContextMiddlewareInput<AppContext> = {
   contextFromRequest?: ContextFromRequest<AppContext>;
 };
-type ServerEnv = { Variables: { context: unknown } };
-function createServer<AppContext>(
-  input: CreateServerInput<AppContext>,
-): Hono<ServerEnv> {
-  const app = new Hono<ServerEnv>();
-  app.use(requestId());
-  app.use(async (c, next): Promise<void> => {
+function contextMiddleware<AppContext>(
+  input: ContextMiddlewareInput<AppContext>,
+): MiddlewareHandler<ServerEnv> {
+  return async (c, next): Promise<void> => {
     let context: unknown = {};
     if (input.contextFromRequest !== undefined) {
       context = await input.contextFromRequest({
@@ -108,23 +109,54 @@ function createServer<AppContext>(
     }
     c.set("context", context);
     await next();
-  });
-  app.onError((error: Error, c: Context): Response => {
-    return errorResponse({ error, c });
-  });
+  };
+}
 
-  app.get("/api/context", (c) => {
-    return jsonFromResult({ c, result: success({ value: c.var.context }) });
-  }); // what the browser and apps hold as their context
+// GET /api/context: who this is, as the browser and apps hold it.
+function contextRoute(c: Context<ServerEnv>): Response {
+  return jsonFromResult({ c, result: success({ value: c.var.context }) });
+}
+
+// Every thrown error, answered as a Result.
+function errorHandler(error: Error, c: Context): Response {
+  return errorResponse({ error, c });
+}
+
+// A path no route has, answered as a notFound Result.
+function notFoundHandler(c: Context): Response {
+  return jsonFromResult({
+    c,
+    result: failure({ category: "notFound", code: "noSuchRoute" }),
+  });
+}
+
+// The API Worker: request ids, published channels, the app's context, then
+// the app's own middleware, then each domain's routes under /api. Every
+// error is a Result. It never serves pages.
+type CreateServerInput<AppContext> = {
+  routes: Array<ApiRoute>;
+  contextFromRequest?: ContextFromRequest<AppContext>;
+  middleware?: Array<MiddlewareHandler>; // after the context, before routes
+};
+function createServer<AppContext>(
+  input: CreateServerInput<AppContext>,
+): Hono<ServerEnv> {
+  const app = new Hono<ServerEnv>();
+  app.use(requestIdMiddleware);
+  app.use(channelsMiddleware);
+  app.use(contextMiddleware({ contextFromRequest: input.contextFromRequest }));
+  if (input.middleware !== undefined) {
+    for (const middleware of input.middleware) {
+      app.use(middleware);
+    }
+  }
+  app.onError(errorHandler);
+  app.notFound(notFoundHandler);
+
+  app.get("/api/context", contextRoute);
   for (const route of input.routes) {
     app.route(`/api${route.path}`, route.route);
   }
-  app.notFound((c: Context): Response => {
-    return jsonFromResult({
-      c,
-      result: failure({ category: "notFound", code: "noSuchRoute" }),
-    });
-  });
   return app;
 }
 

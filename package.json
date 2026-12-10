@@ -34,6 +34,7 @@
     "@vitejs/plugin-vue": "6.0.11",
     "cf": "1.0.0",
     "hono": "4.13.21",
+    "jsdom": "31.0.1",
     "tailwindcss": "4.3.5",
     "typescript": "6.0.3",
     "vite": "npm:@voidzero-dev/vite-plus-core@1.4.0",

@@ -6,6 +6,7 @@ function list(): Promise<Result<string>> {
   return request<string>({ method: "GET", path: `/api/hello` });
 }
 list.key = "hello.list"; // for useQuery
+list.channels = (): Array<string> => { return ["hello"]; }; // what refreshes it
 
 const hello = { list };
 

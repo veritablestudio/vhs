@@ -15,6 +15,35 @@ const config: ApiConfig = {
   },
 };
 
+// The response header that lists what a request changed: "song,song/30-90".
+const CHANNELS_HEADER = "vhs-channels";
+
+// Who hears about changed channels: the store, which refetches what they hold.
+type ChannelsListener = (details: { channels: Array<string> }) => void;
+const channelsListeners = new Set<ChannelsListener>();
+
+// Hears every response's changed channels; the answer stops listening.
+type ListenForChannelsInput = { listener: ChannelsListener };
+function listenForChannels(input: ListenForChannelsInput): () => void {
+  channelsListeners.add(input.listener);
+  return (): void => {
+    channelsListeners.delete(input.listener);
+  };
+}
+
+// Tells the listeners which channels a response named, if it named any.
+type TellChannelsInput = { response: Response };
+function tellChannels(input: TellChannelsInput): void {
+  const header = input.response.headers.get(CHANNELS_HEADER);
+  if (header === null || header.length === 0) {
+    return;
+  }
+  const channels = header.split(",");
+  for (const listener of channelsListeners) {
+    listener({ channels });
+  }
+}
+
 // Points every generated client somewhere else, once, at startup.
 type ConfigureInput = Partial<ApiConfig>;
 function configure(input: ConfigureInput): void {
@@ -77,6 +106,7 @@ async function request<Value>(input: RequestInput): Promise<Result<Value>> {
   } catch {
     return failure({ category: "unavailable", code: "networkError" });
   }
+  tellChannels({ response });
   const result = await resultFromResponse({ response });
   return result as Result<Value>; // the generator typed Value from the route
 }
@@ -87,4 +117,13 @@ async function requestContext<AppContext>(): Promise<Result<AppContext>> {
   return await request<AppContext>({ method: "GET", path: "/api/context" });
 }
 
-export { configure, request, requestContext, segment, url, type RequestInput };
+export {
+  CHANNELS_HEADER,
+  configure,
+  listenForChannels,
+  request,
+  requestContext,
+  segment,
+  url,
+  type RequestInput,
+};

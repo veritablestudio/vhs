@@ -4,6 +4,7 @@ import { bindings, defineConfig, defineWorker } from "cf/config";
 export const api = defineWorker({
   name: "superbia-api",
   compatibilityDate: "2026-11-23",
+  compatibilityFlags: ["nodejs_compat"], // publish() and Postgres use Node APIs
   entrypoint: "./src/app/api.worker.ts",
 });
 
