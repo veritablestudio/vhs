@@ -1,19 +1,11 @@
-import type { Song } from "./song.schema.ts";
+// A song's slug from its title: "30/90" is "30-90", "Boho Days" is
+// "boho-days". Empty when the title has no letters or digits.
+type SlugFromTitleInput = { title: string };
+function slugFromTitle({ title }: SlugFromTitleInput): string {
+  return title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
 
-// The songs, until they live in a database.
-const SONGS: Array<Song> = [
-  { slug: "30-90", title: "30/90", lyric: "Thirty, ninety. Tick, tick." },
-  { slug: "sunday", title: "Sunday", lyric: "The diner on a Sunday morning." },
-  {
-    slug: "boho-days",
-    title: "Boho Days",
-    lyric: "Rent's due, and the walls are thin.",
-  },
-  {
-    slug: "louder-than-words",
-    title: "Louder Than Words",
-    lyric: "Why do we play with fire?",
-  },
-];
-
-export { SONGS };
+export { slugFromTitle };

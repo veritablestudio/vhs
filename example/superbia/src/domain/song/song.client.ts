@@ -9,6 +9,13 @@ function list(): Promise<Result<Array<Song>>> {
 list.key = "song.list"; // for useQuery
 list.channels = (): Array<string> => { return ["song"]; }; // what refreshes it
 
+// POST /api/song
+type SongCreateInput = { title: string; lyric: string };
+function create(input: SongCreateInput): Promise<Result<Song>> {
+  return request<Song>({ method: "POST", path: `/api/song`, body: { title: input.title, lyric: input.lyric } });
+}
+create.key = "song.create"; // for useQuery
+
 // GET /api/song/:slug
 type SongReadInput = { slug: string };
 function read(input: SongReadInput): Promise<Result<Song>> {
@@ -17,6 +24,6 @@ function read(input: SongReadInput): Promise<Result<Song>> {
 read.key = "song.read"; // for useQuery
 read.channels = (input: SongReadInput): Array<string> => { return [`song/${input.slug}`]; }; // what refreshes it
 
-const song = { list, read };
+const song = { list, create, read };
 
-export { song, type Song, type SongReadInput };
+export { song, type Song, type SongCreateInput, type SongReadInput };

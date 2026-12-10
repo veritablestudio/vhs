@@ -14,9 +14,15 @@ const CLIENT = join(OUTPUT, "default/assets");
 const PORT = 4890;
 const ORIGIN = `http://localhost:${PORT}`;
 
-// The test runner sets NODE_ENV=test, which would make Vite build in dev
-// mode. A real build starts without it.
-const env = { ...process.env, NODE_ENV: undefined };
+// The test runner sets NODE_ENV=test (Vite would build in dev mode) and
+// VITEST (vhs() would set up tests, not Workers). A real build has neither.
+const env: Record<string, string | undefined> = {};
+for (const [name, value] of Object.entries(process.env)) {
+  if (name === "NODE_ENV" || name.startsWith("VITEST")) {
+    continue;
+  }
+  env[name] = value;
+}
 
 let preview: ChildProcess | undefined = undefined;
 
@@ -44,7 +50,7 @@ type StartExampleInput = {
 async function startExample(input: StartExampleInput): Promise<ChildProcess> {
   execFileSync("pnpm", ["vp", "build"], {
     cwd: input.app,
-    stdio: "ignore",
+    stdio: "pipe", // a failed build's output lands in the test's error
     env,
   });
   const server = spawn(

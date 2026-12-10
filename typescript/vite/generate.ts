@@ -4,6 +4,7 @@ import { join } from "node:path";
 import type * as TypeScript from "typescript";
 import { GENERATED, type Domain } from "./domain.ts";
 import {
+  rememberSchemaNames,
   declarationCode,
   declarationsCode,
   readSwiftDeclarations,
@@ -907,6 +908,13 @@ async function generateClients(
     files,
   });
   const checker = checked.getTypeChecker();
+  rememberSchemaNames({
+    ts,
+    checker,
+    files: checked.getSourceFiles().filter((file): boolean => {
+      return file.fileName.endsWith(".schema.ts");
+    }),
+  });
   const problems: Array<string> = [];
   const changed: Array<string> = [];
   const endpointsOf = new Map<Domain, Array<Endpoint>>();

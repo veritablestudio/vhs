@@ -1,0 +1,128 @@
+import { drizzle } from "drizzle-orm/node-postgres";
+import type { ExecutionContext, Hono } from "hono";
+import { smallPool, type Database } from "./database.ts";
+
+// Where tests find the app's local database: vhs() sets it while testing.
+const TEST_DATABASE_URL_KEY = "VHS_DATABASE_URL";
+
+// What a database's name may hold, so it's safe to write into SQL.
+const DATABASE_NAME_PATTERN = /^[a-z0-9_]+$/;
+
+// The databases tests use, all on the app's own Postgres. From
+// .../superbia: the template superbia_test, its copies superbia_test_<id>.
+type TestDatabases = {
+  serverUrl: string; // the server's own "postgres" database, for admin
+  template: string; // "superbia_test": migrated, empty, rebuilt each run
+  copyPrefix: string; // "superbia_test_": one copy per test file
+  urlFor: (details: { name: string }) => string;
+};
+
+// The test databases for an app's database URL.
+type TestDatabasesFromUrlInput = { url: string };
+function testDatabasesFromUrl(input: TestDatabasesFromUrlInput): TestDatabases {
+  const parsed = new URL(input.url);
+  const name = parsed.pathname.slice(1);
+  if (!DATABASE_NAME_PATTERN.test(name)) {
+    throw new Error(
+      `"${name}" can't name the app's database: use lowercase letters, digits and _, like "superbia".`,
+    );
+  }
+  function urlFor(details: { name: string }): string {
+    const copy = new URL(input.url);
+    copy.pathname = `/${details.name}`;
+    return copy.toString();
+  }
+  return {
+    serverUrl: urlFor({ name: "postgres" }),
+    template: `${name}_test`,
+    copyPrefix: `${name}_test_`,
+    urlFor,
+  };
+}
+
+// Runs SQL on the server's admin database, then disconnects.
+type RunAdminInput = {
+  serverUrl: string;
+  statements: Array<string>;
+};
+async function runAdmin(input: RunAdminInput): Promise<void> {
+  const admin = smallPool({ connectionString: input.serverUrl });
+  try {
+    for (const statement of input.statements) {
+      await admin.pool.query(statement);
+    }
+  } finally {
+    await admin.close();
+  }
+}
+
+// The API, its database, and its own Postgres copy, for one test file.
+type TestServer = {
+  request: (details: { path: string; init?: RequestInit }) => Promise<Response>;
+  db: Database; // the same copy the API uses, to set up and check rows
+  close: () => Promise<void>; // drops the copy: call it in afterAll
+};
+
+// A fresh copy of the migrated template for this test file, and the API
+// running on it through the same databaseMiddleware as production.
+type TestServerInput = {
+  // oxlint-disable-next-line typescript/no-explicit-any -- any app's server
+  server: Hono<any>;
+};
+async function testServer(input: TestServerInput): Promise<TestServer> {
+  const url = process.env[TEST_DATABASE_URL_KEY];
+  if (url === undefined) {
+    throw new Error(
+      "testServer needs the app's database: pass vhs({ databaseUrl }) in vite.config.ts, and run tests with vp test.",
+    );
+  }
+  const databases = testDatabasesFromUrl({ url });
+  const name = `${databases.copyPrefix}${crypto.randomUUID().replaceAll("-", "")}`;
+  await runAdmin({
+    serverUrl: databases.serverUrl,
+    statements: [`CREATE DATABASE "${name}" TEMPLATE "${databases.template}"`],
+  });
+  const copyUrl = databases.urlFor({ name });
+  const env = { DB: { connectionString: copyUrl } }; // what Hyperdrive hands a Worker
+  const testPool = smallPool({ connectionString: copyUrl });
+
+  async function request(details: {
+    path: string;
+    init?: RequestInit;
+  }): Promise<Response> {
+    const afterResponse: Array<Promise<unknown>> = [];
+    const executionContext = {
+      waitUntil: (promise: Promise<unknown>): void => {
+        afterResponse.push(promise);
+      },
+      passThroughOnException: (): void => {},
+      props: {},
+    } as ExecutionContext;
+    const response = await input.server.request(
+      details.path,
+      details.init,
+      env,
+      executionContext,
+    );
+    await Promise.all(afterResponse);
+    return response;
+  }
+
+  async function close(): Promise<void> {
+    await testPool.close();
+    await runAdmin({
+      serverUrl: databases.serverUrl,
+      statements: [`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`],
+    });
+  }
+
+  return { request, db: drizzle({ client: testPool.pool }), close };
+}
+
+export {
+  TEST_DATABASE_URL_KEY,
+  runAdmin,
+  testDatabasesFromUrl,
+  testServer,
+  type TestServer,
+};

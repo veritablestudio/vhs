@@ -8,10 +8,24 @@ struct Song: Codable, Equatable, Sendable {
   let lyric: String
 }
 
+struct SongCreateInput: Codable, Equatable, Sendable {
+  let title: String
+  let lyric: String
+}
+
 struct SongClient: Sendable {
   // GET /api/song
   func list() async -> Result<[Song], AppError> {
     await API.shared.request(method: "GET", path: "/api/song")
+  }
+
+  // POST /api/song
+  func create(title: String, lyric: String) async -> Result<Song, AppError> {
+    await API.shared.request(
+      method: "POST",
+      path: "/api/song",
+      body: SongCreateInput(title: title, lyric: lyric)
+    )
   }
 
   // GET /api/song/:slug

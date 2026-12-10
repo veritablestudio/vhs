@@ -188,6 +188,48 @@ describe("layoutProblems", () => {
     ]);
   });
 
+  it("keeps a schema to Zod and other schemas", async () => {
+    const app = await appWith({
+      files: ["src/domain/song/song.schema.ts"],
+      texts: {
+        "src/domain/song/song.schema.ts": [
+          'import { z } from "zod";',
+          'import { User } from "../user/user.schema.ts";',
+          'import { songTable } from "./song.sql.ts";',
+        ].join("\n"),
+      },
+    });
+    const domains = await findDomains({ root: app });
+    const problems = await layoutProblems({ root: app, domains });
+    expect(problems).toEqual([
+      "src/domain/song/song.schema.ts imports ./song.sql.ts: a schema holds only Zod shapes, so everyone can share it. Move that code to song.util.ts or the service.",
+    ]);
+  });
+
+  it("lets a domain read another's table, but write only its own", async () => {
+    const app = await appWith({
+      files: [
+        "src/domain/song/song.sql.ts",
+        "src/domain/rehearsal/rehearsal.sql.ts",
+        "src/domain/rehearsal/rehearsal.service.ts",
+      ],
+      texts: {
+        "src/domain/rehearsal/rehearsal.service.ts": [
+          'import { songTable as songs } from "../song/song.sql.ts";',
+          'import { rehearsalTable } from "./rehearsal.sql.ts";',
+          "await db.select().from(songs);",
+          "await tx.insert(rehearsalTable).values({});",
+          "await tx.update(songs).set({ played: 1 });",
+        ].join("\n"),
+      },
+    });
+    const domains = await findDomains({ root: app });
+    const problems = await layoutProblems({ root: app, domains });
+    expect(problems).toEqual([
+      "src/domain/rehearsal/rehearsal.service.ts writes song's songs: a domain writes only its own tables. Call song's service instead, which keeps song's rules.",
+    ]);
+  });
+
   it("lets pages reach a domain only through its client", async () => {
     const app = await appWith({
       files: ["src/app/page/index.vue", "src/domain/song/song.schema.ts"],

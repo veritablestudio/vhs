@@ -1,0 +1,16 @@
+# Local Postgres for dev and tests, the same major version as PlanetScale's
+# default. Start it with `docker compose up -d` (OrbStack runs it on a Mac).
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres # local only: production is PlanetScale
+      POSTGRES_DB: superbia
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres:/var/lib/postgresql # Postgres 18 keeps its data in 18/ here
+
+volumes:
+  postgres:

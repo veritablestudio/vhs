@@ -1,13 +1,37 @@
-import { jsonFromResult } from "@veritable/vhs/hono";
+import { sValidator } from "@hono/standard-validator";
+import { badRequestOnInvalid, jsonFromResult } from "@veritable/vhs/hono";
 import { Hono } from "hono";
+import { SongCreateInput } from "./song.schema.ts";
 import { song } from "./song.service.ts";
 
-// The song routes, mounted at /api/song.
+// The song routes, mounted at /api/song. Each checks its input, calls one
+// service function, and answers its Result.
 export default new Hono()
-  .get("/", (c) => {
-    return jsonFromResult({ c, result: song.list() });
+  .get("/", async (c) => {
+    const result = await song.list({
+      db: c.var.db,
+      context: c.var.context,
+      input: undefined,
+    });
+    return jsonFromResult({ c, result });
   })
-  .get("/:slug", (c) => {
-    const slug = c.req.param("slug");
-    return jsonFromResult({ c, result: song.read({ slug }) });
-  });
+  .get("/:slug", async (c) => {
+    const result = await song.read({
+      db: c.var.db,
+      context: c.var.context,
+      input: { slug: c.req.param("slug") },
+    });
+    return jsonFromResult({ c, result });
+  })
+  .post(
+    "/",
+    sValidator("json", SongCreateInput, badRequestOnInvalid),
+    async (c) => {
+      const result = await song.create({
+        db: c.var.db,
+        context: c.var.context,
+        input: c.req.valid("json"),
+      });
+      return jsonFromResult({ c, result });
+    },
+  );

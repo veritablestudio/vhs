@@ -191,16 +191,28 @@ from the home page.
 ### A domain's routes, and the API Worker
 
     // src/domain/song/song.route.ts, mounted at /api/song
-    import { jsonFromResult } from "@veritable/vhs/hono";
+    import { sValidator } from "@hono/standard-validator";
+    import { badRequestOnInvalid, jsonFromResult } from "@veritable/vhs/hono";
     import { Hono } from "hono";
+    import { SongCreateInput } from "./song.schema.ts";
     import { song } from "./song.service.ts";
 
     export default new Hono()
-      .get("/", (c) => {
-        return jsonFromResult({ c, result: song.list() });
+      .get("/:slug", async (c) => {
+        const result = await song.read({
+          db: c.var.db,
+          context: c.var.context,
+          input: { slug: c.req.param("slug") },
+        });
+        return jsonFromResult({ c, result });
       })
-      .get("/:slug", (c) => {
-        return jsonFromResult({ c, result: song.read({ slug: c.req.param("slug") }) });
+      .post("/", sValidator("json", SongCreateInput, badRequestOnInvalid), async (c) => {
+        const result = await song.create({
+          db: c.var.db,
+          context: c.var.context,
+          input: c.req.valid("json"),
+        });
+        return jsonFromResult({ c, result });
       });
 
     // src/app/api.worker.ts
@@ -211,7 +223,12 @@ from the home page.
     export default createServer<Context>({
       routes,
       contextFromRequest: () => GUEST, // who is asking, once per request
+      middleware: [], // the app's own, after the context, before the routes
     });
+
+A route only translates HTTP: it checks its input against the Zod schema
+(a failure answers a `badRequest` Result), calls one service function, and
+answers its `Result`.
 
 `virtual:vhs/routes` is every domain's `<domain>.route.ts` with its path.
 `createServer({ routes, contextFromRequest })` mounts each under `/api`. A thrown error becomes a
@@ -222,6 +239,50 @@ Answers are never cached (`no-store`).
 Durable Objects, cron and queue handlers are exported from
 `src/app/api.worker.ts`, like in any Worker. Bindings are typed with
 `new Hono<{ Bindings: Env }>()` and read from `c.env`.
+
+### The database
+
+Postgres, through Drizzle. Each request gets `c.var.db`, opened only when a
+query runs and closed after the response; in production it goes through
+Hyperdrive, bound as `DB` in `cloudflare.config.ts`:
+
+    env: {
+      DB: bindings.hyperdrive({
+        id: "<your Hyperdrive id>",
+        dev: { connectionString: LOCAL_DATABASE_URL }, // locally, straight in
+      }),
+    },
+
+A domain keeps its tables in `song.sql.ts` and its shapes in `song.schema.ts`
+(Zod, written out; it imports only Zod and other schemas). Services take
+`{ db, context, input }`. A domain writes only its own tables; it may read
+any. Both are checked on every build.
+
+After a write commits, a service says what changed:
+
+    publish({ channel: "song" }); // or "song/30-90", which tells "song" too
+
+The response names those channels in a `vhs-channels` header, and the
+browser refetches every answer on screen that listens to them. A generated
+read listens to its domain (`song.list`) or its first path part
+(`song.read` listens to `song/30-90`).
+
+Locally, Postgres runs in Docker (OrbStack on a Mac): `docker compose up -d`
+with the app's `compose.yaml`. Migrations are SQL in `db/`, written and run
+by drizzle-kit: `pnpm drizzle-kit generate`, then `pnpm drizzle-kit migrate`.
+
+Tests get the API on their own database:
+
+    const api = await testServer({ server }); // server: src/app/api.worker.ts
+    const response = await api.request({ path: "/api/song" });
+    await api.close();
+
+Tests run inside workerd, like production: under `vp test`, `vhs()` hands
+Cloudflare's test plugin the API Worker's entrypoint, date, flags and
+Hyperdrive bindings. Each run rebuilds a migrated template
+(`superbia_test`), and each test file gets a copy of it
+(`superbia_test_<id>`), dropped when it closes. Pass `vhs({ databaseUrl })`
+in `vite.config.ts` to turn this on.
 
 ### Context
 
@@ -335,7 +396,10 @@ matches an `spa` route, or `404.html` with a real 404.
 
 ### Commands
 
+    docker compose up -d            the local Postgres
+    pnpm drizzle-kit migrate        its tables, from db/
     vp dev                          every Worker in workerd, pages live
+    vp test                         the tests, each file on its own database
     vp build                        pages, the web Worker and the API Worker
     vp preview                      the built Workers in workerd
     cf deploy                       the web Worker and the built pages
@@ -343,10 +407,12 @@ matches an `spa` route, or `404.html` with a real 404.
 
 ### Dependencies an app installs
 
-    pnpm add vue vue-router @unhead/vue @ui-sdk/vue @ui-sdk/core hono
+    pnpm add vue vue-router @unhead/vue @ui-sdk/vue @ui-sdk/core hono \
+      drizzle-orm@1.0.0-rc.6 pg zod @hono/standard-validator
     pnpm add -D vite-plus vite@npm:@voidzero-dev/vite-plus-core \
       @vitejs/plugin-vue tailwindcss @tailwindcss/vite typescript vue-tsc \
-      @types/node @cloudflare/vite-plugin cf
+      @types/node @cloudflare/vite-plugin cf drizzle-kit@1.0.0-rc.6 @types/pg \
+      @cloudflare/vitest-plugin
 
 VHS loads every plugin from the app's own `node_modules`, so an app always
 has one copy of Vue, even with VHS linked from a folder. If UI SDK or

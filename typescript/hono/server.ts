@@ -10,6 +10,7 @@ import {
   type AppErrorCategory,
   type Result,
 } from "../result/index.ts";
+import { databaseMiddleware, type Database } from "./database.ts";
 import { channelsMiddleware } from "./publish.ts";
 
 // How the API Worker builds a context, once per request: the app's
@@ -17,6 +18,7 @@ import { channelsMiddleware } from "./publish.ts";
 type ContextFromRequestInput = {
   request: Request;
   env: unknown;
+  db: Database;
 };
 type ContextFromRequest<AppContext> = (
   input: ContextFromRequestInput,
@@ -86,7 +88,12 @@ type ApiRoute = {
   route: Hono<any, Schema, string>;
 };
 
-type ServerEnv = { Variables: { context: unknown } };
+type ServerEnv = {
+  Variables: {
+    context: unknown;
+    db: Database;
+  };
+};
 
 // Gives each request an id, for logs and for errors a person reports.
 const requestIdMiddleware = requestId();
@@ -105,6 +112,7 @@ function contextMiddleware<AppContext>(
       context = await input.contextFromRequest({
         request: c.req.raw,
         env: c.env,
+        db: c.var.db,
       });
     }
     c.set("context", context);
@@ -130,9 +138,9 @@ function notFoundHandler(c: Context): Response {
   });
 }
 
-// The API Worker: request ids, published channels, the app's context, then
-// the app's own middleware, then each domain's routes under /api. Every
-// error is a Result. It never serves pages.
+// The API Worker: request ids, published channels, the database, the app's
+// context, the app's own middleware, then each domain's routes under /api.
+// Every error is a Result. It never serves pages.
 type CreateServerInput<AppContext> = {
   routes: Array<ApiRoute>;
   contextFromRequest?: ContextFromRequest<AppContext>;
@@ -144,6 +152,7 @@ function createServer<AppContext>(
   const app = new Hono<ServerEnv>();
   app.use(requestIdMiddleware);
   app.use(channelsMiddleware);
+  app.use(databaseMiddleware);
   app.use(contextMiddleware({ contextFromRequest: input.contextFromRequest }));
   if (input.middleware !== undefined) {
     for (const middleware of input.middleware) {

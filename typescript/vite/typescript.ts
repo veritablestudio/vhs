@@ -1,6 +1,6 @@
 import { dirname, relative } from "node:path";
 import type * as TypeScript from "typescript";
-import { declaredIn, ownName } from "./swift.ts";
+import { declaredIn, ownName, schemaNameFor } from "./swift.ts";
 
 type Ts = typeof TypeScript;
 
@@ -42,6 +42,31 @@ function importPath(input: ImportPathInput): string {
   return `./${path}`;
 }
 
+// Whether a type's declaring file exports it under this name.
+type IsExportedInput = {
+  translation: TypeTranslation;
+  type: TypeScript.Type;
+  name: string;
+};
+function isExported(input: IsExportedInput): boolean {
+  const checker = input.translation.checker;
+  let symbol = input.type.aliasSymbol;
+  if (symbol === undefined) {
+    symbol = input.type.getSymbol();
+  }
+  const declaration = symbol?.declarations?.[0];
+  if (declaration === undefined) {
+    return false;
+  }
+  const module = checker.getSymbolAtLocation(declaration.getSourceFile());
+  if (module === undefined) {
+    return false;
+  }
+  return checker.getExportsOfModule(module).some((exported): boolean => {
+    return exported.name === input.name;
+  });
+}
+
 // The app's own exported name for a type, if it has one the client can
 // import: Song from song.schema.ts, not a library's type or a private one.
 type ImportableNameInput = {
@@ -59,25 +84,11 @@ function importableName(input: ImportableNameInput): string | undefined {
   if (!inApp) {
     return undefined;
   }
-  const checker = input.translation.checker;
-  let symbol = input.type.aliasSymbol;
-  if (symbol === undefined) {
-    symbol = input.type.getSymbol();
-  }
-  const declaration = symbol?.declarations?.[0];
-  if (declaration === undefined) {
-    return undefined;
-  }
-  const module = checker.getSymbolAtLocation(declaration.getSourceFile());
-  if (module === undefined) {
-    return undefined;
-  }
-  const exported = checker
-    .getExportsOfModule(module)
-    .some((symbol): boolean => {
-      return symbol.name === name;
-    });
-  if (!exported) {
+  const fromSchema = schemaNameFor({ type: input.type }) !== undefined; // exported
+  if (
+    !fromSchema &&
+    !isExported({ translation: input.translation, type: input.type, name })
+  ) {
     return undefined;
   }
   const path = importPath({ clientDir: input.translation.clientDir, file });

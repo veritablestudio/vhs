@@ -270,6 +270,129 @@ async function handWrittenClientProblems(
   return problems;
 }
 
+// Every module a file imports, relative or a package: "zod", "./song.sql.ts".
+type ImportedModulesInput = { text: string };
+function importedModules(input: ImportedModulesInput): Array<string> {
+  const modules: Array<string> = [];
+  const pattern = /(?:\bfrom|\bimport)\s*\(?\s*["']([^"']+)["']/g;
+  for (const match of input.text.matchAll(pattern)) {
+    const module = match[1];
+    if (module !== undefined) {
+      modules.push(module);
+    }
+  }
+  return modules;
+}
+
+// A file's text, or "" when it isn't there.
+type TextOfInput = { file: string };
+async function textOf(input: TextOfInput): Promise<string> {
+  try {
+    return await readFile(input.file, "utf8");
+  } catch {
+    return "";
+  }
+}
+
+// A schema holds only Zod shapes, so pages, routes and Swift can all share
+// it: song.schema.ts imports Zod and other schemas, nothing else.
+type SchemaImportProblemsInput = {
+  root: string;
+  domains: Array<Domain>;
+};
+async function schemaImportProblems(
+  input: SchemaImportProblemsInput,
+): Promise<Array<string>> {
+  const problems: Array<string> = [];
+  for (const domain of input.domains) {
+    const file = `${domain.dir}/${domain.name}.schema.ts`;
+    const text = await textOf({ file: join(input.root, file) });
+    for (const module of importedModules({ text })) {
+      const isZod = module === "zod" || module.startsWith("zod/");
+      if (isZod || module.endsWith(".schema.ts")) {
+        continue;
+      }
+      problems.push(
+        `${file} imports ${module}: a schema holds only Zod shapes, so everyone can share it. Move that code to ${domain.name}.util.ts or the service.`,
+      );
+    }
+  }
+  return problems;
+}
+
+// The tables a file imports from other domains' .sql.ts files, by the
+// name the file uses: { songTable: "song" }.
+type ForeignTablesInput = {
+  text: string;
+  from: string; // the importing file's folder
+  domain: Domain;
+};
+function foreignTables(input: ForeignTablesInput): Record<string, string> {
+  const tables: Record<string, string> = {};
+  const pattern =
+    /import\s*(?:type\s*)?\{([^}]*)\}\s*from\s*["'](\.{1,2}\/[^"']+\.sql(?:\.ts)?)["']/g;
+  for (const match of input.text.matchAll(pattern)) {
+    const names = match[1];
+    const path = match[2];
+    if (names === undefined || path === undefined) {
+      continue;
+    }
+    const owner = basename(resolve(input.from, path)).split(".")[0];
+    if (owner === undefined || owner === input.domain.name) {
+      continue;
+    }
+    for (const entry of names.split(",")) {
+      const parts = entry.trim().split(/\s+as\s+/);
+      const local = parts[parts.length - 1];
+      if (local !== undefined && local.length > 0) {
+        tables[local] = owner;
+      }
+    }
+  }
+  return tables;
+}
+
+// A domain writes only its own tables; it may read any. Another domain's
+// rows change through that domain's service, which keeps its rules.
+type ForeignWriteProblemsInput = {
+  root: string;
+  domains: Array<Domain>;
+};
+async function foreignWriteProblems(
+  input: ForeignWriteProblemsInput,
+): Promise<Array<string>> {
+  const problems: Array<string> = [];
+  for (const domain of input.domains) {
+    const files = await namesInside({
+      dir: join(input.root, domain.dir),
+      kind: "file",
+    });
+    for (const name of files) {
+      if (!name.endsWith(".ts") || name.endsWith(".test.ts")) {
+        continue;
+      }
+      const file = `${domain.dir}/${name}`;
+      const text = await textOf({ file: join(input.root, file) });
+      const tables = foreignTables({
+        text,
+        from: join(input.root, domain.dir),
+        domain,
+      });
+      for (const [table, owner] of Object.entries(tables)) {
+        const writes = new RegExp(
+          `\\.(insert|update|delete)\\(\\s*${table}\\b`,
+        );
+        if (writes.test(text)) {
+          problems.push(
+            `${file} writes ${owner}'s ${table}: a domain writes only its own tables. Call ${owner}'s service instead, which keeps ${owner}'s rules.`,
+          );
+        }
+      }
+    }
+  }
+  return problems;
+}
+
 // Every way src/ breaks the layout rules, each with its fix.
 type LayoutProblemsInput = {
   root: string;
@@ -343,6 +466,14 @@ async function layoutProblems(
       domains: input.domains,
     })),
     ...(await viewImportProblems({ root: input.root })),
+    ...(await schemaImportProblems({
+      root: input.root,
+      domains: input.domains,
+    })),
+    ...(await foreignWriteProblems({
+      root: input.root,
+      domains: input.domains,
+    })),
   );
   return problems;
 }

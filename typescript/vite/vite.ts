@@ -5,6 +5,7 @@ import type * as CloudflareVite from "@cloudflare/vite-plugin";
 import { findDomains, layoutProblems } from "./domain.ts";
 import { generateClients } from "./generate.ts";
 import { importFromApp } from "./resolve.ts";
+import { TEST_DATABASE_URL_KEY } from "../hono/test.ts";
 import { routesPlugin } from "./routes.ts";
 import { web, type NamedPlugin, type WebOptions } from "./web.ts";
 
@@ -14,6 +15,9 @@ const WEB_PAGE = "index.html";
 
 // VHS's prerender Worker, beside this file.
 const PRERENDER_WORKER = join(import.meta.dirname, "prerender.worker.ts");
+
+// What vp test runs once before the tests: the test database's template.
+const DATABASE_SETUP = join(import.meta.dirname, "database.setup.ts");
 
 // A Worker as cloudflare.config.ts writes it; only the fields VHS reads.
 type WorkerConfig = {
@@ -93,10 +97,144 @@ function prerenderWorker(input: PrerenderWorkerInput): WorkerConfig {
   };
 }
 
+// The Worker the app's tests call: the API. Beside a web app it's the other
+// Worker in cloudflare.config.ts; an API alone is the main one.
+type ApiWorkerInput = {
+  root: string;
+  hasWeb: boolean;
+};
+async function apiWorker(
+  input: ApiWorkerInput,
+): Promise<WorkerConfig | undefined> {
+  if (input.hasWeb) {
+    const workers = await otherWorkers({ root: input.root });
+    return workers[0];
+  }
+  const file = pathToFileURL(join(input.root, CLOUDFLARE_CONFIG)).href;
+  const module = (await import(file)) as {
+    default?: { worker?: WorkerConfig };
+  };
+  if (module.default === undefined) {
+    return undefined;
+  }
+  return module.default.worker;
+}
+
+// A Hyperdrive binding as cloudflare.config.ts writes it.
+type HyperdriveConfig = {
+  type: "hyperdrive";
+  dev?: { connectionString?: string };
+};
+
+// Each Hyperdrive binding's local connection string, for Miniflare.
+type LocalHyperdrivesInput = { worker: WorkerConfig };
+function localHyperdrives(
+  input: LocalHyperdrivesInput,
+): Record<string, string> {
+  const hyperdrives: Record<string, string> = {};
+  if (input.worker.env === undefined) {
+    return hyperdrives;
+  }
+  for (const [name, binding] of Object.entries(input.worker.env)) {
+    if (typeof binding !== "object" || binding === null) {
+      continue;
+    }
+    const hyperdrive = binding as HyperdriveConfig;
+    if (hyperdrive.type !== "hyperdrive") {
+      continue;
+    }
+    if (hyperdrive.dev?.connectionString !== undefined) {
+      hyperdrives[name] = hyperdrive.dev.connectionString;
+    }
+  }
+  return hyperdrives;
+}
+
+// What Cloudflare's test plugin is given: the API Worker's entrypoint and
+// settings, so tests run inside workerd like production. Its config: true
+// would only test the main Worker, which beside a web app is the web one.
+type CloudflareTestOptionsInput = {
+  worker: WorkerConfig;
+  databaseUrl?: string;
+};
+function cloudflareTestOptions(
+  input: CloudflareTestOptionsInput,
+): Record<string, unknown> {
+  const bindings: Record<string, string> = {};
+  if (input.databaseUrl !== undefined) {
+    bindings[TEST_DATABASE_URL_KEY] = input.databaseUrl; // read as process.env
+  }
+  return {
+    main: input.worker.entrypoint,
+    miniflare: {
+      compatibilityDate: input.worker.compatibilityDate,
+      compatibilityFlags: input.worker.compatibilityFlags,
+      hyperdrives: localHyperdrives({ worker: input.worker }),
+      bindings,
+    },
+  };
+}
+
+// While vp test runs: the test database, made once per run for testServer.
+type TestPluginInput = { databaseUrl?: string };
+function testPlugin(input: TestPluginInput): NamedPlugin {
+  return {
+    name: "vhs:test",
+    config: (): Record<string, unknown> => {
+      if (input.databaseUrl === undefined) {
+        return {};
+      }
+      return {
+        test: {
+          globalSetup: [DATABASE_SETUP],
+          env: { [TEST_DATABASE_URL_KEY]: input.databaseUrl },
+        },
+      };
+    },
+  } as NamedPlugin;
+}
+
+// The plugins for vp test: each domain's routes, the test database, and,
+// when the app has an API, Cloudflare's plugin running tests in workerd.
+type TestPluginsInput = {
+  root: string;
+  databaseUrl?: string;
+};
+async function testPlugins(
+  input: TestPluginsInput,
+): Promise<Array<NamedPlugin>> {
+  const plugins: Array<NamedPlugin> = [
+    routesPlugin({ root: input.root }),
+    testPlugin({ databaseUrl: input.databaseUrl }),
+  ];
+  const hasWeb = await hasFile({ root: input.root, file: WEB_PAGE });
+  const worker = await apiWorker({ root: input.root, hasWeb });
+  if (worker === undefined || typeof worker.entrypoint !== "string") {
+    return plugins;
+  }
+  const cloudflareTest = (await importFromApp({
+    root: input.root,
+    name: "@cloudflare/vitest-plugin",
+    subpath: ".",
+  })) as {
+    cloudflareTest: (options: Record<string, unknown>) => NamedPlugin;
+  };
+  plugins.push(
+    cloudflareTest.cloudflareTest(
+      cloudflareTestOptions({ worker, databaseUrl: input.databaseUrl }),
+    ),
+  );
+  return plugins;
+}
+
 // VHS: Cloudflare's plugin for every Worker in cloudflare.config.ts, each
 // domain's routes, then the web app's plugins when there's an index.html.
 // siteUrl is required only when there's a web side: an API alone has no pages.
-type VhsInput = WebOptions & { siteUrl?: string };
+// databaseUrl is the local Postgres, which tests copy their databases from.
+type VhsInput = WebOptions & {
+  siteUrl?: string;
+  databaseUrl?: string;
+};
 async function vhs(
   input: VhsInput = {},
 ): Promise<Array<NamedPlugin | Array<NamedPlugin>>> {
@@ -118,6 +256,9 @@ async function vhs(
     throw new Error(
       `VHS can't write the clients:\n- ${generated.problems.join("\n- ")}`,
     );
+  }
+  if (process.env.VITEST !== undefined) {
+    return await testPlugins({ root, databaseUrl: input.databaseUrl });
   }
   const hasWeb = await hasFile({ root, file: WEB_PAGE });
   const workers = await otherWorkers({ root });

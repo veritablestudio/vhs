@@ -1,7 +1,16 @@
 import { defineConfig } from "vite-plus";
 
 // Oxfmt formats (80 wide, vertical objects stay vertical); Oxlint lints.
+// Tests use the local Postgres (example/superbia/compose.yaml): VHS's own
+// copy its template from "vhs"; each example runs its tests in its folder.
 export default defineConfig({
+  test: {
+    exclude: ["**/node_modules/**", "example/**"],
+    globalSetup: ["./typescript/vite/database.setup.ts"],
+    env: {
+      VHS_DATABASE_URL: "postgres://postgres:postgres@localhost:5432/vhs",
+    },
+  },
   fmt: {
     ignorePatterns: ["**/*.client.ts", "**/route.d.ts"], // generated, rewritten on save
     printWidth: 80,

@@ -132,9 +132,80 @@ function typeName(input: TypeNameInput): string {
     .join("");
 }
 
+// A type an app's .schema.ts exports by name, like type Song = z.infer<...>.
+type SchemaName = {
+  name: string;
+  file: string;
+  type: TypeScript.Type;
+};
+
+// The schema types of the program being read, with its checker. A library's
+// type (Zod's z.infer, Hono's JSON) hides the name; these find it by shape.
+const schemaNames: {
+  checker: TypeScript.TypeChecker | undefined;
+  names: Array<SchemaName>;
+} = { checker: undefined, names: [] };
+
+// Remembers every type each .schema.ts exports, for one generator run.
+type RememberSchemaNamesInput = {
+  ts: typeof TypeScript;
+  checker: TypeScript.TypeChecker;
+  files: Array<TypeScript.SourceFile>;
+};
+function rememberSchemaNames(input: RememberSchemaNamesInput): void {
+  const names: Array<SchemaName> = [];
+  for (const file of input.files) {
+    const module = input.checker.getSymbolAtLocation(file);
+    if (module === undefined) {
+      continue;
+    }
+    for (const exported of input.checker.getExportsOfModule(module)) {
+      let symbol = exported;
+      if ((symbol.flags & input.ts.SymbolFlags.Alias) !== 0) {
+        symbol = input.checker.getAliasedSymbol(symbol); // export { Song }
+      }
+      if ((symbol.flags & input.ts.SymbolFlags.TypeAlias) === 0) {
+        continue;
+      }
+      names.push({
+        name: exported.name,
+        file: file.fileName,
+        type: input.checker.getDeclaredTypeOfSymbol(symbol),
+      });
+    }
+  }
+  schemaNames.checker = input.checker;
+  schemaNames.names = names;
+}
+
+// The schema type with exactly this shape: each fits the other.
+type SchemaNameForInput = { type: TypeScript.Type };
+function schemaNameFor(input: SchemaNameForInput): SchemaName | undefined {
+  const checker = schemaNames.checker;
+  if (checker === undefined || checker.isArrayType(input.type)) {
+    return undefined;
+  }
+  if (checker.getPropertiesOfType(input.type).length === 0) {
+    return undefined; // only objects with fields are worth a name
+  }
+  return schemaNames.names.find((known: SchemaName): boolean => {
+    if (known.type === input.type) {
+      return true;
+    }
+    return (
+      checker.isTypeAssignableTo(known.type, input.type) &&
+      checker.isTypeAssignableTo(input.type, known.type)
+    );
+  });
+}
+
 // A type's own name in TypeScript, if it has one VHS can reuse: type Song = ...
 type OwnNameInput = { type: TypeScript.Type };
 function ownName(input: OwnNameInput): string | undefined {
+  const known = schemaNameFor({ type: input.type });
+  if (known !== undefined) {
+    return known.name;
+  }
   const alias = input.type.aliasSymbol;
   if (alias !== undefined && input.type.aliasTypeArguments === undefined) {
     return alias.name;
@@ -149,6 +220,10 @@ function ownName(input: OwnNameInput): string | undefined {
 // The file a type is declared in, if it's declared at all.
 type DeclaredInInput = { type: TypeScript.Type };
 function declaredIn(input: DeclaredInInput): string | undefined {
+  const known = schemaNameFor({ type: input.type });
+  if (known !== undefined) {
+    return known.file;
+  }
   let symbol = input.type.aliasSymbol;
   if (symbol === undefined) {
     symbol = input.type.getSymbol();
@@ -648,6 +723,8 @@ export {
   declarationsCode,
   declaredIn,
   ownName,
+  rememberSchemaNames,
+  schemaNameFor,
   readSwiftDeclarations,
   shapeDifference,
   swiftName,

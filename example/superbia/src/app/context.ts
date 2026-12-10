@@ -1,3 +1,4 @@
+import type { Database } from "@veritable/vhs/hono";
 import { HTTPException } from "hono/http-exception";
 
 // Who is asking, in which world. Plain data: the server builds it for each
@@ -37,11 +38,20 @@ function requireUser(input: CheckInput): User {
   return input.context.user;
 }
 
-// Every route reads it as c.var.context, typed as this Context.
+// What every service function gets: the database, who's asking, and its
+// own input, already checked at the door.
+type ServiceInput<Input> = {
+  db: Database;
+  context: Context;
+  input: Input;
+};
+
+// Every route reads them as c.var.context and c.var.db.
 declare module "hono" {
   // oxlint-disable-next-line typescript/consistent-type-definitions -- only an interface can extend Hono's
   interface ContextVariableMap {
     context: Context;
+    db: Database;
   }
 }
 
@@ -52,5 +62,6 @@ export {
   isSelf,
   requireUser,
   type Context,
+  type ServiceInput,
   type User,
 };

@@ -28,13 +28,16 @@
     "@cloudflare/workers-types": "5.20261207.1",
     "@tailwindcss/vite": "4.3.5",
     "@types/node": "24.19.2",
+    "@types/pg": "8.23.1",
     "@ui-sdk/core": "0.1.0-beta.24",
     "@ui-sdk/vue": "0.1.0-beta.24",
     "@unhead/vue": "3.5.5",
     "@vitejs/plugin-vue": "6.0.11",
     "cf": "1.0.0",
+    "drizzle-orm": "1.0.0-rc.6",
     "hono": "4.13.21",
     "jsdom": "31.0.1",
+    "pg": "8.23.1",
     "tailwindcss": "4.3.5",
     "typescript": "6.0.3",
     "vite": "npm:@voidzero-dev/vite-plus-core@1.4.0",
@@ -44,13 +47,16 @@
   },
   "peerDependencies": {
     "@cloudflare/vite-plugin": "^2.0.1",
+    "@cloudflare/vitest-plugin": "^1.11.1",
     "@tailwindcss/vite": "^4.3.5",
     "@ui-sdk/core": "^0.1.0-beta.24",
     "@ui-sdk/vue": "^0.1.0-beta.24",
     "@unhead/vue": "^3.5.5",
     "@vitejs/plugin-vue": "^6.0.11",
     "cf": "^1.0.0",
+    "drizzle-orm": "1.0.0-rc.6",
     "hono": "^4.13.21",
+    "pg": "^8.23.1",
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3",
     "vite": "*",
@@ -60,6 +66,9 @@
   },
   "peerDependenciesMeta": {
     "@cloudflare/vite-plugin": {
+      "optional": true
+    },
+    "@cloudflare/vitest-plugin": {
       "optional": true
     },
     "@tailwindcss/vite": {
@@ -80,7 +89,13 @@
     "cf": {
       "optional": true
     },
+    "drizzle-orm": {
+      "optional": true
+    },
     "hono": {
+      "optional": true
+    },
+    "pg": {
       "optional": true
     },
     "tailwindcss": {
