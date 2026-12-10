@@ -125,8 +125,18 @@ function buildPlugin(input: BuildPluginInput): Plugin {
           // Every page and component, and what they import; server files
           // are never reached, since no page imports them.
           entries: ["src/app/main.ts", "src/**/*.vue"],
-          // What VHS's own browser code imports, which no app file shows.
-          include: ["vue-router/experimental", "@veritable/vhs > @comark/vue"],
+          // VHS itself is never pre-bundled: its code imports modules that
+          // only exist while the app runs (vue-router/auto-routes,
+          // virtual:vhs/web), which the pre-bundler can't open.
+          exclude: ["@veritable/vhs"],
+          // So what VHS's browser code imports, and no app file shows, is
+          // listed here.
+          include: [
+            "vue-router/experimental",
+            "vue/server-renderer",
+            "@unhead/vue/client",
+            "@veritable/vhs > @comark/vue",
+          ],
         },
         environments: {
           client: {

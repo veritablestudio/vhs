@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import {
   access,
   cp,
@@ -123,6 +123,53 @@ describe("VHS installed from its npm tarball (a copy of superbia)", () => {
     });
     expect(database).toEqual([]);
   });
+
+  it("runs vp dev, where Vite pre-bundles the installed packages", async () => {
+    const origin = "http://localhost:4895";
+    const server = spawn(
+      "pnpm",
+      ["vp", "dev", "--port", "4895", "--strictPort"],
+      {
+        cwd: app,
+        stdio: ["ignore", "pipe", "pipe"],
+        detached: true, // its own group, so stopping it stops pnpm's children too
+        env,
+      },
+    );
+    let printed = ""; // what vp dev printed, shown if a check fails
+    server.stdout.on("data", (chunk: Buffer): void => {
+      printed += chunk.toString();
+    });
+    server.stderr.on("data", (chunk: Buffer): void => {
+      printed += chunk.toString();
+    });
+    try {
+      let home: Response | undefined = undefined;
+      for (
+        let attempt = 0;
+        attempt < 120 && server.exitCode === null;
+        attempt += 1
+      ) {
+        try {
+          home = await fetch(origin);
+          break;
+        } catch {
+          await new Promise((resolve): void => {
+            setTimeout(resolve, 250);
+          });
+        }
+      }
+      expect(home?.status, printed).toBe(200);
+      // The app's entry is served only once pre-bundling is done.
+      const entry = await fetch(origin + "/src/app/main.ts");
+      expect(entry.status, printed).toBe(200);
+      expect(server.exitCode, printed).toBeNull();
+    } finally {
+      if (server.pid !== undefined && server.exitCode === null) {
+        process.kill(-server.pid);
+      }
+    }
+  }, 120_000);
 
   it("typechecks the app against the published types", () => {
     run({
