@@ -1,5 +1,6 @@
 packages:
   - example/*
+  - docs
 
 # Nothing newer than two weeks installs (in minutes).
 minimumReleaseAge: 20160
@@ -12,6 +13,7 @@ minimumReleaseAgeExclude: # Chosen on purpose (2026-12-08): the latest web tape 
   - "@cloudflare/unenv-preset@2.16.2"
   - miniflare@5.20261207.1
   - hono@5.0.0 # 2026-12-10: chosen early, on the user's call
+  - "@fontsource-variable/google-sans-flex@5.3.5" # 2026-12-10: font files only, the docs' font
   - "@cloudflare/vitest-plugin@1.11.1" # 2026-12-10: tests inside workerd, on the same miniflare
   - workerd@1.20261207.1 # the runtime cf and the Vite plugin 2.0 need
   - "@cloudflare/workerd-darwin-64@1.20261207.1"

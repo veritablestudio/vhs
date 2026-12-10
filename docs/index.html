@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Dark or light before the first paint, so the page never flashes. -->
+    <script>
+      document.documentElement.classList.toggle(
+        "dark",
+        localStorage.getItem("theme") === "dark" ||
+          (localStorage.getItem("theme") === null &&
+            matchMedia("(prefers-color-scheme: dark)").matches),
+      );
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+  </body>
+</html>

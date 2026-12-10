@@ -266,6 +266,56 @@ describe("a web app alone (example/web-only)", () => {
   });
 });
 
+describe("VHS's docs (docs/)", () => {
+  const origin = "http://localhost:4894";
+  let server: ChildProcess | undefined = undefined;
+
+  beforeAll(async (): Promise<void> => {
+    server = await startExample({
+      app: join(import.meta.dirname, "../../docs"),
+      port: 4894,
+    });
+  }, 120_000);
+
+  afterAll((): void => {
+    stopExample({ server });
+  });
+
+  it("serves the home page", async () => {
+    const response = await fetch(origin + "/");
+    expect(response.status).toBe(200);
+    const html = await response.text();
+    expect(html).toContain("Vue, Hono and Swift on Cloudflare · VHS");
+    // A Button with `to` is a real link, so it opens in a new tab and works
+    // before the page's JavaScript loads.
+    expect(html).toMatch(
+      /<a [^>]*href="\/doc\/start"[^>]*>(<!--\[-->)?Get started/,
+    );
+  });
+
+  it("builds each doc with the sidebar and the next doc", async () => {
+    const response = await fetch(origin + "/doc/start");
+    expect(response.status).toBe(200);
+    const html = await response.text();
+    expect(html).toContain("Get started · VHS");
+    expect(html).toContain('href="/doc/status"'); // the sidebar, and Next
+    expect(html).toContain("Next");
+  });
+
+  it("writes each doc's Markdown copy, without the page's chrome", async () => {
+    const response = await fetch(origin + "/doc/start.md");
+    expect(response.status).toBe(200);
+    const markdown = await response.text();
+    expect(markdown).toContain("pnpm vp dev");
+    expect(markdown).not.toContain("Previous");
+  });
+
+  it("answers an unknown page with the 404", async () => {
+    const response = await fetch(origin + "/doc/missing");
+    expect(response.status).toBe(404);
+  });
+});
+
 describe("an API alone (example/api-only)", () => {
   const origin = "http://localhost:4892";
   let server: ChildProcess | undefined = undefined;

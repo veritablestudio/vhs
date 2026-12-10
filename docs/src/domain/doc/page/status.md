@@ -1,0 +1,41 @@
+---
+title: What's built
+description: What VHS does today, what's next, and what comes later.
+group: Project
+order: 99
+---
+
+# What's built
+
+VHS is at `0.0.x`. It works end to end, and its shapes will still change.
+
+## Done
+
+- **Pages**: Vue or Markdown files as routes, built to HTML (`ssg`) or
+  rendered in the browser (`spa`), with SEO tags, a sitemap and a 404.
+- **Pages for AI readers**: a Markdown copy of every page, and `llms.txt`.
+- **Domains**: one folder per idea, holding its pages, its API routes and its
+  logic. The build checks the layout and says how to fix it.
+- **The API**: Hono routes on a Cloudflare Worker, answering with `Result`.
+- **Typed clients**: TypeScript and Swift clients, generated from the routes
+  on every save.
+- **Data on pages**: `useQuery`, which builds pages with real data and
+  refetches when a write changes it.
+- **The database**: Postgres through Drizzle and Hyperdrive, migrations, and
+  tests that run in workerd on their own database.
+- **Releases**: on npm as `@veritable/vhs`, built and signed by GitHub
+  Actions.
+
+## Next
+
+- **Auth**: who's signed in, carried in each request's context.
+- **Realtime**: pages that update the moment data changes, over a socket.
+- **Security headers**: safe defaults for every page.
+- **A starter**: `pnpm create vhs`.
+- **These docs**: a page for each part above.
+
+## Later
+
+Email, the Swift side's store and SwiftUI views, search in the docs, a saved
+cache on devices, optimistic updates, background jobs, file storage and push
+notifications.

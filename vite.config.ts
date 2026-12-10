@@ -38,7 +38,7 @@ export default defineConfig({
     banner: routesTypesReference,
   },
   test: {
-    exclude: ["**/node_modules/**", "example/**"],
+    exclude: ["**/node_modules/**", "example/**", "docs/**"],
     globalSetup: ["./typescript/vite/database.setup.ts"],
     env: {
       VHS_DATABASE_URL: "postgres://postgres:postgres@localhost:5432/vhs",
