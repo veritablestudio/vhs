@@ -1,28 +1,32 @@
 <script setup lang="ts">
-import type { Result } from "@veritable/vhs/result";
+import { useQuery } from "@veritable/vhs/store";
 import { useSeo } from "@veritable/vhs/vue";
-import { onMounted, ref } from "vue";
 import { song } from "../../song/song.client.ts";
-import type { Song } from "../../song/song.schema.ts";
 
 // Rendered in the browser: the first request gets the shell.
 definePage({ meta: { render: "spa" } });
 
 useSeo({ title: "Rehearsal" });
 
-const setlist = ref<Result<Array<Song>> | undefined>(undefined);
-onMounted(async (): Promise<void> => {
-  setlist.value = await song.list();
-});
+// Nothing is built for this page, so it starts loading, then shows the
+// setlist. Coming back to it shows the last setlist while it refreshes.
+const { result, loading, refreshing } = useQuery({ query: song.list });
 </script>
 
 <template>
   <main class="space-y-4">
-    <h1 class="text-2xl font-semibold">Rehearsal</h1>
-    <p v-if="setlist === undefined">Loading the setlist…</p>
-    <p v-else-if="!setlist.ok">{{ setlist.error.message }}</p>
-    <ol v-else class="list-decimal pl-6">
-      <li v-for="each in setlist.value" :key="each.slug">{{ each.title }}</li>
+    <h1 class="text-2xl font-semibold">
+      Rehearsal
+      <span v-if="refreshing" class="text-sm font-normal text-neutral-500"
+        >updating…</span
+      >
+    </h1>
+    <p v-if="loading">Loading the setlist…</p>
+    <p v-else-if="result !== undefined && !result.ok">
+      {{ result.error.message }}
+    </p>
+    <ol v-else-if="result !== undefined" class="list-decimal pl-6">
+      <li v-for="each in result.value" :key="each.slug">{{ each.title }}</li>
     </ol>
   </main>
 </template>

@@ -21,10 +21,18 @@ import { handleHotUpdate, routes } from "vue-router/auto-routes";
 import { renderToString } from "vue/server-renderer";
 import {
   injectApp,
+  injectBody,
   injectHead,
   preloadLinks,
   type SsrManifest,
 } from "./html.ts";
+import {
+  createStore,
+  savedAnswers,
+  savedScript,
+  STORE_KEY,
+  type Store,
+} from "../store/store.ts";
 import { CONTEXT_KEY, loadContext, startingContext } from "./context.ts";
 import { shouldHydrate } from "./hydrate.ts";
 
@@ -58,6 +66,7 @@ type BuildInput = {
   head: VueHeadClient;
   history: RouterHistory;
   ssr: boolean;
+  store: Store;
 };
 type Built = {
   app: App;
@@ -72,6 +81,7 @@ async function build(input: BuildInput): Promise<Built> {
   app.use(input.head);
   const context = startingContext({ guest: input.input.context });
   app.provide(CONTEXT_KEY, context);
+  app.provide(STORE_KEY, input.store);
 
   const router = createRouter({
     history: input.history,
@@ -94,6 +104,7 @@ async function start(input: StartInput): Promise<void> {
     head: createBrowserHead(),
     history: createWebHistory(import.meta.env.BASE_URL),
     ssr: hydrate,
+    store: createStore({ saved: savedAnswers() }), // what the page was built with
   });
   if (import.meta.hot) {
     handleHotUpdate(built.router);
@@ -112,11 +123,13 @@ async function renderPage(input: RenderPageInput): Promise<string> {
   const { createHead, transformHtmlTemplate } =
     await import("@unhead/vue/server");
   const head = createHead();
+  const store = createStore({ saved: {} });
   const built = await build({
     input: input.input,
     head,
     history: createMemoryHistory(),
     ssr: true,
+    store,
   });
   await built.router.push(input.page.url);
   await built.router.isReady();
@@ -131,6 +144,7 @@ async function renderPage(input: RenderPageInput): Promise<string> {
     template: input.page.template,
   });
   html = injectHead({ html, tags: links });
+  html = injectBody({ html, tags: savedScript({ store }) }); // the answers it was built with
 
   return transformHtmlTemplate(head, html);
 }

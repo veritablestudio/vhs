@@ -6,6 +6,7 @@ import type { Result } from "@veritable/vhs/result";
 function list(): Promise<Result<string>> {
   return request<string>({ method: "GET", path: `/api/hello` });
 }
+list.key = "hello.list"; // for useQuery
 
 const hello = { list };
 

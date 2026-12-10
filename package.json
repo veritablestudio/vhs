@@ -12,6 +12,7 @@
     "./result": "./typescript/result/index.ts",
     "./context": "./typescript/context/index.ts",
     "./client": "./typescript/client/index.ts",
+    "./store": "./typescript/store/index.ts",
     "./hono": "./typescript/hono/index.ts",
     "./vue": "./typescript/vue/index.ts",
     "./markdown": "./typescript/vue/markdown.ts",

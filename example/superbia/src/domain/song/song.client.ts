@@ -7,12 +7,14 @@ import type { Song } from "./song.schema.ts";
 function list(): Promise<Result<Array<Song>>> {
   return request<Array<Song>>({ method: "GET", path: `/api/song` });
 }
+list.key = "song.list"; // for useQuery
 
 // GET /api/song/:slug
 type GetInput = { slug: string };
 function get(input: GetInput): Promise<Result<Song>> {
   return request<Song>({ method: "GET", path: `/api/song/${segment({ value: input.slug })}` });
 }
+get.key = "song.get"; // for useQuery
 
 const song = { list, get };
 

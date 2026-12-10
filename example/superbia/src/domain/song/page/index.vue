@@ -8,31 +8,29 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@ui-sdk/vue/select";
-import type { Result } from "@veritable/vhs/result";
+import { useQuery } from "@veritable/vhs/store";
 import { useSeo } from "@veritable/vhs/vue";
-import { computed, onMounted, ref } from "vue";
+import { computed, ref } from "vue";
 import { song } from "../song.client.ts";
 import type { Song } from "../song.schema.ts";
 
-// The setlist: built as HTML, then the songs load from the API.
+// The setlist, built into the HTML with its songs, then refreshed quietly
+// once the page is alive.
 useSeo({
   title: "Songs",
   description: "Every song in Superbia, in setlist order.",
 });
 
-const setlist = ref<Result<Array<Song>> | undefined>(undefined);
+const { result, loading, refreshing, refresh } = useQuery({
+  query: song.list,
+});
 const opener = ref<string | undefined>(undefined);
 
-// Asks the API for every song; the button stays pending until it answers.
-async function loadSongs(): Promise<void> {
-  setlist.value = await song.list();
-}
-
 const songs = computed((): Array<Song> => {
-  if (setlist.value === undefined || !setlist.value.ok) {
+  if (result.value === undefined || !result.value.ok) {
     return [];
   }
-  return setlist.value.value;
+  return result.value.value;
 });
 
 // The setlist with the picked opener moved to the top.
@@ -45,21 +43,26 @@ const setlistOrder = computed((): Array<Song> => {
   });
   return [...first, ...rest];
 });
-
-onMounted(loadSongs);
 </script>
 
 <template>
   <main class="space-y-8">
-    <h1 class="text-2xl font-semibold">Songs</h1>
+    <h1 class="text-2xl font-semibold">
+      Songs
+      <span v-if="refreshing" class="text-sm font-normal text-neutral-500"
+        >updating…</span
+      >
+    </h1>
 
-    <p v-if="setlist === undefined">Loading the songs…</p>
-    <p v-else-if="!setlist.ok">{{ setlist.error.message }}</p>
+    <p v-if="loading">Loading the songs…</p>
+    <p v-else-if="result !== undefined && !result.ok">
+      {{ result.error.message }}
+    </p>
     <ol v-else class="list-decimal space-y-1 pl-6">
       <li
         v-for="each in setlistOrder"
         :key="each.slug"
-        :class="{ 'font-semibold text-primary': each.slug === opener }"
+        :class="{ 'font-semibold': each.slug === opener }"
       >
         <RouterLink :to="`/song/${each.slug}`" class="text-primary">{{
           each.title
@@ -68,8 +71,9 @@ onMounted(loadSongs);
     </ol>
 
     <Button
+      data-no-md
       class="rounded-md bg-primary px-3 py-1.5 text-white data-pending:opacity-60"
-      @click="loadSongs"
+      @click="refresh"
     >
       <span data-show="idle">Reload the songs</span>
       <span data-show="pending">Loading…</span>

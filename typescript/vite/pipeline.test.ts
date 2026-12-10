@@ -145,6 +145,19 @@ describe("vp build", () => {
     expect(about).toContain('class="shiki'); // code highlighted at build
   });
 
+  it("loads a page's data from the API while building it, and saves it", async () => {
+    const song = await builtFile({ file: "song.html" });
+    expect(song).toContain(
+      '<a href="/song/sunday" class="text-primary">Sunday</a>',
+    );
+    expect(song).not.toContain("Loading the songs");
+    expect(song).toContain(
+      '<script type="application/json" id="vhs-data">{"song.list":{"ok":true,',
+    );
+    const rehearsal = await builtFile({ file: "rehearsal.html" });
+    expect(rehearsal).not.toContain("vhs-data"); // spa: nothing is built
+  });
+
   it("writes every ssg page's <main> as Markdown, and llms.txt", async () => {
     const about = await builtFile({ file: "about.md" });
     expect(about).toContain('title: "About"');
@@ -152,7 +165,9 @@ describe("vp build", () => {
     expect(about).toContain("```ts");
     const song = await builtFile({ file: "song.md" });
     expect(song).toContain("# Songs");
+    expect(song).toContain("2. [Sunday](https://superbia.example/song/sunday)");
     expect(song).not.toContain("Reload the songs"); // a button, not content
+    expect(song).not.toContain("Opening number"); // data-no-md
     expect(await exists({ file: "404.md" })).toBe(false);
     expect(await exists({ file: "rehearsal.md" })).toBe(false); // spa
     const llms = await builtFile({ file: "llms.txt" });

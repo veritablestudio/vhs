@@ -65,4 +65,16 @@ function injectHead(input: InjectHeadInput): string {
   return input.html.replace("</head>", `${input.tags}</head>`);
 }
 
-export { injectApp, injectHead, preloadLinks, type SsrManifest };
+// Tags at the end of <body>, like the answers a page was built with.
+type InjectBodyInput = {
+  html: string;
+  tags: string;
+};
+function injectBody(input: InjectBodyInput): string {
+  if (input.tags.length === 0) {
+    return input.html;
+  }
+  return input.html.replace("</body>", `${input.tags}</body>`);
+}
+
+export { injectApp, injectBody, injectHead, preloadLinks, type SsrManifest };

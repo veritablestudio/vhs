@@ -367,6 +367,10 @@ function typescriptClient(input: TypescriptClientInput): string {
         "}",
       );
     }
+    const queryKey = [input.domain.name, ...name.keys, name.verb].join(".");
+    body.push(
+      `${functionName}.key = ${JSON.stringify(queryKey)}; // for useQuery`,
+    );
 
     let branch = tree;
     for (const treeKey of name.keys) {

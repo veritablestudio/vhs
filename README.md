@@ -263,6 +263,28 @@ else, point it at the API once:
 
     configure({ baseUrl: "https://superbia.example" });
 
+### Data on pages
+
+A page that shows API data asks for it with `useQuery` from
+`@veritable/vhs/store`, passing the generated function itself:
+
+    const { result, loading, refreshing, refresh } = useQuery({
+      query: song.list,
+    });
+    const sunday = useQuery({ query: song.get, input: { slug: "sunday" } });
+
+- On an `ssg` page the build waits for the answer, so the HTML (and its
+  `.md` copy) holds the real songs. The answer is saved into the page, and
+  the browser starts from it: nothing flickers while Vue takes over.
+- Once the page is alive it asks again in the background, so a page built
+  days ago shows today's songs a moment later.
+- `loading` is true only when there's nothing to show yet: an `spa` page,
+  or a click to a page the app hasn't loaded before. `refreshing` is true
+  while a newer answer is coming for one already showing. Hide content
+  while `loading`; while `refreshing`, show something small.
+- Answers are kept by function and input, so coming back to a page shows
+  the last answer while it refreshes.
+
 ### Swift
 
 Add a `Package.swift` to the app (see `example/superbia/Package.swift`) and
@@ -360,6 +382,8 @@ An import path is named after its tape:
   context between Workers.
 - `@veritable/vhs/client`: `request`, `segment` and `configure`, which the
   generated clients are built on.
+- `@veritable/vhs/store`: `useQuery`, the app's API answers: loaded while
+  pages are built, saved into them, and refreshed.
 - `@veritable/vhs/hono`: `createServer` and `jsonFromResult`, for the API
   Worker.
 - `@veritable/vhs/vue`: `createApp` and `useSeo`, for the web app.
