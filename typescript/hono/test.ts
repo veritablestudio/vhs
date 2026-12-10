@@ -2,9 +2,7 @@
 import { drizzle } from "drizzle-orm/node-postgres";
 import type { ExecutionContext, Hono } from "hono";
 import { smallPool, type Database } from "./database.ts";
-
-// Where tests find the app's local database: vhs() sets it while testing.
-const TEST_DATABASE_URL_KEY = "VHS_DATABASE_URL";
+import { TEST_DATABASE_URL_KEY } from "./test.env.ts";
 
 // What a database's name may hold, so it's safe to write into SQL.
 const DATABASE_NAME_PATTERN = /^[a-z0-9_]+$/;

@@ -9,7 +9,7 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 
 // VHS as npm ships it: packed, then installed into a copy of superbia outside
@@ -93,6 +93,35 @@ describe("VHS installed from its npm tarball (a copy of superbia)", () => {
     const installed = join(app, "node_modules/@veritable/vhs");
     await access(join(installed, "dist/vite/index.js"));
     await expect(access(join(installed, "typescript"))).rejects.toThrow();
+  });
+
+  it("loads vhs() without the API's packages, for a site with no database", async () => {
+    const installed = join(app, "node_modules/@veritable/vhs");
+    const seen = new Set<string>();
+    const queue = [join(installed, "dist/vite/index.js")];
+    const packages: Array<string> = [];
+    while (queue.length > 0) {
+      const file = String(queue.pop());
+      if (seen.has(file)) {
+        continue;
+      }
+      seen.add(file);
+      const code = await readFile(file, "utf8");
+      for (const match of code.matchAll(
+        /^(?:import|export)[^"';]*["']([^"']+)["']/gm,
+      )) {
+        const target = String(match[1]);
+        if (target.startsWith(".")) {
+          queue.push(join(dirname(file), target)); // VHS's own files, followed
+          continue;
+        }
+        packages.push(target);
+      }
+    }
+    const database = packages.filter((name: string): boolean => {
+      return name.startsWith("drizzle-orm") || name === "pg";
+    });
+    expect(database).toEqual([]);
   });
 
   it("typechecks the app against the published types", () => {

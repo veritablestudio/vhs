@@ -5,7 +5,7 @@ import type * as CloudflareVite from "@cloudflare/vite-plugin";
 import { findDomains, layoutProblems, type Domain } from "./domain.ts";
 import { generateClients } from "./generate.ts";
 import { importFromApp } from "./resolve.ts";
-import { TEST_DATABASE_URL_KEY } from "../hono/test.ts";
+import { TEST_DATABASE_URL_KEY } from "../hono/test.env.ts"; // not test.ts, which loads the database
 import { routesPlugin } from "./routes.ts";
 import { web, type NamedPlugin, type WebOptions } from "./web.ts";
 
