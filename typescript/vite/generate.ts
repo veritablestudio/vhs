@@ -4,7 +4,7 @@ import { join } from "node:path";
 import type * as TypeScript from "typescript";
 import { GENERATED, type Domain } from "./domain.ts";
 import {
-  rememberSchemaNames,
+  schemaNamesOf,
   declarationCode,
   declarationsCode,
   readSwiftDeclarations,
@@ -13,6 +13,7 @@ import {
   swiftName,
   swiftType,
   typeName,
+  type SchemaName,
   type SwiftCall,
   type SwiftDeclaration,
   type SwiftField,
@@ -397,11 +398,11 @@ function typescriptClient(input: TypescriptClientInput): string {
         "}",
       );
     }
-    const queryKey = [input.domain.name, ...name.keys, name.verb].join(".");
-    body.push(
-      `${functionName}.key = ${JSON.stringify(queryKey)}; // for useQuery`,
-    );
     if (endpoint.method === "get") {
+      const queryKey = [input.domain.name, ...name.keys, name.verb].join(".");
+      body.push(
+        `${functionName}.key = ${JSON.stringify(queryKey)}; // for useQuery`,
+      );
       const inputType = pascalCase({
         words: [input.domain.name, functionName, "input"],
       });
@@ -707,6 +708,7 @@ function domainOf(input: DomainOfInput): Domain | undefined {
 type GenerateSwiftInput = {
   ts: Ts;
   checker: TypeScript.TypeChecker;
+  schemaNames: Array<SchemaName>;
   root: string;
   domains: Array<Domain>;
   endpointsOf: Map<Domain, Array<Endpoint>>;
@@ -715,6 +717,7 @@ async function generateSwift(input: GenerateSwiftInput): Promise<Generated> {
   const translation: Translation = {
     ts: input.ts,
     checker: input.checker,
+    schemaNames: input.schemaNames,
     declarations: new Map(),
     problems: [],
     where: "",
@@ -803,6 +806,7 @@ async function generateSwift(input: GenerateSwiftInput): Promise<Generated> {
 type ContextProblemsInput = {
   ts: Ts;
   checker: TypeScript.TypeChecker;
+  schemaNames: Array<SchemaName>;
   root: string;
   source: TypeScript.SourceFile;
 };
@@ -828,6 +832,7 @@ async function contextProblems(
   const translation: Translation = {
     ts: input.ts,
     checker,
+    schemaNames: input.schemaNames,
     declarations: new Map(),
     problems: [],
     where: CONTEXT_TS,
@@ -908,7 +913,7 @@ async function generateClients(
     files,
   });
   const checker = checked.getTypeChecker();
-  rememberSchemaNames({
+  const schemaNames = schemaNamesOf({
     ts,
     checker,
     files: checked.getSourceFiles().filter((file): boolean => {
@@ -941,6 +946,7 @@ async function generateClients(
       checker,
       root: input.root,
       clientFile: file,
+      schemaNames,
     });
     const text = typescriptClient({ translation, domain, endpoints, problems });
     if (await writeIfChanged({ file, text })) {
@@ -959,6 +965,7 @@ async function generateClients(
   const swift = await generateSwift({
     ts,
     checker,
+    schemaNames,
     root: input.root,
     domains: input.domains,
     endpointsOf,
@@ -969,7 +976,13 @@ async function generateClients(
     const source = checked.getSourceFile(contextFile);
     if (source !== undefined) {
       problems.push(
-        ...(await contextProblems({ ts, checker, root: input.root, source })),
+        ...(await contextProblems({
+          ts,
+          checker,
+          schemaNames,
+          root: input.root,
+          source,
+        })),
       );
     }
   }

@@ -2,7 +2,7 @@ import { failure, success, type Result } from "@veritable/vhs";
 import { publish } from "@veritable/vhs/hono";
 import { asc, eq, sql } from "drizzle-orm";
 import type { ServiceInput } from "../../app/context.ts";
-import type { Song, SongCreateInput } from "./song.schema.ts";
+import type { Song, SongCreateInput, SongListInput } from "./song.schema.ts";
 import { songTable } from "./song.sql.ts";
 import { slugFromTitle } from "./song.util.ts";
 
@@ -16,7 +16,7 @@ const SONG_COLUMNS = {
 // Every song, in setlist order.
 async function list({
   db,
-}: ServiceInput<undefined>): Promise<Result<Array<Song>>> {
+}: ServiceInput<SongListInput>): Promise<Result<Array<Song>>> {
   const songs = await db
     .select(SONG_COLUMNS)
     .from(songTable)

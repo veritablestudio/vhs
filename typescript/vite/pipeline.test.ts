@@ -301,6 +301,7 @@ describe("vp dev, while a domain is added (example/superbia)", () => {
   const origin = "http://localhost:4893";
   const domain = join(APP, "src/domain/encore");
   let server: ChildProcess | undefined = undefined;
+  let printed = ""; // what vp dev printed, shown when a check fails
 
   // The module vue-router serves in dev: the list of every page.
   async function pagesModule(): Promise<string> {
@@ -327,10 +328,15 @@ describe("vp dev, while a domain is added (example/superbia)", () => {
     // files there. This test does, so it runs dev the way a laptop would.
     server = spawn("pnpm", ["vp", "dev", "--port", "4893", "--strictPort"], {
       cwd: APP,
-      stdio: "ignore",
+      stdio: ["ignore", "pipe", "pipe"],
       detached: true,
       env: { ...env, CI: undefined },
     });
+    for (const stream of [server.stdout, server.stderr]) {
+      stream?.on("data", (chunk: Buffer): void => {
+        printed += chunk.toString();
+      });
+    }
     await waitForPreview({ origin });
   }, 120_000);
 
@@ -340,7 +346,8 @@ describe("vp dev, while a domain is added (example/superbia)", () => {
   });
 
   it("serves a new domain's page and routes without restarting", async () => {
-    expect((await fetch(origin + "/api/encore")).status).toBe(404);
+    const before = await fetch(origin + "/api/encore");
+    expect(before.status, printed).toBe(404);
 
     await mkdir(join(domain, "page"), { recursive: true });
     await writeFile(
@@ -366,13 +373,13 @@ describe("vp dev, while a domain is added (example/superbia)", () => {
         return response.status === 200;
       },
     });
-    expect(answers).toBe(true);
+    expect(answers, printed).toBe(true);
     const listed = await eventually({
       check: async (): Promise<boolean> => {
         return (await pagesModule()).includes("/encore");
       },
     });
-    expect(listed).toBe(true);
+    expect(listed, printed).toBe(true);
 
     const wroteClient = await eventually({
       check: async (): Promise<boolean> => {
@@ -384,7 +391,7 @@ describe("vp dev, while a domain is added (example/superbia)", () => {
         }
       },
     });
-    expect(wroteClient).toBe(true);
+    expect(wroteClient, printed).toBe(true);
     const client = await readFile(join(domain, "encore.client.ts"), "utf8");
     expect(client).toContain("const encore = { list };");
 

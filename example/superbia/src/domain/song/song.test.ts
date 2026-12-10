@@ -1,4 +1,4 @@
-import { testServer, type TestServer } from "@veritable/vhs/hono";
+import { testServer, type TestServer } from "@veritable/vhs/hono/test";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import server from "../../app/api.worker.ts";
 import { songTable } from "./song.sql.ts";

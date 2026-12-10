@@ -11,6 +11,7 @@
   "exports": {
     ".": "./typescript/index.ts",
     "./hono": "./typescript/hono/index.ts",
+    "./hono/test": "./typescript/hono/test.ts",
     "./vue": "./typescript/vue/index.ts",
     "./vite": "./typescript/vite/index.ts",
     "./web.worker": "./typescript/vite/web.worker.ts",

@@ -160,7 +160,7 @@ describe("the TypeScript client", () => {
     expect(code).toContain("body: { title: input.title, act: input.act }");
   });
 
-  it("names the channels each read listens to, and none for writes", () => {
+  it("gives reads a key and channels for useQuery, and writes neither", () => {
     expect(code).toContain(
       'list.channels = (): Array<string> => { return ["song"]; };',
     );
@@ -172,6 +172,8 @@ describe("the TypeScript client", () => {
     );
     expect(code).not.toContain("create.channels");
     expect(code).not.toContain("remove.channels");
+    expect(code).not.toContain("create.key");
+    expect(code).not.toContain("remove.key");
   });
 
   it("answers undefined for a Result with no value", () => {

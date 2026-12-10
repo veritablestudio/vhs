@@ -2,7 +2,7 @@ import { access } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import type * as CloudflareVite from "@cloudflare/vite-plugin";
-import { findDomains, layoutProblems } from "./domain.ts";
+import { findDomains, layoutProblems, type Domain } from "./domain.ts";
 import { generateClients } from "./generate.ts";
 import { importFromApp } from "./resolve.ts";
 import { TEST_DATABASE_URL_KEY } from "../hono/test.ts";
@@ -175,6 +175,40 @@ function cloudflareTestOptions(
   };
 }
 
+// An app with tables needs a database: any domain's .sql.ts means the API
+// Worker must bind DB to Hyperdrive, checked before anything runs.
+type DatabaseProblemsInput = {
+  root: string;
+  domains: Array<Domain>;
+  worker: WorkerConfig | undefined;
+};
+async function databaseProblems(
+  input: DatabaseProblemsInput,
+): Promise<Array<string>> {
+  let tables: Domain | undefined = undefined;
+  for (const domain of input.domains) {
+    const file = `${domain.dir}/${domain.name}.sql.ts`;
+    if (await hasFile({ root: input.root, file })) {
+      tables = domain;
+      break;
+    }
+  }
+  if (tables === undefined) {
+    return [];
+  }
+  let binding: unknown = undefined;
+  if (input.worker !== undefined && input.worker.env !== undefined) {
+    binding = input.worker.env.DB;
+  }
+  const hyperdrive = binding as HyperdriveConfig | undefined;
+  if (hyperdrive !== undefined && hyperdrive.type === "hyperdrive") {
+    return [];
+  }
+  return [
+    `${tables.dir}/${tables.name}.sql.ts has tables, but the API Worker has no database. In ${CLOUDFLARE_CONFIG}, add DB: bindings.hyperdrive({ id, dev: { connectionString } }) to its env.`,
+  ];
+}
+
 // While vp test runs: the test database, made once per run for testServer.
 type TestPluginInput = { databaseUrl?: string };
 function testPlugin(input: TestPluginInput): NamedPlugin {
@@ -246,6 +280,11 @@ async function vhs(
   }
   const domains = await findDomains({ root });
   const problems = await layoutProblems({ root, domains });
+  const api = await apiWorker({
+    root,
+    hasWeb: await hasFile({ root, file: WEB_PAGE }),
+  });
+  problems.push(...(await databaseProblems({ root, domains, worker: api })));
   if (problems.length > 0) {
     throw new Error(
       `The app's layout breaks VHS's rules:\n- ${problems.join("\n- ")}`,
@@ -308,4 +347,4 @@ async function vhs(
   return plugins;
 }
 
-export { vhs, type VhsInput };
+export { databaseProblems, vhs, type VhsInput };

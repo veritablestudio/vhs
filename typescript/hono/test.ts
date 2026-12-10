@@ -1,3 +1,4 @@
+// @veritable/vhs/hono/test: what an app's tests import, never its Worker.
 import { drizzle } from "drizzle-orm/node-postgres";
 import type { ExecutionContext, Hono } from "hono";
 import { smallPool, type Database } from "./database.ts";

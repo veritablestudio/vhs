@@ -81,6 +81,7 @@ describe("swiftType", () => {
     const type = check.getDeclaredTypeOfSymbol(shapes as TypeScript.Symbol);
     const field = check.getPropertyOfType(type, input.field);
     const translation: Translation = {
+      schemaNames: [],
       ts,
       checker: check,
       declarations: new Map(),

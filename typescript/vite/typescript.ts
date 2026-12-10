@@ -1,6 +1,11 @@
 import { dirname, relative } from "node:path";
 import type * as TypeScript from "typescript";
-import { declaredIn, ownName, schemaNameFor } from "./swift.ts";
+import {
+  declaredIn,
+  ownName,
+  schemaNameFor,
+  type SchemaName,
+} from "./swift.ts";
 
 type Ts = typeof TypeScript;
 
@@ -12,6 +17,7 @@ type TypeTranslation = {
   root: string;
   clientDir: string;
   imports: Map<string, Set<string>>; // "./song.schema.ts" -> Song
+  schemaNames: Array<SchemaName>; // the app's schema types, found by shape
 };
 
 // Whether a name can be written as is: slug, not "set-list".
@@ -74,8 +80,16 @@ type ImportableNameInput = {
   type: TypeScript.Type;
 };
 function importableName(input: ImportableNameInput): string | undefined {
-  const name = ownName({ type: input.type });
-  const file = declaredIn({ type: input.type });
+  const name = ownName({
+    checker: input.translation.checker,
+    schemaNames: input.translation.schemaNames,
+    type: input.type,
+  });
+  const file = declaredIn({
+    checker: input.translation.checker,
+    schemaNames: input.translation.schemaNames,
+    type: input.type,
+  });
   if (name === undefined || file === undefined) {
     return undefined;
   }
@@ -84,7 +98,12 @@ function importableName(input: ImportableNameInput): string | undefined {
   if (!inApp) {
     return undefined;
   }
-  const fromSchema = schemaNameFor({ type: input.type }) !== undefined; // exported
+  const fromSchema =
+    schemaNameFor({
+      checker: input.translation.checker,
+      schemaNames: input.translation.schemaNames,
+      type: input.type,
+    }) !== undefined; // exported
   if (
     !fromSchema &&
     !isExported({ translation: input.translation, type: input.type, name })
@@ -213,6 +232,7 @@ type TypeTranslationInput = {
   checker: TypeScript.TypeChecker;
   root: string;
   clientFile: string;
+  schemaNames: Array<SchemaName>;
 };
 function typeTranslation(input: TypeTranslationInput): TypeTranslation {
   return {
@@ -221,6 +241,7 @@ function typeTranslation(input: TypeTranslationInput): TypeTranslation {
     root: input.root,
     clientDir: dirname(input.clientFile),
     imports: new Map(),
+    schemaNames: input.schemaNames,
   };
 }
 

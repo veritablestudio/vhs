@@ -30,17 +30,6 @@ function databaseBindingFromEnv(
   return binding as DatabaseBinding;
 }
 
-// A db for a Worker with no DB binding: any use says what's missing.
-function missingDatabase(): Database {
-  return new Proxy({} as Database, {
-    get: (): never => {
-      throw new Error(
-        `This API Worker has no database: add ${DATABASE_BINDING}: bindings.hyperdrive({ ... }) to its env in cloudflare.config.ts.`,
-      );
-    },
-  });
-}
-
 // Runs a promise after the response, or now when there's no Worker around
 // the request (a test calling app.request without one).
 type AfterResponseInput = {
@@ -93,8 +82,7 @@ function smallPool(input: SmallPoolInput): SmallPool {
 async function databaseMiddleware(c: Context, next: Next): Promise<void> {
   const binding = databaseBindingFromEnv({ env: c.env });
   if (binding === undefined) {
-    c.set("db", missingDatabase());
-    await next();
+    await next(); // no tables, no DB: vhs() checks the two go together
     return;
   }
   const small = smallPool({ connectionString: binding.connectionString });

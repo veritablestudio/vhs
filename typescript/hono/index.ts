@@ -11,5 +11,4 @@ export {
 } from "./server.ts";
 export { type Database } from "./database.ts";
 export { publish } from "./publish.ts";
-export { testServer, type TestServer } from "./test.ts";
 export { badRequestOnInvalid } from "./validate.ts";

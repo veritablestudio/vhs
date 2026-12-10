@@ -14,7 +14,6 @@ type SongCreateInput = { title: string; lyric: string };
 function create(input: SongCreateInput): Promise<Result<Song>> {
   return request<Song>({ method: "POST", path: `/api/song`, body: { title: input.title, lyric: input.lyric } });
 }
-create.key = "song.create"; // for useQuery
 
 // GET /api/song/:slug
 type SongReadInput = { slug: string };

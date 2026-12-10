@@ -1,4 +1,4 @@
-import { sValidator } from "@hono/standard-validator";
+import { zValidator } from "@hono/zod-validator";
 import { badRequestOnInvalid, jsonFromResult } from "@veritable/vhs/hono";
 import { Hono } from "hono";
 import { SongCreateInput } from "./song.schema.ts";
@@ -11,7 +11,7 @@ export default new Hono()
     const result = await song.list({
       db: c.var.db,
       context: c.var.context,
-      input: undefined,
+      input: {}, // no filters yet
     });
     return jsonFromResult({ c, result });
   })
@@ -25,7 +25,7 @@ export default new Hono()
   })
   .post(
     "/",
-    sValidator("json", SongCreateInput, badRequestOnInvalid),
+    zValidator("json", SongCreateInput, badRequestOnInvalid),
     async (c) => {
       const result = await song.create({
         db: c.var.db,

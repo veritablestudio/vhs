@@ -91,6 +91,7 @@ type SwiftDeclaration = {
 type Translation = {
   ts: Ts;
   checker: TypeScript.TypeChecker;
+  schemaNames: Array<SchemaName>; // the app's schema types, found by shape
   declarations: Map<string, SwiftDeclaration>;
   problems: Array<string>;
   where: string; // where the type came from, for messages
@@ -139,20 +140,14 @@ type SchemaName = {
   type: TypeScript.Type;
 };
 
-// The schema types of the program being read, with its checker. A library's
+// Every type each .schema.ts exports, for one generator run. A library's
 // type (Zod's z.infer, Hono's JSON) hides the name; these find it by shape.
-const schemaNames: {
-  checker: TypeScript.TypeChecker | undefined;
-  names: Array<SchemaName>;
-} = { checker: undefined, names: [] };
-
-// Remembers every type each .schema.ts exports, for one generator run.
-type RememberSchemaNamesInput = {
+type SchemaNamesOfInput = {
   ts: typeof TypeScript;
   checker: TypeScript.TypeChecker;
   files: Array<TypeScript.SourceFile>;
 };
-function rememberSchemaNames(input: RememberSchemaNamesInput): void {
+function schemaNamesOf(input: SchemaNamesOfInput): Array<SchemaName> {
   const names: Array<SchemaName> = [];
   for (const file of input.files) {
     const module = input.checker.getSymbolAtLocation(file);
@@ -174,21 +169,24 @@ function rememberSchemaNames(input: RememberSchemaNamesInput): void {
       });
     }
   }
-  schemaNames.checker = input.checker;
-  schemaNames.names = names;
+  return names;
 }
 
 // The schema type with exactly this shape: each fits the other.
-type SchemaNameForInput = { type: TypeScript.Type };
+type SchemaNameForInput = {
+  checker: TypeScript.TypeChecker;
+  schemaNames: Array<SchemaName>;
+  type: TypeScript.Type;
+};
 function schemaNameFor(input: SchemaNameForInput): SchemaName | undefined {
-  const checker = schemaNames.checker;
-  if (checker === undefined || checker.isArrayType(input.type)) {
+  const checker = input.checker;
+  if (checker.isArrayType(input.type)) {
     return undefined;
   }
   if (checker.getPropertiesOfType(input.type).length === 0) {
     return undefined; // only objects with fields are worth a name
   }
-  return schemaNames.names.find((known: SchemaName): boolean => {
+  return input.schemaNames.find((known: SchemaName): boolean => {
     if (known.type === input.type) {
       return true;
     }
@@ -200,9 +198,13 @@ function schemaNameFor(input: SchemaNameForInput): SchemaName | undefined {
 }
 
 // A type's own name in TypeScript, if it has one VHS can reuse: type Song = ...
-type OwnNameInput = { type: TypeScript.Type };
+type OwnNameInput = {
+  checker: TypeScript.TypeChecker;
+  schemaNames: Array<SchemaName>;
+  type: TypeScript.Type;
+};
 function ownName(input: OwnNameInput): string | undefined {
-  const known = schemaNameFor({ type: input.type });
+  const known = schemaNameFor(input);
   if (known !== undefined) {
     return known.name;
   }
@@ -218,9 +220,13 @@ function ownName(input: OwnNameInput): string | undefined {
 }
 
 // The file a type is declared in, if it's declared at all.
-type DeclaredInInput = { type: TypeScript.Type };
+type DeclaredInInput = {
+  checker: TypeScript.TypeChecker;
+  schemaNames: Array<SchemaName>;
+  type: TypeScript.Type;
+};
 function declaredIn(input: DeclaredInInput): string | undefined {
-  const known = schemaNameFor({ type: input.type });
+  const known = schemaNameFor(input);
   if (known !== undefined) {
     return known.file;
   }
@@ -311,7 +317,11 @@ function swiftType(input: SwiftTypeInput): string {
         declaration: {
           name,
           shape: { kind: "enum", cases },
-          file: declaredIn({ type }),
+          file: declaredIn({
+            checker: input.translation.checker,
+            schemaNames: input.translation.schemaNames,
+            type,
+          }),
         },
       });
       return `${name}${suffix}`;
@@ -366,11 +376,19 @@ function swiftType(input: SwiftTypeInput): string {
     return `[String: ${swiftType({ ...input, type: index.type })}]`;
   }
 
-  let name = ownName({ type });
+  let name = ownName({
+    checker: input.translation.checker,
+    schemaNames: input.translation.schemaNames,
+    type,
+  });
   if (name === undefined) {
     name = input.hint;
   }
-  const file = declaredIn({ type });
+  const file = declaredIn({
+    checker: input.translation.checker,
+    schemaNames: input.translation.schemaNames,
+    type,
+  });
   const existing = input.translation.declarations.get(name);
   if (existing !== undefined) {
     const elsewhere =
@@ -719,12 +737,13 @@ function swiftClient(input: SwiftClientInput): string {
 }
 
 export {
+  type SchemaName,
   declarationCode,
   declarationsCode,
   declaredIn,
   ownName,
-  rememberSchemaNames,
   schemaNameFor,
+  schemaNamesOf,
   readSwiftDeclarations,
   shapeDifference,
   swiftName,

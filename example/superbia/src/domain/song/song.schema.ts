@@ -8,6 +8,10 @@ const Song = z.object({
 });
 type Song = z.infer<typeof Song>;
 
+// What listing songs takes: nothing yet. Filters and paging go here.
+const SongListInput = z.object({});
+type SongListInput = z.infer<typeof SongListInput>;
+
 // What adding a song takes: its title and a lyric. The slug comes from the
 // title, and it goes to the end of the setlist.
 const SongCreateInput = z.object({
@@ -16,4 +20,4 @@ const SongCreateInput = z.object({
 });
 type SongCreateInput = z.infer<typeof SongCreateInput>;
 
-export { Song, SongCreateInput };
+export { Song, SongCreateInput, SongListInput };

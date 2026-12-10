@@ -191,7 +191,7 @@ from the home page.
 ### A domain's routes, and the API Worker
 
     // src/domain/song/song.route.ts, mounted at /api/song
-    import { sValidator } from "@hono/standard-validator";
+    import { zValidator } from "@hono/zod-validator";
     import { badRequestOnInvalid, jsonFromResult } from "@veritable/vhs/hono";
     import { Hono } from "hono";
     import { SongCreateInput } from "./song.schema.ts";
@@ -206,7 +206,7 @@ from the home page.
         });
         return jsonFromResult({ c, result });
       })
-      .post("/", sValidator("json", SongCreateInput, badRequestOnInvalid), async (c) => {
+      .post("/", zValidator("json", SongCreateInput, badRequestOnInvalid), async (c) => {
         const result = await song.create({
           db: c.var.db,
           context: c.var.context,
@@ -275,6 +275,8 @@ They hold tables only, since they run in production too. Demo rows for dev
 go in `seed.ts` (`pnpm vp run seed`), and each test adds the rows it needs.
 
 Tests get the API on their own database:
+
+    import { testServer } from "@veritable/vhs/hono/test";
 
     const api = await testServer({ server }); // server: src/app/api.worker.ts
     const response = await api.request({ path: "/api/song" });
@@ -412,7 +414,7 @@ matches an `spa` route, or `404.html` with a real 404.
 ### Dependencies an app installs
 
     pnpm add vue vue-router @unhead/vue @ui-sdk/vue @ui-sdk/core hono \
-      drizzle-orm@1.0.0-rc.6 pg zod @hono/standard-validator
+      drizzle-orm@1.0.0-rc.6 pg zod @hono/zod-validator
     pnpm add -D vite-plus vite@npm:@voidzero-dev/vite-plus-core \
       @vitejs/plugin-vue tailwindcss @tailwindcss/vite typescript vue-tsc \
       @types/node @cloudflare/vite-plugin cf drizzle-kit@1.0.0-rc.6 @types/pg \
