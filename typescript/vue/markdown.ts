@@ -1,6 +1,5 @@
-// @veritable/vhs/markdown: how a .md page renders. VHS's build parses each
-// .md page with Comark and hands its document to MarkdownPage; apps don't
-// import this themselves.
+// How a .md page renders. VHS's build parses each .md page with Comark and
+// hands its document to MarkdownPage; exported from @veritable/vhs/vue.
 import { MarkdownDocument } from "@comark/vue";
 import type { MarkdownDocument as ComarkDocument } from "comark";
 import {

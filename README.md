@@ -384,15 +384,14 @@ imports by where its code runs:
 - `@veritable/vhs/hono`: `createServer` and `jsonFromResult`, for the API
   Worker.
 - `@veritable/vhs/vue`: `createApp`, `useContext`, `useQuery` and `useSeo`,
-  for the web app.
+  for the web app, plus `MarkdownPage`, which `.md` pages render through.
 - `@veritable/vhs/vite`: `vhs()`, the build, and the web Worker.
 - `@veritable/vhs/ui.css`: Tailwind with UI SDK's layer.
 - `@veritable/vhs/Welcome.vue`: the page a fresh app opens on.
 
 In Swift, one module: `import VHS` gives `AppError` and its categories,
 `API.shared` with `request` and `context(as:)`, and the generated clients'
-helpers. (`.md` pages also use `@veritable/vhs/markdown`, but only through
-the code VHS writes for them.)
+helpers.
 
 ## Develop
 

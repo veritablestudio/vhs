@@ -28,7 +28,7 @@ describe("markdownPlugin", () => {
     });
     const code = await load({ id });
     expect(code).toContain(
-      'import { MarkdownPage } from "@veritable/vhs/markdown";',
+      'import { MarkdownPage } from "@veritable/vhs/vue";',
     );
     expect(code).toContain('"frontmatter":{"title":"About"}');
     expect(code).toContain('["h1",{"id":"about"},"About"]');

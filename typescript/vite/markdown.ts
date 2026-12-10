@@ -40,7 +40,7 @@ function pageModule(input: PageModuleInput): string {
   }
   return [
     'import { defineComponent, h } from "vue";',
-    'import { MarkdownPage } from "@veritable/vhs/markdown";',
+    'import { MarkdownPage } from "@veritable/vhs/vue";',
     `const document = ${JSON.stringify(input.document)};`,
     "export default defineComponent({",
     "  setup() {",
