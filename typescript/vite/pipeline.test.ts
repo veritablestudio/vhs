@@ -345,7 +345,7 @@ describe("vp dev, while a domain is added (example/superbia)", () => {
       join(domain, "encore.route.ts"),
       [
         'import { jsonFromResult } from "@veritable/vhs/hono";',
-        'import { success } from "@veritable/vhs/result";',
+        'import { success } from "@veritable/vhs";',
         'import { Hono } from "hono";',
         'export default new Hono().get("/", (c) => {',
         '  return jsonFromResult({ c, result: success({ value: "One more" }) });',

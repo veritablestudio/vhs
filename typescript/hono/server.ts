@@ -3,7 +3,6 @@ import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { HTTPException } from "hono/http-exception";
 import { requestId } from "hono/request-id";
 import type { TypedResponse } from "hono";
-import type { ContextFromRequest } from "../context/index.ts";
 import {
   APP_ERROR_CATEGORIES,
   failure,
@@ -11,6 +10,16 @@ import {
   type AppErrorCategory,
   type Result,
 } from "../result/index.ts";
+
+// How the API Worker builds a context, once per request: the app's
+// contextFromRequest in src/app/context.ts.
+type ContextFromRequestInput = {
+  request: Request;
+  env: unknown;
+};
+type ContextFromRequest<AppContext> = (
+  input: ContextFromRequestInput,
+) => AppContext | Promise<AppContext>;
 
 // A Result as Hono JSON with its category's status, typed so the client
 // generator can read what each route answers.
@@ -119,4 +128,10 @@ function createServer<AppContext>(
   return app;
 }
 
-export { createServer, jsonFromResult, type ApiRoute };
+export {
+  createServer,
+  jsonFromResult,
+  type ApiRoute,
+  type ContextFromRequest,
+  type ContextFromRequestInput,
+};

@@ -249,7 +249,7 @@ route, and rewrites it whenever the routes change:
     }
     const sunday = await song.get({ slug: "sunday" });
 
-Each function is one `request()` from `@veritable/vhs/client`, with its
+Each function is one `request()` from `@veritable/vhs`, with its
 types written out: `song.get` takes `{ slug: string }` and answers
 `Promise<Result<Song>>`, `Song` imported from `song.schema.ts`. Nothing in
 the client comes from Hono, so it imports no server code, and a route
@@ -259,14 +259,14 @@ A request never throws: network errors and bodies that aren't a `Result`
 become failures too. In the browser it goes to the same site; anywhere
 else, point it at the API once:
 
-    import { configure } from "@veritable/vhs/client";
+    import { configure } from "@veritable/vhs";
 
     configure({ baseUrl: "https://superbia.example" });
 
 ### Data on pages
 
 A page that shows API data asks for it with `useQuery` from
-`@veritable/vhs/store`, passing the generated function itself:
+`@veritable/vhs/vue`, passing the generated function itself:
 
     const { result, loading, refreshing, refresh } = useQuery({
       query: song.list,
@@ -372,28 +372,27 @@ from scratch.
 
 ## Tapes
 
-VHS is made of tapes, one folder each in `typescript/` and `swift/`.
-An import path is named after its tape:
+VHS is one toolkit you take whole. Inside, it's made of tapes, one folder
+per idea, the same ideas in `typescript/` and `swift/`: `result`, `client`,
+`store`, plus `hono`, `vue` and `vite`, which only TypeScript has. An app
+imports by where its code runs:
 
-- `@veritable/vhs/result`: `Result`, `success`, `failure`, `AppError` with
-  nine categories, and `responseFromResult` / `resultFromResponse` to send a
-  `Result` over HTTP.
-- `@veritable/vhs/context`: the types and helpers that carry an app's
-  context between Workers.
-- `@veritable/vhs/client`: `request`, `segment` and `configure`, which the
-  generated clients are built on.
-- `@veritable/vhs/store`: `useQuery`, the app's API answers: loaded while
-  pages are built, saved into them, and refreshed.
+- `@veritable/vhs`: what runs anywhere. `Result`, `success`, `failure`,
+  `AppError` with nine categories, `responseFromResult` /
+  `resultFromResponse`, and the client every generated client is built on:
+  `request`, `segment`, `configure`, `requestContext`.
 - `@veritable/vhs/hono`: `createServer` and `jsonFromResult`, for the API
   Worker.
-- `@veritable/vhs/vue`: `createApp` and `useSeo`, for the web app.
+- `@veritable/vhs/vue`: `createApp`, `useContext`, `useQuery` and `useSeo`,
+  for the web app.
 - `@veritable/vhs/vite`: `vhs()`, the build, and the web Worker.
 - `@veritable/vhs/ui.css`: Tailwind with UI SDK's layer.
 - `@veritable/vhs/Welcome.vue`: the page a fresh app opens on.
 
-In Swift, one package, `VHS`, with three modules: `VHSResult` (`AppError`
-and its categories), `VHSClient` (`API.shared` and `request`), and
-`VHSContext` (`API.shared.context(as:)`).
+In Swift, one module: `import VHS` gives `AppError` and its categories,
+`API.shared` with `request` and `context(as:)`, and the generated clients'
+helpers. (`.md` pages also use `@veritable/vhs/markdown`, but only through
+the code VHS writes for them.)
 
 ## Develop
 

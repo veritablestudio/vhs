@@ -1,4 +1,4 @@
-import { failure, success, type Result } from "@veritable/vhs/result";
+import { failure, success, type Result } from "@veritable/vhs";
 import type { Song } from "./song.schema.ts";
 import { SONGS } from "./song.util.ts";
 

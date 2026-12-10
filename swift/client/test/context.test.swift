@@ -1,8 +1,6 @@
 import Foundation
 import Testing
-import VHSClient
-import VHSContext
-import VHSResult
+@testable import VHS
 
 #if canImport(FoundationNetworking)
   import FoundationNetworking

@@ -1,4 +1,4 @@
-// @veritable/vhs/result: Result, AppError, and Result over HTTP.
+// Result, AppError, and Result over HTTP; exported from @veritable/vhs.
 export {
   success,
   failure,

@@ -1,5 +1,5 @@
 import { jsonFromResult } from "@veritable/vhs/hono";
-import { success } from "@veritable/vhs/result";
+import { success } from "@veritable/vhs";
 import { Hono } from "hono";
 
 // The hello routes, mounted at /api/hello.

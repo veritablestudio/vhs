@@ -1,7 +1,6 @@
 // One HTTP request to the app's API, answered as a Result. Generated clients
 // (song.client.swift) only say which route and what comes back; this does the rest.
 import Foundation
-import VHSResult
 
 #if canImport(FoundationNetworking)
   import FoundationNetworking  // URLSession on Linux

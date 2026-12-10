@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vite-plus/test";
-import { configure, request, segment } from "./client.ts";
+import { configure, request, requestContext, segment } from "./client.ts";
 
 // What the fake network saw, and answers with.
 type Sent = { url: string; init: RequestInit | undefined };
@@ -61,6 +61,17 @@ describe("request", () => {
       expect(result.error.category).toBe("unavailable");
       expect(result.error.code).toBe("networkError");
     }
+  });
+});
+
+describe("requestContext", () => {
+  it("asks the API who this is", async () => {
+    configure({
+      fetch: answer({ body: { ok: true, value: { user: null } } }),
+    });
+    const result = await requestContext<{ user: null }>();
+    expect(result).toEqual({ ok: true, value: { user: null } });
+    expect(sent[0]?.url).toBe("/api/context");
   });
 });
 

@@ -81,4 +81,10 @@ async function request<Value>(input: RequestInput): Promise<Result<Value>> {
   return result as Result<Value>; // the generator typed Value from the route
 }
 
-export { configure, request, segment, url, type RequestInput };
+// Who this is, as the API sees it: GET /api/context. The web app and Swift's
+// API.shared.context(as:) both ask this way.
+async function requestContext<AppContext>(): Promise<Result<AppContext>> {
+  return await request<AppContext>({ method: "GET", path: "/api/context" });
+}
+
+export { configure, request, requestContext, segment, url, type RequestInput };

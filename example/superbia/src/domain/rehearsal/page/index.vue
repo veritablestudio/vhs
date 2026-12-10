@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { useQuery } from "@veritable/vhs/store";
-import { useSeo } from "@veritable/vhs/vue";
+import { useQuery, useSeo } from "@veritable/vhs/vue";
 import { song } from "../../song/song.client.ts";
 
 // Rendered in the browser: the first request gets the shell.

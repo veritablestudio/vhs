@@ -1,5 +1,5 @@
-// @veritable/vhs/store: the app's answers from the API, kept, saved into
-// prerendered pages, and refreshed.
+// The app's answers from the API, kept, saved into prerendered pages, and
+// refreshed; exported from @veritable/vhs/vue.
 export {
   useQuery,
   type Query,

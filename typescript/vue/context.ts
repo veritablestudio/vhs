@@ -3,7 +3,7 @@
 /// <reference path="./virtual.d.ts" />
 import { hasApi } from "virtual:vhs/web";
 import { inject, ref, type InjectionKey, type Ref } from "vue";
-import { resultFromResponse } from "../result/http.ts";
+import { requestContext } from "../client/client.ts";
 
 // Where createApp keeps the app's context, for useContext to find.
 const CONTEXT_KEY: InjectionKey<Ref<unknown>> = Symbol("vhs:context");
@@ -23,13 +23,7 @@ async function loadContext(input: LoadContextInput): Promise<void> {
   if (!hasApi) {
     return;
   }
-  let response: Response;
-  try {
-    response = await fetch("/api/context");
-  } catch {
-    return; // offline: stay the guest until the next load
-  }
-  const result = await resultFromResponse({ response });
+  const result = await requestContext(); // offline or failing: stay the guest
   if (result.ok) {
     input.context.value = result.value;
   }

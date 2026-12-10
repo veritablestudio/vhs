@@ -389,8 +389,7 @@ function typescriptClient(input: TypescriptClientInput): string {
   const domainName = camelCase({ words: [input.domain.name] });
   return [
     `${GENERATED} ${routeFile}. Don't edit: it's rewritten when the routes change.`,
-    `import { ${runtime} } from "@veritable/vhs/client";`,
-    'import type { Result } from "@veritable/vhs/result";',
+    `import { ${runtime}, type Result } from "@veritable/vhs";`,
     ...importLines({ imports: input.translation.imports }),
     ...body,
     "",

@@ -9,14 +9,11 @@
   ],
   "type": "module",
   "exports": {
-    "./result": "./typescript/result/index.ts",
-    "./context": "./typescript/context/index.ts",
-    "./client": "./typescript/client/index.ts",
-    "./store": "./typescript/store/index.ts",
+    ".": "./typescript/index.ts",
     "./hono": "./typescript/hono/index.ts",
     "./vue": "./typescript/vue/index.ts",
-    "./markdown": "./typescript/vue/markdown.ts",
     "./vite": "./typescript/vite/index.ts",
+    "./markdown": "./typescript/vue/markdown.ts",
     "./web.worker": "./typescript/vite/web.worker.ts",
     "./ui.css": "./typescript/vite/ui.css",
     "./Welcome.vue": "./typescript/vue/Welcome.vue"

@@ -8,3 +8,9 @@ export {
 export { useContext } from "./context.ts";
 export { type RenderMode } from "./render.ts";
 export { useSeo, type UseSeoInput } from "./seo.ts";
+export {
+  useQuery,
+  type Query,
+  type QueryState,
+  type UseQueryInput,
+} from "../store/index.ts";

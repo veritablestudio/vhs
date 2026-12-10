@@ -8,8 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@ui-sdk/vue/select";
-import { useQuery } from "@veritable/vhs/store";
-import { useSeo } from "@veritable/vhs/vue";
+import { useQuery, useSeo } from "@veritable/vhs/vue";
 import { computed, ref } from "vue";
 import { song } from "../song.client.ts";
 import type { Song } from "../song.schema.ts";

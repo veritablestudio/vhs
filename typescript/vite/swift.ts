@@ -629,8 +629,7 @@ function swiftClient(input: SwiftClientInput): string {
   return [
     input.header,
     "import Foundation",
-    "import VHSClient",
-    "import VHSResult",
+    "import VHS",
     "",
     ...clientStruct({ name, calls: input.calls, depth: 0 }),
     "",

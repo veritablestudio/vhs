@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-import VHSResult
+@testable import VHS
 
 private struct Song: Codable, Equatable {
   let slug: String
