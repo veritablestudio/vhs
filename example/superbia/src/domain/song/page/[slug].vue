@@ -1,15 +1,19 @@
 <script setup lang="ts">
-import { useSeo } from "@veritable/vhs/vue";
+import { useQuery, useSeo } from "@veritable/vhs/vue";
 import { computed } from "vue";
 import { useRoute } from "vue-router";
-import type { Song } from "../song.client.ts";
-import { SONGS } from "../song.util.ts";
+import { song, type Song } from "../song.client.ts";
 
-// One page per song, built at build time from the paths below.
+// One page per song, built at build time: the API lists the songs, and each
+// page loads its own while it's built.
 definePage({
   meta: {
-    paths: (): Array<string> => {
-      return SONGS.map((each: Song): string => {
+    paths: async (): Promise<Array<string>> => {
+      const result = await song.list();
+      if (!result.ok) {
+        throw new Error(`Couldn't list the songs: ${result.error.message}`);
+      }
+      return result.value.map((each: Song): string => {
         return `/song/${each.slug}`;
       });
     },
@@ -17,24 +21,33 @@ definePage({
 });
 
 const route = useRoute("/song/[slug]");
-const song = computed((): Song | undefined => {
-  return SONGS.find((each: Song): boolean => {
-    return each.slug === route.params.slug;
-  });
+const { result, loading } = useQuery({
+  query: song.read,
+  input: { slug: route.params.slug },
+});
+const found = computed((): Song | undefined => {
+  if (result.value === undefined || !result.value.ok) {
+    return undefined;
+  }
+  return result.value.value;
 });
 
-let title = "Song";
-if (song.value !== undefined) {
-  title = song.value.title;
-}
-useSeo({ title });
+useSeo({
+  title: (): string => {
+    if (found.value === undefined) {
+      return "Song";
+    }
+    return found.value.title;
+  },
+});
 </script>
 
 <template>
   <main class="space-y-4">
-    <template v-if="song !== undefined">
-      <h1 class="text-2xl font-semibold">{{ song.title }}</h1>
-      <p>{{ song.lyric }}</p>
+    <p v-if="loading">Loading the song…</p>
+    <template v-else-if="found !== undefined">
+      <h1 class="text-2xl font-semibold">{{ found.title }}</h1>
+      <p>{{ found.lyric }}</p>
     </template>
     <p v-else>No such song.</p>
   </main>

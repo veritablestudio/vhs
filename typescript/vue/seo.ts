@@ -18,10 +18,12 @@ declare module "vue-router" {
 }
 
 // Head tags for search and link previews; a page's values beat app.vue's.
+// title and description can be functions, for a page whose data loads
+// after it starts: title: () => song.title.
 type UseSeoInput = {
-  title?: string;
+  title?: string | (() => string);
   titleTemplate?: string;
-  description?: string;
+  description?: string | (() => string);
   image?: string;
   siteName?: string;
 };
