@@ -1,11 +1,8 @@
 <script setup lang="ts">
-import { useSeo } from "@veritable/vhs/vue";
 import Button from "../../ui/component/Button.vue";
 import DocHeader from "../../ui/component/DocHeader.vue";
 import SiteFooter from "../../ui/component/SiteFooter.vue";
 import StackLine from "../../ui/component/StackLine.vue";
-
-useSeo({ title: "Vue, Hono and Swift on Cloudflare" });
 
 // One domain, as it sits in src/domain/: what you write, and what VHS writes.
 const DOMAIN_FILES = [
