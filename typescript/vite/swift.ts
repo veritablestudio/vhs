@@ -618,24 +618,29 @@ function clientStruct(input: ClientStructInput): Array<string> {
   return lines;
 }
 
-// song.client.swift: the same names as song.client.ts, calling the API Worker.
+// song.client.swift: the domain's types as Codable structs, then the same
+// calls as song.client.ts, reaching the API Worker.
 type SwiftClientInput = {
   header: string; // the generated-file comment
   domain: string; // "song"
+  declarations: Array<SwiftDeclaration>;
   calls: Array<SwiftCall>;
 };
 function swiftClient(input: SwiftClientInput): string {
-  const name = `${typeName({ words: [input.domain] })}Client`;
-  return [
-    input.header,
-    "import Foundation",
-    "import VHS",
-    "",
-    ...clientStruct({ name, calls: input.calls, depth: 0 }),
-    "",
-    `let ${swiftName({ name: input.domain })} = ${name}()`,
-    "",
-  ].join("\n");
+  const lines = [input.header, "import Foundation", "import VHS", ""];
+  if (input.declarations.length > 0) {
+    lines.push(declarationsCode({ declarations: input.declarations }), "");
+  }
+  if (input.calls.length > 0) {
+    const name = `${typeName({ words: [input.domain] })}Client`;
+    lines.push(
+      ...clientStruct({ name, calls: input.calls, depth: 0 }),
+      "",
+      `let ${swiftName({ name: input.domain })} = ${name}()`,
+      "",
+    );
+  }
+  return lines.join("\n");
 }
 
 export {

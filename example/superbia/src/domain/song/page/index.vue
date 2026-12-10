@@ -10,8 +10,7 @@ import {
 } from "@ui-sdk/vue/select";
 import { useQuery, useSeo } from "@veritable/vhs/vue";
 import { computed, ref } from "vue";
-import { song } from "../song.client.ts";
-import type { Song } from "../song.schema.ts";
+import { song, type Song } from "../song.client.ts";
 
 // The setlist, built into the HTML with its songs, then refreshed quietly
 // once the page is alive.

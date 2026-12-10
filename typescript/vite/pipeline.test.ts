@@ -198,8 +198,8 @@ describe("vp build", () => {
       "func read(slug: String) async -> Result<Song, AppError> {",
     );
     expect(client).toContain("let song = SongClient()");
-    const schema = await readFile(join(song, "song.schema.swift"), "utf8");
-    expect(schema).toContain("struct Song: Codable, Equatable, Sendable {");
+    expect(client).toContain("struct Song: Codable, Equatable, Sendable {");
+    await expect(access(join(song, "song.schema.swift"))).rejects.toThrow();
   });
 });
 

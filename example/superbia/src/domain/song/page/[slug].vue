@@ -2,7 +2,7 @@
 import { useSeo } from "@veritable/vhs/vue";
 import { computed } from "vue";
 import { useRoute } from "vue-router";
-import type { Song } from "../song.schema.ts";
+import type { Song } from "../song.client.ts";
 import { SONGS } from "../song.util.ts";
 
 // One page per song, built at build time from the paths below.

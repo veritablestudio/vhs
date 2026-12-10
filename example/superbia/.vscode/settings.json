@@ -1,0 +1,10 @@
+{
+  "files.readonlyInclude": {
+    "**/*.client.ts": true,
+    "**/*.client.swift": true
+  },
+  "explorer.fileNesting.enabled": true,
+  "explorer.fileNesting.patterns": {
+    "*.route.ts": "${capture}.client.ts, ${capture}.client.swift"
+  }
+}

@@ -1,0 +1,4 @@
+# Written by tools, not people: GitHub folds them in diffs.
+*.client.ts linguist-generated
+*.client.swift linguist-generated
+src/app/route.d.ts linguist-generated

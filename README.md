@@ -44,9 +44,8 @@ ships to Cloudflare: a web Worker for the pages, and an API Worker for your code
             song.schema.ts         its types
             song.service.ts        its logic
             song.route.ts          its Hono routes, at /api/song
-            song.client.ts         generated: song.list(), song.read({ slug })
-            song.client.swift      generated: the same client in Swift
-            song.schema.swift      generated: the types it sends, as Codable structs
+            song.client.ts         generated: song.list(), song.read({ slug }), and Song
+            song.client.swift      generated: the same client in Swift, with Song as a struct
             page/index.vue         /song
 
 Each side works alone. `example/superbia` has both: a song domain whose API
@@ -291,9 +290,8 @@ Add a `Package.swift` to the app (see `example/superbia/Package.swift`) and
 VHS writes the Swift side too, beside the TypeScript:
 
 - `<domain>.client.swift`: the same functions, `await song.list()`, each
-  returning `Result<Value, AppError>`.
-- `<domain>.schema.swift`: every type those routes send, as `Codable`
-  structs. Strings, numbers, booleans, arrays, records, `| null` and string
+  returning `Result<Value, AppError>`, and every type those routes send, as
+  `Codable` structs. Strings, numbers, booleans, arrays, records, `| null` and string
   unions translate; anything JSON can't carry (`Date`, `Map`, functions)
   stops the build, naming the route file that sent it.
 - `src/app/context.swift` is written by hand, since it holds logic too
