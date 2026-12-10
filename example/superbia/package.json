@@ -13,7 +13,7 @@
     "@unhead/vue": "3.5.5",
     "@veritable/vhs": "workspace:*",
     "drizzle-orm": "1.0.0-rc.6",
-    "hono": "4.13.21",
+    "hono": "5.0.0",
     "pg": "8.23.1",
     "vue": "3.5.46",
     "vue-router": "5.6.1",

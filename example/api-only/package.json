@@ -4,7 +4,7 @@
   "type": "module",
   "dependencies": {
     "@veritable/vhs": "workspace:*",
-    "hono": "4.13.21"
+    "hono": "5.0.0"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "2.0.1",

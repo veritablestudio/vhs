@@ -216,8 +216,8 @@ importers:
         specifier: 1.0.0-rc.6
         version: 1.0.0-rc.6(@cloudflare/workers-types@5.20261207.1)(@types/pg@8.23.1)(pg@8.23.1)(zod@4.6.6)
       hono:
-        specifier: 4.13.21
-        version: 4.13.21
+        specifier: 5.0.0
+        version: 5.0.0
       jsdom:
         specifier: 31.0.1
         version: 31.0.1
@@ -249,8 +249,8 @@ importers:
         specifier: workspace:*
         version: link:../..
       hono:
-        specifier: 4.13.21
-        version: 4.13.21
+        specifier: 5.0.0
+        version: 5.0.0
     devDependencies:
       '@cloudflare/vite-plugin':
         specifier: 2.0.1
@@ -278,7 +278,7 @@ importers:
     dependencies:
       '@hono/zod-validator':
         specifier: 0.9.1
-        version: 0.9.1(hono@4.13.21)(zod@4.6.6)
+        version: 0.9.1(hono@5.0.0)(zod@4.6.6)
       '@ui-sdk/core':
         specifier: 0.1.0-beta.24
         version: 0.1.0-beta.24
@@ -295,8 +295,8 @@ importers:
         specifier: 1.0.0-rc.6
         version: 1.0.0-rc.6(@cloudflare/workers-types@5.20261207.1)(@types/pg@8.23.1)(pg@8.23.1)(zod@4.6.6)
       hono:
-        specifier: 4.13.21
-        version: 4.13.21
+        specifier: 5.0.0
+        version: 5.0.0
       pg:
         specifier: 8.23.1
         version: 8.23.1
@@ -2244,9 +2244,9 @@ packages:
   hast-util-whitespace@3.0.0:
     resolution: {integrity: sha512-88JUN06ipLwsnv+dVn+OIYOvAuvBMy/Qoi6O7mQHxdPXpjy+Cd6xRkWwux7DKO+4sYILtLBRIKgsdpS2gQc7qw==}
 
-  hono@4.13.21:
-    resolution: {integrity: sha512-h9UsguqfVk4kjUwLvQpHOmOaJpW10jz9lp8bvKUUa04wJG/fabKFBqXZ06D6LFaeKQZtUZRVeg0gfkTTEsX7Mw==}
-    engines: {node: '>=16.9.0'}
+  hono@5.0.0:
+    resolution: {integrity: sha512-+EP4+PFiq78pifh+iQKBQFkavoP37i+ZAPaV1cVdU+fpBRe25Sp1M2pwZb01Ixt5d3GL5Hndtv9V9pGHgw7hxw==}
+    engines: {node: '>=22.12.0'}
 
   hookable@5.5.3:
     resolution: {integrity: sha512-Yc+BQe8SvoXH1643Qez1zqLRmbA5rCL+sSmk6TVos0LWVfNIB7PGncdlId77WzLGSIB5KaWgTaNTs2lNVEI6VQ==}
@@ -3289,9 +3289,9 @@ snapshots:
 
   '@exodus/bytes@1.16.0': {}
 
-  '@hono/zod-validator@0.9.1(hono@4.13.21)(zod@4.6.6)':
+  '@hono/zod-validator@0.9.1(hono@5.0.0)(zod@4.6.6)':
     dependencies:
-      hono: 4.13.21
+      hono: 5.0.0
       zod: 4.6.6
 
   '@img/colour@1.1.0': {}
@@ -4381,7 +4381,7 @@ snapshots:
     dependencies:
       '@types/hast': 3.0.5
 
-  hono@4.13.21: {}
+  hono@5.0.0: {}
 
   hookable@5.5.3: {}
 
