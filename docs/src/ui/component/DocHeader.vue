@@ -4,7 +4,9 @@
 import {
   Drawer,
   DrawerBackdrop,
+  DrawerClose,
   DrawerContent,
+  DrawerHandle,
   DrawerTitle,
   DrawerTrigger,
 } from "@ui-sdk/vue/drawer";
@@ -16,6 +18,11 @@ import Button, { buttonClass } from "./Button.vue";
 import Icon from "./Icon.vue";
 
 const menuClass = buttonClass({ variant: "soft", size: "md", iconOnly: false });
+const closeClass = buttonClass({
+  variant: "soft",
+  size: "sm",
+  iconOnly: false,
+});
 
 const menuOpen = ref(false);
 const route = useRoute();
@@ -44,17 +51,27 @@ watch(
         GitHub
       </Button>
       <ThemeToggle />
-      <Drawer v-model:open="menuOpen" side="left" prevent-edge-swipe>
+      <Drawer v-model:open="menuOpen" side="bottom">
         <DrawerTrigger :class="[menuClass, 'md:hidden']">
           <Icon name="menu" />
           Menu
         </DrawerTrigger>
         <DrawerBackdrop class="bg-black/40" />
         <DrawerContent
-          class="h-full w-80 max-w-[85vw] overflow-y-auto rounded-r-3xl bg-white p-4 dark:bg-zinc-950"
+          class="flex max-h-[85dvh] w-full flex-col rounded-t-3xl bg-white pb-[env(safe-area-inset-bottom)] dark:bg-zinc-950"
         >
-          <DrawerTitle class="mb-4 px-3 text-xl font-bold">VHS</DrawerTitle>
-          <DocNav />
+          <DrawerHandle
+            class="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-zinc-300 dark:bg-zinc-700"
+          />
+          <div
+            class="flex shrink-0 items-center justify-between px-4 pt-2 pb-3"
+          >
+            <DrawerTitle class="px-3 text-lg font-bold">Docs</DrawerTitle>
+            <DrawerClose :class="closeClass">Close</DrawerClose>
+          </div>
+          <div class="min-h-0 overflow-y-auto overscroll-contain px-4 pb-6">
+            <DocNav />
+          </div>
         </DrawerContent>
       </Drawer>
     </div>
