@@ -19,9 +19,17 @@ type TestDatabases = {
 };
 
 // The test databases for an app's database URL.
+// The only hosts tests may touch: a typo can't drop a real server's databases.
+const LOCAL_HOSTS = ["localhost", "127.0.0.1", "[::1]"];
+
 type TestDatabasesFromUrlInput = { url: string };
 function testDatabasesFromUrl(input: TestDatabasesFromUrlInput): TestDatabases {
   const parsed = new URL(input.url);
+  if (!LOCAL_HOSTS.includes(parsed.hostname)) {
+    throw new Error(
+      `Tests create and drop databases, so they only run against this machine's Postgres, not ${parsed.hostname}. Point ${TEST_DATABASE_URL_KEY} at localhost.`,
+    );
+  }
   const name = parsed.pathname.slice(1);
   if (!DATABASE_NAME_PATTERN.test(name)) {
     throw new Error(

@@ -5,7 +5,7 @@ import { success } from "../result/index.ts";
 import type { Database } from "./database.ts";
 import { publish } from "./publish.ts";
 import { createServer, jsonFromResult } from "./server.ts";
-import { testServer, type TestServer } from "./test.ts";
+import { testDatabasesFromUrl, testServer, type TestServer } from "./test.ts";
 
 // A tiny API that keeps songs in Postgres, the way an app's routes do.
 const songs = new Hono<{ Variables: { db: Database } }>()
@@ -69,5 +69,23 @@ describe("testServer", () => {
       sql`SELECT title FROM song`,
     );
     expect(found.rows).toEqual([{ title: "Sunday" }]);
+  });
+});
+
+describe("testDatabasesFromUrl", () => {
+  it("names the template and copies after the app's database", () => {
+    const databases = testDatabasesFromUrl({
+      url: "postgres://postgres:postgres@localhost:5432/superbia",
+    });
+    expect(databases.template).toBe("superbia_test");
+    expect(databases.copyPrefix).toBe("superbia_test_");
+  });
+
+  it("refuses a server that isn't this machine", () => {
+    expect(() => {
+      return testDatabasesFromUrl({
+        url: "postgres://admin:secret@db.superbia.example:5432/superbia",
+      });
+    }).toThrow("only run against this machine's Postgres");
   });
 });
