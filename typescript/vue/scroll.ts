@@ -1,8 +1,9 @@
 import type { RouteLocationNormalized } from "vue-router";
 
 // Where a page change leaves the scroll, as a browser does between pages:
-// back and forward return to where you were, a #hash goes to its element, a
-// new page starts at the top, and the same page with a new query stays put.
+// back, forward and a refresh return to where you were, a #hash goes to its
+// element, a new page starts at the top, and so does dropping the #hash. The
+// same page with a new query stays put.
 type ScrollPosition = { top: number; left: number };
 type ScrollTarget = false | ScrollPosition | { el: string; top: number };
 
@@ -37,6 +38,9 @@ function scrollAsBrowsers(
   }
   if (to.hash !== "") {
     return { el: to.hash, top: marginAbove({ hash: to.hash }) };
+  }
+  if (to.path === from.path && from.hash !== "") {
+    return { top: 0, left: 0 }; // from a section back to the page: its top
   }
   if (to.path === from.path) {
     return false;

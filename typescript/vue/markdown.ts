@@ -2,47 +2,32 @@
 // hands its document to MarkdownPage; exported from @veritable/vhs/vue.
 import { MarkdownDocument } from "@comark/vue";
 import type { MarkdownDocument as ComarkDocument } from "comark";
-import {
-  defineComponent,
-  h,
-  resolveComponent,
-  Suspense,
-  type PropType,
-  type VNode,
-} from "vue";
-import { RouterLink } from "vue-router";
+import { defineComponent, h, Suspense, type PropType, type VNode } from "vue";
 import { seoFromFrontmatter } from "./frontmatter.ts";
+import { MarkdownLink } from "./link.ts";
 import { useSeo } from "./seo.ts";
 
-// Whether a link stays in the app: "/song/sunday", not "//cdn" or "https:".
-type IsInAppInput = { href: string };
-function isInApp(input: IsInAppInput): boolean {
-  return input.href.startsWith("/") && !input.href.startsWith("//");
+// One ## heading of a .md page: its text, and the id a link to it uses
+// ("#the-band"). VHS's build lists a page's headings on its route's meta.
+type MarkdownHeading = { id: string; text: string };
+
+// What a .md page's route carries, typed for every app: read it from
+// useRoute().meta. Vue Router extends RouteMeta by merging an interface.
+declare module "vue-router" {
+  // oxlint-disable-next-line typescript/consistent-type-definitions -- only an interface merges
+  interface RouteMeta {
+    title?: string;
+    description?: string;
+    headings?: Array<MarkdownHeading>;
+  }
 }
 
-// A Markdown link: inside the app it's a RouterLink, so clicking switches
-// pages in the browser; anywhere else it's a plain <a>.
-const MarkdownLink = defineComponent({
-  name: "MarkdownLink",
-  inheritAttrs: false,
-  props: { href: { type: String, required: true } },
-  setup(props, { attrs, slots }) {
-    return (): VNode => {
-      if (isInApp({ href: props.href })) {
-        return h(RouterLink, { ...attrs, to: props.href }, slots);
-      }
-      return h("a", { ...attrs, href: props.href }, slots.default?.());
-    };
-  },
-});
-
-// A .md page: its frontmatter as SEO tags, its content in <main>, or in the
-// app's layout component when vhs({ markdown: { layout } }) names one.
+// A .md page: its frontmatter as SEO tags, and its content in <main>. To put
+// it inside a sidebar or a header, wrap <RouterView /> in the app's own Vue.
 const MarkdownPage = defineComponent({
   name: "MarkdownPage",
   props: {
     document: { type: Object as PropType<ComarkDocument>, required: true },
-    layout: { type: String, default: undefined },
   },
   setup(props) {
     useSeo(seoFromFrontmatter({ frontmatter: props.document.frontmatter }));
@@ -57,21 +42,9 @@ const MarkdownPage = defineComponent({
           });
         },
       });
-      if (props.layout === undefined) {
-        return h("main", [content]);
-      }
-      const layout = resolveComponent(props.layout);
-      return h(
-        layout,
-        { frontmatter: props.document.frontmatter },
-        {
-          default: (): VNode => {
-            return content;
-          },
-        },
-      );
+      return h("main", [content]);
     };
   },
 });
 
-export { MarkdownLink, MarkdownPage };
+export { MarkdownLink, MarkdownPage, type MarkdownHeading };

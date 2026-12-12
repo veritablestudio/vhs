@@ -51,11 +51,11 @@ ships to Cloudflare: a web Worker for the pages, and an API Worker for your code
             song.util.ts           logic the server and pages share: slugFromTitle()
             page/index.vue         /song
 
-Each side works alone. `example/superbia` has both: a song domain whose API
+Each side works alone. `examples/superbia` has both: a song domain whose API
 lists songs, a page that loads them with UI SDK's Button and Select, a page
 built per song, an `spa` page (`/rehearsal`), a dynamic `spa` route
 (`/room/:id`) and a 404.
-`example/web-only` is pages alone; `example/api-only` is an API alone.
+`examples/web-only` is pages alone; `examples/api-only` is an API alone.
 
 ### The layout rules
 
@@ -175,15 +175,19 @@ components.
   can build its sidebar or index from `router.getRoutes()`, filtered by the
   domain's path (`/doc/`, `/post/`).
 - Links inside the app are `RouterLink`s, so clicking one doesn't reload.
+  Links to other sites open in a new tab, which screen readers announce.
 - Headings get ids (`#the-setlist`), and code blocks are highlighted at build
   (Shiki, GitHub light and dark), so no highlighter ships to the browser.
 - `::name` renders the component the app registered as `Name` (in
   `createApp`'s `setup`, `app.component("Callout", Callout)`). An alert like
   `> [!NOTE]` renders the app's `Note` component the same way, or a plain
   blockquote if there isn't one.
-- It's wrapped in `<main>`. For a layout of your own, register a component
-  and pass `vhs({ markdown: { layout: "DocLayout" } })`; it gets the
-  `frontmatter` prop and renders `<main>` around its slot.
+- It's wrapped in `<main>`. To put pages inside a sidebar or a header, wrap
+  `<RouterView />` in `app.vue` with your own component: plain Vue, no
+  layout option.
+- Its route's `meta` holds its frontmatter, its `title` (the `#` heading,
+  unless the frontmatter sets one) and its `headings` (each `##` as
+  `{ id, text }`), so a sidebar reads them from `useRoute().meta`.
 - More syntax comes from Comark's plugins: `vhs({ markdown: { plugins: [toc(),
   footnotes()] } })`.
 - `render: spa` in the frontmatter works like `definePage`.
@@ -361,7 +365,7 @@ A page that shows API data asks for it with `useQuery` from
 
 ### Swift
 
-Add a `Package.swift` to the app (see `example/superbia/Package.swift`) and
+Add a `Package.swift` to the app (see `examples/superbia/Package.swift`) and
 VHS writes the Swift side too, beside the TypeScript:
 
 - `<domain>.client.swift`: the same functions, `await song.list()`, each
@@ -476,9 +480,9 @@ helpers.
 ## Develop
 
     pnpm install
-    docker compose -f example/superbia/compose.yaml up -d
-    pnpm vp -C example/superbia run migrate
-    pnpm vp -C example/superbia run seed
+    docker compose -f examples/superbia/compose.yaml up -d
+    pnpm vp -C examples/superbia run migrate
+    pnpm vp -C examples/superbia run seed
     pnpm vp exec tsc --noEmit
     pnpm vp lint
     pnpm vp fmt --check

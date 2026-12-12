@@ -7,7 +7,11 @@ export {
 } from "./app.ts";
 export { useContext } from "./context.ts";
 export { type RenderMode } from "./render.ts";
-export { MarkdownLink, MarkdownPage } from "./markdown.ts";
+export {
+  MarkdownLink,
+  MarkdownPage,
+  type MarkdownHeading,
+} from "./markdown.ts";
 export { useSeo, type UseSeoInput } from "./seo.ts";
 export {
   useQuery,

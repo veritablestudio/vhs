@@ -9,7 +9,7 @@ import type * as VueRouterVite from "vue-router/vite";
 import { prerender } from "./build.ts";
 import { domainPagePath } from "./domain.ts";
 import {
-  frontmatterOf,
+  routeMetaOf,
   markdownPlugin,
   type MarkdownOptions,
 } from "./markdown.ts";
@@ -239,7 +239,7 @@ async function web(
       extendRoute: async (route): Promise<void> => {
         const file = route.component;
         if (file !== undefined && file.endsWith(".md")) {
-          route.addToMeta(await frontmatterOf({ file })); // for sidebars and indexes
+          route.addToMeta(await routeMetaOf({ file })); // title, headings: for sidebars and indexes
         }
         await input.vueRouter?.extendRoute?.(route); // the app's own, if any
       },

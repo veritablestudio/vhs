@@ -36,6 +36,16 @@ describe("scrollAsBrowsers", () => {
     ).toEqual({ top: 0, left: 0 });
   });
 
+  it("goes to the top when a link drops the #hash", () => {
+    expect(
+      scrollAsBrowsers(
+        place({ path: "/doc/start" }),
+        place({ path: "/doc/start", hash: "#make-the-app" }),
+        null,
+      ),
+    ).toEqual({ top: 0, left: 0 });
+  });
+
   it("stays put on the same page with a new query", () => {
     expect(
       scrollAsBrowsers(

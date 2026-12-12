@@ -2,7 +2,7 @@ import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
-import { frontmatterOf, markdownPlugin, pageModule } from "./markdown.ts";
+import { markdownPlugin, pageModule, routeMetaOf } from "./markdown.ts";
 
 // A .md file in a fresh folder, for the plugin to read.
 type MarkdownFileInput = { text: string };
@@ -44,30 +44,51 @@ describe("markdownPlugin", () => {
     );
   });
 
+  it("takes the page's title from its # heading", async () => {
+    const id = await markdownFile({ text: "# About\n\nThe band.\n" });
+    const code = await load({ id });
+    expect(code).toContain('"frontmatter":{"title":"About"}');
+  });
+
   it("leaves every other file alone", async () => {
     expect(await load({ id: "/app/src/app/page/index.vue" })).toBeNull();
   });
 });
 
 describe("pageModule", () => {
-  it("passes the app's layout when it names one", () => {
-    const code = pageModule({ document: { nodes: [] }, layout: "DocLayout" });
-    expect(code).toContain(
-      'return () => h(MarkdownPage, { document, layout: "DocLayout" });',
-    );
+  it("renders the page's document, with nothing around it", () => {
+    const code = pageModule({ document: { nodes: [] } });
+    expect(code).toContain("return () => h(MarkdownPage, { document });");
   });
 });
 
-describe("frontmatterOf", () => {
-  it("reads a .md page's frontmatter for its route's meta", async () => {
+describe("routeMetaOf", () => {
+  it("reads a .md page's frontmatter, title and ## headings", async () => {
     const file = await markdownFile({
-      text: "---\ntitle: About\norder: 2\n---\n\n# About\n",
+      text: "---\norder: 2\n---\n\n# About the band\n\n## The band\n\n### Drums\n\n## The songs\n",
     });
-    expect(await frontmatterOf({ file })).toEqual({ title: "About", order: 2 });
+    expect(await routeMetaOf({ file })).toEqual({
+      order: 2,
+      title: "About the band",
+      headings: [
+        { id: "the-band", text: "The band" },
+        { id: "the-songs", text: "The songs" },
+      ],
+    });
   });
 
-  it("is empty for a page without frontmatter", async () => {
-    const file = await markdownFile({ text: "# About\n" });
-    expect(await frontmatterOf({ file })).toEqual({});
+  it("keeps the frontmatter's own title, for a shorter sidebar label", async () => {
+    const file = await markdownFile({
+      text: "---\ntitle: About\n---\n\n# About the band\n",
+    });
+    expect(await routeMetaOf({ file })).toEqual({
+      title: "About",
+      headings: [],
+    });
+  });
+
+  it("has no title for a page with no frontmatter and no # heading", async () => {
+    const file = await markdownFile({ text: "The band.\n" });
+    expect(await routeMetaOf({ file })).toEqual({ headings: [] });
   });
 });
