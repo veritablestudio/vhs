@@ -1,7 +1,7 @@
 import { defineConfig } from "vite-plus";
 
 // Oxfmt formats (80 wide, vertical objects stay vertical); Oxlint lints.
-// Tests use the local Postgres (example/superbia/compose.yaml): VHS's own
+// Tests use the local Postgres (examples/superbia/compose.yaml): VHS's own
 // copy its template from "vhs"; each example runs its tests in its folder.
 // The compiler drops /// references, so @veritable/vhs/hono gets its
 // virtual:vhs/routes types back here.
@@ -38,7 +38,7 @@ export default defineConfig({
     banner: routesTypesReference,
   },
   test: {
-    exclude: ["**/node_modules/**", "example/**", "docs/**"],
+    exclude: ["**/node_modules/**", "examples/**", "docs/**"],
     globalSetup: ["./typescript/vite/database.setup.ts"],
     env: {
       VHS_DATABASE_URL: "postgres://postgres:postgres@localhost:5432/vhs",

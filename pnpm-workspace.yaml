@@ -1,5 +1,5 @@
 packages:
-  - example/*
+  - examples/*
   - docs
 
 # Nothing newer than two weeks installs (in minutes).

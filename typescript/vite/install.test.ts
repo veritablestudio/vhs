@@ -12,11 +12,11 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 
-// VHS as npm ships it: packed, then installed into a copy of superbia outside
-// this repo, so nothing links back to the TypeScript source. A package that
-// only works linked fails here, before it can be published.
+// VHS as npm ships it: packed once, then installed into copies of the
+// examples outside this repo, so nothing links back to the TypeScript source
+// or this repo's pnpm settings. A package that only works linked fails here,
+// before it can be published.
 const ROOT = join(import.meta.dirname, "../..");
-const APP = join(ROOT, "example/superbia");
 const SKIPPED = ["node_modules", ".cloudflare", ".wrangler", "dist"];
 
 // Without the test runner's NODE_ENV and VITEST, as a person's shell would be.
@@ -43,51 +43,63 @@ function run(input: RunInput): string {
   });
 }
 
+let folder = "";
+let tarball = "";
+
+beforeAll(async (): Promise<void> => {
+  folder = await mkdtemp(join(tmpdir(), "vhs-install-"));
+  run({
+    cwd: ROOT,
+    command: "pnpm",
+    args: ["pack", "--pack-destination", folder], // runs vp pack first
+  });
+  const packed = (await readdir(folder)).find((name: string): boolean => {
+    return name.endsWith(".tgz");
+  });
+  tarball = join(folder, String(packed));
+}, 300_000);
+
+afterAll(async (): Promise<void> => {
+  await rm(folder, { recursive: true, force: true });
+});
+
+// Copies an example out of the repo, its VHS pointed at the tarball. Returns
+// the copy's folder.
+type CopyExampleInput = { name: string };
+async function copyExample(input: CopyExampleInput): Promise<string> {
+  const app = join(folder, input.name);
+  await cp(join(ROOT, "examples", input.name), app, {
+    recursive: true,
+    filter: (source: string): boolean => {
+      return !SKIPPED.includes(basename(source));
+    },
+  });
+  const manifest = JSON.parse(
+    await readFile(join(app, "package.json"), "utf8"),
+  ) as {
+    dependencies: Record<string, string>;
+    packageManager?: string;
+  };
+  manifest.dependencies["@veritable/vhs"] = `file:${tarball}`;
+  manifest.packageManager = "pnpm@12.11.2";
+  await writeFile(
+    join(app, "package.json"),
+    `${JSON.stringify(manifest, undefined, 2)}\n`,
+  );
+  return app;
+}
+
 describe("VHS installed from its npm tarball (a copy of superbia)", () => {
-  let folder = "";
   let app = "";
 
+  // With this repo's pnpm settings, so superbia's pinned packages install.
   beforeAll(async (): Promise<void> => {
-    folder = await mkdtemp(join(tmpdir(), "vhs-install-"));
-    app = join(folder, "superbia");
-    run({
-      cwd: ROOT,
-      command: "pnpm",
-      args: ["pack", "--pack-destination", folder], // runs vp pack first
-    });
-    const packed = (await readdir(folder)).find((name: string): boolean => {
-      return name.endsWith(".tgz");
-    });
-    const tarball = join(folder, String(packed));
-
-    await cp(APP, app, {
-      recursive: true,
-      filter: (source: string): boolean => {
-        return !SKIPPED.includes(basename(source));
-      },
-    });
-    const manifest = JSON.parse(
-      await readFile(join(app, "package.json"), "utf8"),
-    ) as {
-      dependencies: Record<string, string>;
-      packageManager?: string;
-    };
-    manifest.dependencies["@veritable/vhs"] = `file:${tarball}`;
-    manifest.packageManager = "pnpm@12.11.2";
-    await writeFile(
-      join(app, "package.json"),
-      `${JSON.stringify(manifest, undefined, 2)}\n`,
-    );
+    app = await copyExample({ name: "superbia" });
     const workspace = await readFile(join(ROOT, "pnpm-workspace.yaml"), "utf8");
     const settings = workspace.slice(workspace.indexOf("# Nothing newer")); // no packages: list
     await writeFile(join(app, "pnpm-workspace.yaml"), settings);
-
     run({ cwd: app, command: "pnpm", args: ["install"] });
   }, 300_000);
-
-  afterAll(async (): Promise<void> => {
-    await rm(folder, { recursive: true, force: true });
-  });
 
   it("ships compiled JavaScript, not the TypeScript source", async () => {
     const installed = join(app, "node_modules/@veritable/vhs");
@@ -185,6 +197,36 @@ describe("VHS installed from its npm tarball (a copy of superbia)", () => {
   }, 120_000);
 
   it("builds the app's pages and Workers", async () => {
+    run({ cwd: app, command: "pnpm", args: ["vp", "build"] });
+    const workers = join(app, ".cloudflare/output/v1/workers");
+    await access(join(workers, "default/assets/index.html"));
+  }, 180_000);
+});
+
+// A new person's first app: only what "Get started" says to do, with none of
+// this repo's pnpm settings. If they'd hit a wall installing, so does this.
+describe("VHS installed fresh, as Get started says (a copy of web-only)", () => {
+  let app = "";
+
+  beforeAll(async (): Promise<void> => {
+    app = await copyExample({ name: "web-only" });
+    // Get started's one pnpm setting, word for word.
+    await writeFile(
+      join(app, "pnpm-workspace.yaml"),
+      "allowBuilds:\n  workerd: true\n",
+    );
+    run({ cwd: app, command: "pnpm", args: ["install"] });
+  }, 300_000);
+
+  it("typechecks the app against the published types", () => {
+    run({
+      cwd: app,
+      command: "pnpm",
+      args: ["vp", "exec", "vue-tsc", "--noEmit"],
+    });
+  }, 120_000);
+
+  it("builds the app's pages and Worker", async () => {
     run({ cwd: app, command: "pnpm", args: ["vp", "build"] });
     const workers = join(app, ".cloudflare/output/v1/workers");
     await access(join(workers, "default/assets/index.html"));

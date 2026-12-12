@@ -304,7 +304,7 @@ importers:
         specifier: 3.3.14
         version: 3.3.14(typescript@6.0.3)
 
-  example/api-only:
+  examples/api-only:
     dependencies:
       '@veritable/vhs':
         specifier: workspace:*
@@ -335,7 +335,7 @@ importers:
         specifier: 1.4.0
         version: 1.4.0(@types/node@24.19.2)(@vitest/ui@5.0.5)(@volar/typescript@2.4.30(typescript@6.0.3))(@vue/language-core@3.3.14)(esbuild@0.28.2)(jiti@2.7.0)(jsdom@31.0.1)(terser@5.51.4)(typescript@6.0.3)(vue-tsc@3.3.14(typescript@6.0.3))
 
-  example/superbia:
+  examples/superbia:
     dependencies:
       '@hono/zod-validator':
         specifier: 0.9.1
@@ -414,7 +414,7 @@ importers:
         specifier: 3.3.14
         version: 3.3.14(typescript@6.0.3)
 
-  example/web-only:
+  examples/web-only:
     dependencies:
       '@ui-sdk/core':
         specifier: 0.1.0-beta.24

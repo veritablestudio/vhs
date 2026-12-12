@@ -34,16 +34,16 @@ jobs:
       - run: pnpm vp lint
       - run: pnpm vp fmt --check
       # Superbia's tables and demo songs, which its build prerenders
-      - run: pnpm vp -C example/superbia run migrate
-      - run: pnpm vp -C example/superbia run seed
+      - run: pnpm vp -C examples/superbia run migrate
+      - run: pnpm vp -C examples/superbia run seed
       - run: pnpm vp test
-      - run: pnpm vp -C example/superbia test
+      - run: pnpm vp -C examples/superbia test
       # After the tests build the examples (writing their generated types)
-      - run: pnpm vp -C example/superbia exec vue-tsc --noEmit
-      - run: pnpm vp -C example/web-only exec vue-tsc --noEmit
-      - run: pnpm vp -C example/api-only exec tsc --noEmit
+      - run: pnpm vp -C examples/superbia exec vue-tsc --noEmit
+      - run: pnpm vp -C examples/web-only exec vue-tsc --noEmit
+      - run: pnpm vp -C examples/api-only exec tsc --noEmit
       # The Swift runtime, and superbia's generated Swift, compile and pass
       - run: swift test
-      - run: swift build --package-path example/superbia
+      - run: swift build --package-path examples/superbia
       # Generated files (clients, route types) must be committed as built
       - run: git diff --exit-code

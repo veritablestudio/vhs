@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 // the prerender Worker in workerd), then `vp preview`, which runs the built
 // Workers in workerd, Cloudflare's runtime. superbia has both sides;
 // web-only and api-only keep each side working alone.
-const EXAMPLE = join(import.meta.dirname, "../../example");
+const EXAMPLE = join(import.meta.dirname, "../../examples");
 const APP = join(EXAMPLE, "superbia");
 const OUTPUT = join(APP, ".cloudflare/output/v1/workers");
 const CLIENT = join(OUTPUT, "default/assets");
@@ -238,7 +238,7 @@ describe("the Worker", () => {
   });
 });
 
-describe("a web app alone (example/web-only)", () => {
+describe("a web app alone (examples/web-only)", () => {
   const origin = "http://localhost:4891";
   let server: ChildProcess | undefined = undefined;
 
@@ -285,7 +285,7 @@ describe("VHS's docs (docs/)", () => {
     const response = await fetch(origin + "/");
     expect(response.status).toBe(200);
     const html = await response.text();
-    expect(html).toContain("Vue, Hono and Swift on Cloudflare · VHS");
+    expect(html).toContain("<title>VHS</title>");
     // A Button with `to` is a real link, so it opens in a new tab and works
     // before the page's JavaScript loads.
     expect(html).toMatch(
@@ -316,7 +316,7 @@ describe("VHS's docs (docs/)", () => {
   });
 });
 
-describe("an API alone (example/api-only)", () => {
+describe("an API alone (examples/api-only)", () => {
   const origin = "http://localhost:4892";
   let server: ChildProcess | undefined = undefined;
 
@@ -347,7 +347,7 @@ describe("an API alone (example/api-only)", () => {
   });
 });
 
-describe("vp dev, while a domain is added (example/superbia)", () => {
+describe("vp dev, while a domain is added (examples/superbia)", () => {
   const origin = "http://localhost:4893";
   const domain = join(APP, "src/domain/encore");
   let server: ChildProcess | undefined = undefined;
