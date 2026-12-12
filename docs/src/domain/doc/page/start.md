@@ -1,5 +1,4 @@
 ---
-title: Get started
 description: Make a VHS app from nothing, run it, and ship it to Cloudflare.
 group: Start
 order: 1
@@ -15,6 +14,19 @@ You need Node 24 or newer and pnpm.
 ```bash
 mkdir my-app && cd my-app
 pnpm init
+```
+
+pnpm runs a package's install script only if you allow it. Cloudflare's
+runtime, workerd, needs its own to check its binary, so allow it first:
+
+```yaml [pnpm-workspace.yaml]
+allowBuilds:
+  workerd: true
+```
+
+Then add VHS and the tools it builds with:
+
+```bash
 pnpm add @veritable/vhs vue vue-router @unhead/vue @ui-sdk/vue @ui-sdk/core
 pnpm add -D vite-plus vite@npm:@voidzero-dev/vite-plus-core @vitejs/plugin-vue \
   tailwindcss @tailwindcss/vite typescript vue-tsc @types/node \
@@ -27,8 +39,7 @@ In `package.json`, set `"type": "module"`.
 
 A web app is these eight files. Each one is a file you already know.
 
-```ts
-// vite.config.ts
+```ts [vite.config.ts]
 import { vhs } from "@veritable/vhs/vite";
 import { defineConfig } from "vite-plus";
 
@@ -37,8 +48,7 @@ export default defineConfig({
 });
 ```
 
-```ts
-// cloudflare.config.ts
+```ts [cloudflare.config.ts]
 import { bindings, defineConfig } from "cf/config";
 
 export default defineConfig({
@@ -52,8 +62,7 @@ export default defineConfig({
 });
 ```
 
-```html
-<!-- index.html -->
+```html [index.html]
 <!doctype html>
 <html lang="en">
   <head>
@@ -66,8 +75,7 @@ export default defineConfig({
 </html>
 ```
 
-```json
-// tsconfig.json
+```json [tsconfig.json]
 {
   "compilerOptions": {
     "target": "ES2022",
@@ -85,8 +93,7 @@ export default defineConfig({
 }
 ```
 
-```ts
-// src/app/main.ts
+```ts [src/app/main.ts]
 import { createApp } from "@veritable/vhs/vue";
 import App from "./app.vue";
 import "../ui/ui.css";
@@ -94,8 +101,7 @@ import "../ui/ui.css";
 export default createApp({ app: App });
 ```
 
-```vue
-<!-- src/app/app.vue -->
+```vue [src/app/app.vue]
 <script setup lang="ts">
 import { useSeo } from "@veritable/vhs/vue";
 
@@ -107,8 +113,7 @@ useSeo({ siteName: "My app", titleTemplate: "%s · My app" });
 </template>
 ```
 
-```vue
-<!-- src/app/page/index.vue -->
+```vue [src/app/page/index.vue]
 <script setup lang="ts">
 import Welcome from "@veritable/vhs/Welcome.vue";
 import { useSeo } from "@veritable/vhs/vue";
@@ -121,8 +126,7 @@ useSeo({ title: "Home" });
 </template>
 ```
 
-```css
-/* src/ui/ui.css */
+```css [src/ui/ui.css]
 @import "@veritable/vhs/ui.css";
 
 @theme {

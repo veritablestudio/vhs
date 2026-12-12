@@ -1,5 +1,4 @@
 ---
-title: Clients
 description: The TypeScript and Swift functions VHS writes from your routes.
 group: Build
 order: 5

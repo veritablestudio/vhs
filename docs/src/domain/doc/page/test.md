@@ -1,5 +1,4 @@
 ---
-title: Tests
 description: Test the API inside workerd, each file on its own database.
 group: Build
 order: 8
@@ -10,8 +9,7 @@ order: 8
 Tests call your real API, running in workerd like production, on a database
 of their own.
 
-```ts
-// src/domain/song/song.test.ts
+```ts [src/domain/song/song.test.ts]
 import { testServer, type TestServer } from "@veritable/vhs/hono/test";
 import { afterAll, beforeAll, expect, it } from "vite-plus/test";
 import server from "../../app/api.worker.ts";

@@ -1,5 +1,4 @@
 ---
-title: Data on pages
 description: Load API data into a page with useQuery, built in and kept fresh.
 group: Build
 order: 6

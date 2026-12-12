@@ -1,5 +1,4 @@
 ---
-title: Pages
 description: Vue and Markdown pages, how they're built, and their SEO.
 group: Build
 order: 3
@@ -55,8 +54,7 @@ An `spa` page with a parameter, like `/room/:id`, needs no list. Any id works.
 
 A catch-all page that lists `/404` becomes the site's 404:
 
-```vue
-<!-- src/app/page/[...notFound].vue -->
+```vue [src/app/page/[...notFound].vue]
 <script setup lang="ts">
 definePage({ meta: { paths: () => ["/404"] } });
 </script>
@@ -80,12 +78,11 @@ the build writes `sitemap.xml` and `robots.txt` from your `siteUrl`.
 
 ## Markdown pages
 
-A `.md` page is for anything that's mostly words. Its frontmatter sets its
-title and description:
+A `.md` page is for anything that's mostly words. Its `#` heading is its
+title, and its frontmatter sets its description:
 
 ```md
 ---
-title: About
 description: How Superbia is made.
 ---
 
@@ -94,7 +91,12 @@ description: How Superbia is made.
 See [Sunday](/song/sunday).
 ```
 
-- Links to your own pages don't reload the page.
+The title shows in the browser tab, in search results and in `meta.title`.
+To use a shorter one there, set `title` in the frontmatter; the page still
+shows its `#` heading.
+
+- Links to your own pages don't reload the page. Links to other sites open
+  in a new tab.
 - Code blocks are highlighted when the page is built, so no highlighter is
   sent to the browser.
 - Each `##`, `###` and `####` heading gets an id and links to itself.
@@ -103,14 +105,19 @@ See [Sunday](/song/sunday).
 - Every frontmatter field ends up in the route's `meta`. These docs build
   their sidebar from `title`, `group` and `order`.
 
-To wrap Markdown pages in your own layout, register a component and pass
-`vhs({ markdown: { layout: "DocLayout" } })`.
+A Markdown page renders as `<main>`. To put pages inside a sidebar or a
+header, wrap `<RouterView />` in `app.vue` with your own component: plain
+Vue, so it stays on screen while only the page changes. Its route's `meta`
+holds the page's `title` and `headings`, each `##` as `{ id, text }`, so a
+sidebar reads them from `useRoute().meta`. These docs list the headings
+under the open page.
 
 ## Scrolling
 
 Pages scroll the way a normal website does. A new page starts at the top,
-back and forward return to where you were, and a link to `#a-heading` lands
-on that heading, below a sticky header if there is one.
+back, forward and a refresh return to where you were, and a link to
+`#a-heading` lands on that heading, below a sticky header if there is one.
+A link from `#a-heading` back to its page goes to the top.
 
 To change that, pass your own `scrollBehavior` to `createApp`.
 

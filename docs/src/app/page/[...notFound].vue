@@ -18,7 +18,7 @@ useSeo({ title: "Not found" });
 
 <template>
   <DocHeader />
-  <main class="mx-auto max-w-lg px-4 py-16 md:px-6">
+  <main class="mx-auto max-w-4xl px-4 py-16 md:px-6">
     <h1 class="text-4xl font-bold">Not found</h1>
     <Button variant="primary" size="lg" to="/" class="mt-6">Go home</Button>
   </main>

@@ -1,5 +1,4 @@
 ---
-title: Commands and deploy
 description: Every command, shipping to Cloudflare, and your own domain.
 group: Ship
 order: 10

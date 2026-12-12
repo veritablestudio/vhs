@@ -1,5 +1,4 @@
 ---
-title: What's built
 description: What VHS does today, what's next, and what comes later.
 group: Project
 order: 99

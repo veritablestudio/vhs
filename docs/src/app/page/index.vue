@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import Button from "../../ui/component/Button.vue";
+import CodeFrame from "../../ui/component/CodeFrame.vue";
 import DocHeader from "../../ui/component/DocHeader.vue";
 import SiteFooter from "../../ui/component/SiteFooter.vue";
 import StackLine from "../../ui/component/StackLine.vue";
@@ -15,14 +16,15 @@ const DOMAIN_FILES = [
   { name: "  page/index.vue", note: "the page, at /song" },
 ];
 
-// The same call from both sides, as the generated clients spell it.
+// The same call from both sides, as the generated clients spell it, each
+// titled with the file it would sit in.
 const CALLS = [
   {
-    where: "In a Vue page",
+    file: "src/domain/song/page/[slug].vue",
     code: 'const result = await song.read({ slug: "sunday" });',
   },
   {
-    where: "In the iOS app",
+    file: "SongView.swift",
     code: 'let result = await song.read(slug: "sunday")',
   },
 ];
@@ -56,91 +58,90 @@ const FEATURES = [
 ];
 </script>
 
-<!-- One narrow column, read top to bottom, the same on a phone. -->
+<!-- Read top to bottom, the same on a phone, across the site's width (4xl).
+     Paragraphs stop sooner, at a doc's text width (2xl), so lines stay easy to
+     read. The hero uses the type scale every page does: 4xl title, 16px
+     intro, 24px between. -->
 <template>
   <DocHeader />
-  <main class="mx-auto max-w-2xl px-4 md:px-6">
-    <section class="py-20 md:py-28">
-      <h1 class="text-5xl font-bold tracking-tight md:text-6xl">
+  <main class="mx-auto max-w-4xl px-4 md:px-6">
+    <section class="pt-12 pb-20 md:pt-20">
+      <h1 class="text-4xl font-bold tracking-tight">
         Vue, Hono and Swift on Cloudflare
       </h1>
-      <p class="mt-6 text-lg text-zinc-600 dark:text-zinc-400">
+      <p class="mt-6 max-w-2xl text-zinc-700 dark:text-zinc-300">
         VHS is a toolkit for building a website, an API and an iOS app together.
         You write normal Vue, Hono and Swift. VHS generates the code that
         connects them and deploys everything to Cloudflare.
       </p>
-      <div class="mt-10 flex flex-wrap gap-3">
+      <div class="mt-8 flex flex-wrap gap-3">
         <Button variant="primary" size="lg" to="/doc/start">Get started</Button>
         <Button size="lg" to="/doc/status">What's built</Button>
       </div>
-      <p class="mt-8 font-mono text-zinc-500">
-        <span class="text-primary-ink">$</span> pnpm add @veritable/vhs<span
-          class="blink ml-1 inline-block h-5 w-2 translate-y-1 bg-primary"
-          aria-hidden="true"
-        />
-      </p>
+      <!-- A command like any other, so it copies. The $ is drawn by CSS, so
+           Copy leaves it out and the paste just works. -->
+      <CodeFrame copy class="mt-8">
+        <p
+          class="whitespace-nowrap before:mr-2 before:text-primary-ink before:content-['$']"
+        >
+          pnpm add @veritable/vhs<span
+            class="blink ml-1 inline-block h-5 w-2 translate-y-1 bg-primary"
+            aria-hidden="true"
+          />
+        </p>
+      </CodeFrame>
     </section>
 
     <section class="border-t border-zinc-200 py-16 dark:border-zinc-800">
-      <h2 class="text-2xl font-bold tracking-tight">
+      <h2 class="text-2xl font-bold">
         Your pages and your app use the same API
       </h2>
-      <p class="mt-3 text-zinc-600 dark:text-zinc-400">
+      <p class="mt-3 max-w-2xl text-zinc-700 dark:text-zinc-300">
         You write your API routes once, in Hono. VHS reads them and generates a
         TypeScript client for your Vue pages and a Swift client for your iOS
         app. Change a route, and both clients update when you save.
       </p>
       <StackLine class="mt-10" />
       <div class="mt-10 grid gap-3">
-        <!-- Like a docs code block: the card clips its corners, and the code
-             scrolls edge to edge, so the scrollbar sits on the card's bottom. -->
-        <div
+        <CodeFrame
           v-for="call in CALLS"
-          :key="call.where"
-          class="min-w-0 overflow-hidden rounded-3xl bg-zinc-100 dark:bg-zinc-900"
+          :key="call.file"
+          :title="call.file"
+          copy
         >
-          <p class="px-5 pt-4 text-zinc-500">{{ call.where }}</p>
-          <pre
-            class="code-scroll overflow-x-auto px-5 pt-1 pb-4 font-mono"
-          ><code>{{ call.code }}</code></pre>
-        </div>
+          <pre><code>{{ call.code }}</code></pre>
+        </CodeFrame>
       </div>
     </section>
 
     <section class="border-t border-zinc-200 py-16 dark:border-zinc-800">
-      <h2 class="text-2xl font-bold tracking-tight">
-        Code is grouped by feature
-      </h2>
-      <p class="mt-3 text-zinc-600 dark:text-zinc-400">
+      <h2 class="text-2xl font-bold">Code is grouped by feature</h2>
+      <p class="mt-3 max-w-2xl text-zinc-700 dark:text-zinc-300">
         Everything for songs lives in one folder: the types, the logic, the API
         routes and the page. You write four files, and VHS generates the two
         clients.
       </p>
-      <div
-        class="mt-8 min-w-0 overflow-hidden rounded-3xl bg-zinc-100 dark:bg-zinc-900"
-      >
-        <div class="code-scroll overflow-x-auto p-5 font-mono">
-          <!-- As wide as the longest line, so a narrow screen scrolls it. -->
-          <div class="w-max min-w-full">
-            <div
-              v-for="file in DOMAIN_FILES"
-              :key="file.name"
-              class="flex justify-between gap-6 py-0.5 whitespace-pre"
-            >
-              <span>{{ file.name }}</span>
-              <span class="text-zinc-500">{{ file.note }}</span>
-            </div>
+      <CodeFrame title="src/domain/" class="mt-8">
+        <!-- As wide as the longest line, so a narrow screen scrolls it. -->
+        <div class="w-max min-w-full">
+          <div
+            v-for="file in DOMAIN_FILES"
+            :key="file.name"
+            class="flex justify-between gap-6 py-0.5 whitespace-pre"
+          >
+            <span>{{ file.name }}</span>
+            <span class="text-zinc-500">{{ file.note }}</span>
           </div>
         </div>
-      </div>
+      </CodeFrame>
     </section>
 
     <section class="border-t border-zinc-200 py-16 dark:border-zinc-800">
-      <h2 class="text-2xl font-bold tracking-tight">What works today</h2>
+      <h2 class="text-2xl font-bold">What works today</h2>
       <dl class="mt-6 divide-y divide-zinc-200 dark:divide-zinc-800">
         <div v-for="feature in FEATURES" :key="feature.title" class="py-5">
           <dt class="font-semibold">{{ feature.title }}</dt>
-          <dd class="mt-1 text-zinc-600 dark:text-zinc-400">
+          <dd class="mt-1 max-w-2xl text-zinc-700 dark:text-zinc-300">
             {{ feature.text }}
           </dd>
         </div>
@@ -151,8 +152,8 @@ const FEATURES = [
       class="flex flex-col items-start gap-6 border-t border-zinc-200 py-20 dark:border-zinc-800"
     >
       <div>
-        <h2 class="text-2xl font-bold tracking-tight">Try it</h2>
-        <p class="mt-3 text-zinc-600 dark:text-zinc-400">
+        <h2 class="text-2xl font-bold">Try it</h2>
+        <p class="mt-3 max-w-2xl text-zinc-700 dark:text-zinc-300">
           A new app is eight files. The guide walks through each one.
         </p>
       </div>

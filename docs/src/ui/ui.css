@@ -22,11 +22,18 @@
   --text-sm--line-height: 1.5rem;
   --text-base: 1rem;
   --text-base--line-height: 1.75rem;
+  /* The one exception to the floor: code. Monospace letters are wider and
+     taller than body text's, so at 16px code reads a size bigger; at 0.9rem
+     it looks the same size as the text around it. Inline code does the same
+     with 0.9em, so it also shrinks inside a heading. */
+  --text-code: 0.9rem;
+  --text-code--line-height: 1.5rem;
 }
 
 @layer base {
   html {
     font-variation-settings: "ROND" 25; /* a hint of softness on precise shapes */
+    -webkit-tap-highlight-color: transparent; /* the blue bar is the tap's feedback, not a gray box */
   }
   .dark {
     --color-primary-ink: #4d8bff; /* on black, neon reads fine */
@@ -34,24 +41,87 @@
   body {
     @apply bg-white text-base text-zinc-900 antialiased dark:bg-black dark:text-zinc-100;
   }
+  /* One focus ring everywhere: blue, 2px, softly rounded. Things with their
+     own rounding (pills, buttons) keep theirs. */
+  :focus-visible {
+    outline: 2px solid var(--color-primary-ink);
+    outline-offset: 2px;
+    border-radius: 0.375rem;
+  }
+  /* 99%, not solid: Safari makes a solid selection color see-through on its
+     own, which turns neon into a dull navy on black. At 99% it leaves it. */
+  ::selection {
+    @apply bg-primary/99 text-on-primary;
+  }
 }
 
-/* A doc page's Markdown: plain elements, so they get their spacing here. */
+/* A link in a doc's text: the words keep their color, and a bar drawn under
+   them fills in blue from left to right on hover over a faint one at rest. */
 @layer components {
+  .doc :is(p, li, td) a {
+    --link-fill: 0%;
+    --link-rest: color-mix(in oklab, var(--color-primary-ink) 30%, transparent);
+    @apply font-medium break-words text-zinc-900 dark:text-zinc-100;
+    background-image:
+      linear-gradient(var(--color-primary-ink), var(--color-primary-ink)),
+      linear-gradient(var(--link-rest), var(--link-rest));
+    background-size:
+      var(--link-fill) 2px,
+      100% 2px;
+    background-position: 0 100%;
+    background-repeat: no-repeat;
+    padding-bottom: 1px;
+    transition: background-size 300ms ease-out;
+  }
+  /* Light blue fades more on black than dark blue does on white. */
+  .dark .doc :is(p, li, td) a {
+    --link-rest: color-mix(in oklab, var(--color-primary-ink) 45%, transparent);
+  }
+  @media (hover: hover) {
+    .doc :is(p, li, td) a:hover {
+      --link-fill: 100%;
+    }
+  }
+  /* While pressed, on any device: the bar fills at once, so a tap on a phone
+     shows before the page changes. */
+  .doc :is(p, li, td) a:active {
+    --link-fill: 100%;
+    transition: none;
+  }
+  /* On a touch screen the bar snaps on and off, never slides. */
+  @media (hover: none), (prefers-reduced-motion: reduce) {
+    .doc :is(p, li, td) a {
+      transition: none;
+    }
+  }
+}
+
+/* A doc page's Markdown: plain elements, so they get their spacing and type
+   here. Text in gray, headings and bold in full ink, all at 16px but h1 and
+   h2. Every heading gets 12px below, so it sits with the text it introduces.
+   Above: 48px before a section (##), 32px before anything smaller. */
+@layer components {
+  .doc {
+    @apply text-zinc-700 dark:text-zinc-300;
+  }
   .doc h1 {
-    @apply mb-4 text-3xl font-bold tracking-tight;
+    @apply mb-6 text-4xl font-bold tracking-tight text-zinc-900 dark:text-zinc-100;
   }
   .doc h2 {
-    @apply mt-8 mb-2 text-xl font-bold;
+    @apply mt-12 mb-3 text-2xl font-bold text-zinc-900 dark:text-zinc-100;
   }
   .doc h3 {
-    @apply mt-6 mb-2 text-lg font-semibold;
+    @apply mt-8 mb-3 font-semibold text-zinc-900 dark:text-zinc-100;
+  }
+  .doc h4 {
+    @apply mt-8 mb-3 font-semibold text-zinc-500;
   }
   .doc p,
   .doc ul,
   .doc ol,
+  .doc blockquote,
   .doc table {
-    @apply my-4;
+    @apply my-5;
   }
   .doc ul {
     @apply list-disc pl-6;
@@ -60,10 +130,24 @@
     @apply list-decimal pl-6;
   }
   .doc li {
-    @apply my-1.5;
+    @apply my-2;
   }
-  .doc a {
-    @apply font-medium underline decoration-primary-ink decoration-2 underline-offset-4;
+  .doc strong {
+    @apply font-semibold text-zinc-900 dark:text-zinc-100;
+  }
+  .doc blockquote {
+    @apply border-l-2 border-primary-ink pl-4 italic;
+  }
+  /* Images get 32px above and below, set on the paragraph Markdown wraps
+     them in, so it never stacks with the image's own space. */
+  .doc img {
+    @apply block w-full rounded-2xl border border-zinc-200 dark:border-zinc-800;
+  }
+  .doc p:has(img) {
+    @apply my-8;
+  }
+  .doc hr {
+    @apply my-12 border-zinc-200 dark:border-zinc-800;
   }
   /* A heading scrolled to by its #id lands below the sticky header. */
   .doc :is(h1, h2, h3, h4)[id] {
@@ -95,12 +179,30 @@
   .dark .code-scroll {
     scrollbar-color: var(--color-zinc-700) transparent;
   }
+  /* The sidebar scrolls without a scrollbar, like a phone's lists. Its
+     bottom edge fades out instead, the cue that there's more below; the
+     sidebar's own bottom padding sits under the fade, so its last link
+     shows clearly once scrolled to the end. */
+  .sidebar-scroll {
+    scrollbar-width: none;
+    mask-image: linear-gradient(
+      to bottom,
+      black calc(100% - 2rem),
+      transparent
+    );
+  }
+  .sidebar-scroll::-webkit-scrollbar {
+    display: none; /* Safari before 18.2 */
+  }
   .doc table {
     @apply block overflow-x-auto;
   }
   .doc th,
   .doc td {
     @apply border-b border-zinc-200 px-3 py-2 text-left dark:border-zinc-800;
+  }
+  .doc th {
+    @apply font-semibold text-zinc-900 dark:text-zinc-100;
   }
 }
 

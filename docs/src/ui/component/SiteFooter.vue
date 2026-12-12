@@ -1,7 +1,21 @@
-<!-- The foot of every page: what VHS is, who makes it, its links, and
-     VERITABLE spread across its width. -->
+<!-- The foot of every page: what VHS is, its links, and at the very bottom
+     the line every Veritable site ends with. Across the site's width, or
+     under a doc's text, so it never runs under the sidebar. -->
 <script setup lang="ts">
-const LETTERS = "VERITABLE".split("");
+import { computed } from "vue";
+
+type SiteFooterInput = { inColumn?: boolean };
+const props = withDefaults(defineProps<SiteFooterInput>(), {
+  inColumn: false,
+});
+
+// Its own width and padding across the site; in a doc's column, the column's.
+const container = computed((): string => {
+  if (props.inColumn) {
+    return "";
+  }
+  return "mx-auto max-w-4xl px-4 md:px-6";
+});
 
 const LINKS = [
   { label: "Get started", to: "/doc/start" },
@@ -16,9 +30,11 @@ const OUTSIDE_LINKS = [
 
 <template>
   <footer data-no-md class="border-t border-zinc-200 dark:border-zinc-800">
-    <div class="mx-auto max-w-2xl px-4 pt-12 pb-16 md:px-6">
+    <div :class="[container, 'pt-12 pb-16']">
       <p class="font-bold">VHS</p>
-      <p class="text-zinc-500">Vue, Hono and Swift on Cloudflare.</p>
+      <p class="text-zinc-500">
+        Vue, Hono and Swift on Cloudflare. Open source, MIT licensed.
+      </p>
       <nav class="mt-8 flex flex-col items-start gap-2 text-zinc-500">
         <RouterLink
           v-for="link in LINKS"
@@ -37,17 +53,11 @@ const OUTSIDE_LINKS = [
           {{ link.label }}
         </a>
       </nav>
-      <p class="mt-8 text-zinc-500">© 2026 Veritable Studio. MIT licensed.</p>
     </div>
-    <!-- VERITABLE in small letters, spread from the footer's left edge to its
-         right, just above the bottom of the page. -->
-    <p
-      class="mx-auto flex max-w-2xl justify-between px-4 pb-3 font-medium text-zinc-400 md:px-6 dark:text-zinc-600"
-      aria-label="Veritable"
-    >
-      <span v-for="(letter, index) in LETTERS" :key="index" aria-hidden="true">
-        {{ letter }}
-      </span>
-    </p>
+    <!-- The strip every Veritable site ends with, the same everywhere: above
+         it is the site's own. -->
+    <div class="border-t border-zinc-200 dark:border-zinc-800">
+      <p :class="[container, 'py-6 text-zinc-500']">© 2026 Veritable</p>
+    </div>
   </footer>
 </template>

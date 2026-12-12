@@ -1,5 +1,4 @@
 ---
-title: The API
 description: Hono routes per domain, services, Result, and who is asking.
 group: Build
 order: 4
@@ -13,8 +12,8 @@ name.
 
 ## A route file
 
-```ts
-// src/domain/song/song.route.ts, at /api/song
+```ts [src/domain/song/song.route.ts]
+// Served at /api/song
 import { zValidator } from "@hono/zod-validator";
 import { badRequestOnInvalid, jsonFromResult } from "@veritable/vhs/hono";
 import { Hono } from "hono";
@@ -52,8 +51,7 @@ service function, and sends back what that function returns.
 A service is where the logic lives. Each function takes the database, who is
 asking, and its input, and returns a `Result`:
 
-```ts
-// src/domain/song/song.service.ts
+```ts [src/domain/song/song.service.ts]
 async function read({
   db,
   input,
@@ -92,8 +90,7 @@ caller handle them.
 
 ## The API Worker
 
-```ts
-// src/app/api.worker.ts
+```ts [src/app/api.worker.ts]
 import { createServer } from "@veritable/vhs/hono";
 import { routes } from "virtual:vhs/routes";
 import { GUEST, type Context } from "./context.ts";

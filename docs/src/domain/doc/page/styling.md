@@ -1,5 +1,4 @@
 ---
-title: Styling
 description: Tailwind, your colors, and your own components on UI SDK.
 group: Build
 order: 9
@@ -13,8 +12,7 @@ the behavior: focus, keyboard, screen readers. You decide how they look.
 
 ## ui.css
 
-```css
-/* src/ui/ui.css */
+```css [src/ui/ui.css]
 @import "@veritable/vhs/ui.css";
 
 @theme {
@@ -32,8 +30,7 @@ and fonts.
 UI SDK's components come unstyled. Wrap each one you use in
 `src/ui/component/`, style it once, and use your version everywhere:
 
-```vue
-<!-- src/ui/component/Button.vue -->
+```vue [src/ui/component/Button.vue]
 <script setup lang="ts">
 import { Button as SdkButton } from "@ui-sdk/vue/button";
 </script>

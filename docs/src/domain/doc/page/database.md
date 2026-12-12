@@ -1,5 +1,4 @@
 ---
-title: Database
 description: Postgres through Drizzle and Hyperdrive, migrations, and seed data.
 group: Build
 order: 7
@@ -15,8 +14,7 @@ Cloudflare's Hyperdrive.
 
 Each domain keeps its tables in its `.sql.ts` file:
 
-```ts
-// src/domain/song/song.sql.ts
+```ts [src/domain/song/song.sql.ts]
 import { integer, pgTable, text } from "drizzle-orm/pg-core";
 
 const songTable = pgTable("song", {
@@ -38,8 +36,7 @@ The shapes the API takes and sends live in `.schema.ts`, written out with Zod.
 They aren't generated from the tables, because what you store and what you
 send are rarely the same:
 
-```ts
-// src/domain/song/song.schema.ts
+```ts [src/domain/song/song.schema.ts]
 const Song = z.object({
   slug: z.string(),
   title: z.string(),

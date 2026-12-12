@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 543 543">
+  <style>
+    #dark { display: none; }
+    @media (prefers-color-scheme: dark) {
+      #light { display: none; }
+      #dark { display: inline; }
+    }
+  </style>
+  <g id="light"><path d="M135.75 67.875C81.2011 111.654 45.25 186.498 45.25 271.5C45.25 356.502 81.2011 431.346 135.75 475.125M407.25 67.875C461.799 111.654 497.75 186.498 497.75 271.5C497.75 356.502 461.799 431.346 407.25 475.125" fill="none" stroke="black" stroke-width="33.9375" stroke-linecap="round" stroke-linejoin="round"/><path d="M218 196L218 347L345 271.5Z" fill="black" stroke="black" stroke-width="33.9375" stroke-linejoin="round"/></g>
+  <g id="dark"><path d="M135.75 67.875C81.2011 111.654 45.25 186.498 45.25 271.5C45.25 356.502 81.2011 431.346 135.75 475.125M407.25 67.875C461.799 111.654 497.75 186.498 497.75 271.5C497.75 356.502 461.799 431.346 407.25 475.125" fill="none" stroke="white" stroke-width="33.9375" stroke-linecap="round" stroke-linejoin="round"/><path d="M218 196L218 347L345 271.5Z" fill="white" stroke="white" stroke-width="33.9375" stroke-linejoin="round"/></g>
+</svg>
