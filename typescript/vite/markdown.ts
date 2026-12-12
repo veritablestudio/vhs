@@ -10,7 +10,7 @@ import titleDescription from "comark/plugins/title-description";
 import toc from "comark/plugins/toc";
 import { bundledThemes } from "shiki/themes";
 import type { Plugin } from "vite";
-import type { MarkdownHeading } from "../vue/markdown.ts";
+import type { MarkdownHeading } from "../vue/heading.ts";
 
 // What an app can set for its .md pages, in vhs({ markdown }).
 type MarkdownOptions = {

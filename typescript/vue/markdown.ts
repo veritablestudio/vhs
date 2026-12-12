@@ -11,13 +11,10 @@ import {
   type VNode,
 } from "vue";
 import { seoFromFrontmatter } from "./frontmatter.ts";
+import type { MarkdownHeading } from "./heading.ts";
 import { MarkdownLink } from "./link.ts";
 import { holdUntilDrawn } from "./scroll.ts";
 import { useSeo } from "./seo.ts";
-
-// One ## heading of a .md page: its text, and the id a link to it uses
-// ("#the-band"). VHS's build lists a page's headings on its route's meta.
-type MarkdownHeading = { id: string; text: string };
 
 // What a .md page's route carries, typed for every app: read it from
 // useRoute().meta. Vue Router extends RouteMeta by merging an interface.
