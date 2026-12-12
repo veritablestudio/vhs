@@ -115,8 +115,9 @@ under the open page.
 ## Scrolling
 
 Pages scroll the way a normal website does. A new page starts at the top,
-back, forward and a refresh return to where you were, and a link to
-`#a-heading` lands on that heading, below a sticky header if there is one.
+back, forward and a refresh return to where you were, even on a page opened
+at a `#heading`, and a link to `#a-heading` lands on that heading, below a
+sticky header if there is one.
 A link from `#a-heading` back to its page goes to the top.
 
 To change that, pass your own `scrollBehavior` to `createApp`.

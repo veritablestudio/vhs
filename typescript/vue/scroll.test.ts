@@ -13,16 +13,20 @@ function place(input: PlaceInput): RouteLocationNormalized {
 }
 
 describe("scrollAsBrowsers", () => {
-  it("returns to where you were on back and forward", () => {
+  it("returns to where you were on back and forward", async () => {
     const saved = { top: 640, left: 0 };
     expect(
-      scrollAsBrowsers(place({ path: "/a" }), place({ path: "/b" }), saved),
+      await scrollAsBrowsers(
+        place({ path: "/a" }),
+        place({ path: "/b" }),
+        saved,
+      ),
     ).toEqual(saved);
   });
 
-  it("goes to the heading a #hash names", () => {
+  it("goes to the heading a #hash names", async () => {
     expect(
-      scrollAsBrowsers(
+      await scrollAsBrowsers(
         place({ path: "/doc/start", hash: "#make-the-app" }),
         place({ path: "/doc/start" }),
         null,
@@ -30,15 +34,19 @@ describe("scrollAsBrowsers", () => {
     ).toEqual({ el: "#make-the-app", top: 0 }); // no CSS outside a browser
   });
 
-  it("starts a new page at the top", () => {
+  it("starts a new page at the top", async () => {
     expect(
-      scrollAsBrowsers(place({ path: "/b" }), place({ path: "/a" }), null),
+      await scrollAsBrowsers(
+        place({ path: "/b" }),
+        place({ path: "/a" }),
+        null,
+      ),
     ).toEqual({ top: 0, left: 0 });
   });
 
-  it("goes to the top when a link drops the #hash", () => {
+  it("goes to the top when a link drops the #hash", async () => {
     expect(
-      scrollAsBrowsers(
+      await scrollAsBrowsers(
         place({ path: "/doc/start" }),
         place({ path: "/doc/start", hash: "#make-the-app" }),
         null,
@@ -46,9 +54,9 @@ describe("scrollAsBrowsers", () => {
     ).toEqual({ top: 0, left: 0 });
   });
 
-  it("stays put on the same page with a new query", () => {
+  it("stays put on the same page with a new query", async () => {
     expect(
-      scrollAsBrowsers(
+      await scrollAsBrowsers(
         place({ path: "/song" }),
         place({ path: "/song" }),
         null,

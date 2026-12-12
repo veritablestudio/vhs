@@ -37,7 +37,11 @@ import {
 } from "../store/store.ts";
 import { CONTEXT_KEY, loadContext, startingContext } from "./context.ts";
 import { shouldHydrate } from "./hydrate.ts";
-import { scrollAsBrowsers } from "./scroll.ts";
+import {
+  holdUntilMounted,
+  scrollAsBrowsers,
+  shareScrollWithBrowser,
+} from "./scroll.ts";
 
 // What src/app/main.ts passes: the root component, the guest context from
 // src/app/context.ts, setup for plugins, and scroll.
@@ -122,8 +126,11 @@ async function start(input: StartInput): Promise<void> {
   if (import.meta.hot) {
     handleHotUpdate(built.router);
   }
+  shareScrollWithBrowser();
+  const mounted = holdUntilMounted(); // the first page's scroll waits for it
   await built.router.isReady();
   built.app.mount("#app");
+  mounted();
   await loadContext({ context: built.context }); // after hydrating as the guest
 }
 

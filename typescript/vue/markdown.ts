@@ -2,9 +2,17 @@
 // hands its document to MarkdownPage; exported from @veritable/vhs/vue.
 import { MarkdownDocument } from "@comark/vue";
 import type { MarkdownDocument as ComarkDocument } from "comark";
-import { defineComponent, h, Suspense, type PropType, type VNode } from "vue";
+import {
+  defineComponent,
+  h,
+  onBeforeUnmount,
+  Suspense,
+  type PropType,
+  type VNode,
+} from "vue";
 import { seoFromFrontmatter } from "./frontmatter.ts";
 import { MarkdownLink } from "./link.ts";
+import { holdUntilDrawn } from "./scroll.ts";
 import { useSeo } from "./seo.ts";
 
 // One ## heading of a .md page: its text, and the id a link to it uses
@@ -31,17 +39,23 @@ const MarkdownPage = defineComponent({
   },
   setup(props) {
     useSeo(seoFromFrontmatter({ frontmatter: props.document.frontmatter }));
+    const drawn = holdUntilDrawn(); // a refresh or #heading scrolls once it's here
+    onBeforeUnmount(drawn); // left before it drew: hold nothing up
     return (): VNode => {
       // Comark's renderer sets itself up asynchronously, so it hydrates only
       // inside a Suspense; without one the page would stay static.
-      const content = h(Suspense, null, {
-        default: () => {
-          return h(MarkdownDocument, {
-            value: props.document,
-            components: { a: MarkdownLink },
-          });
+      const content = h(
+        Suspense,
+        { onResolve: drawn },
+        {
+          default: () => {
+            return h(MarkdownDocument, {
+              value: props.document,
+              components: { a: MarkdownLink },
+            });
+          },
         },
-      });
+      );
       return h("main", [content]);
     };
   },
