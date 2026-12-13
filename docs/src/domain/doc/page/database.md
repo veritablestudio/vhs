@@ -47,10 +47,10 @@ type Song = z.infer<typeof Song>;
 
 ## Using it
 
-Every route gets `c.var.db` and passes it to the service:
+A service reaches the database as `resources.db`:
 
 ```ts
-const songs = await db
+const songs = await resources.db
   .select()
   .from(songTable)
   .orderBy(asc(songTable.position));

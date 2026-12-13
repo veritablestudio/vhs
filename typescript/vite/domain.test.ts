@@ -238,7 +238,7 @@ describe("layoutProblems", () => {
         "src/domain/rehearsal/rehearsal.service.ts": [
           'import { songTable as songs } from "../song/song.sql.ts";',
           'import { rehearsalTable } from "./rehearsal.sql.ts";',
-          "await db.select().from(songs);",
+          "await resources.db.select().from(songs);",
           "await tx.insert(rehearsalTable).values({});",
           "await tx.update(songs).set({ played: 1 });",
         ].join("\n"),

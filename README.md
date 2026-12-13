@@ -213,7 +213,7 @@ from the home page.
     export default new Hono()
       .get("/:slug", async (c) => {
         const result = await song.read({
-          db: c.var.db,
+          resources: c.var.resources,
           context: c.var.context,
           input: { slug: c.req.param("slug") },
         });
@@ -221,7 +221,7 @@ from the home page.
       })
       .post("/", zValidator("json", SongCreateInput, badRequestOnInvalid), async (c) => {
         const result = await song.create({
-          db: c.var.db,
+          resources: c.var.resources,
           context: c.var.context,
           input: c.req.valid("json"),
         });
@@ -250,13 +250,17 @@ the category for its status, and any unknown path is a 404 `notFound`.
 Answers are never cached (`no-store`).
 
 Durable Objects, cron and queue handlers are exported from
-`src/app/api.worker.ts`, like in any Worker. Bindings are typed with
-`new Hono<{ Bindings: Env }>()` and read from `c.env`.
+`src/app/api.worker.ts`, like in any Worker.
+
+Services take `{ resources, context, input }`. `resources` is everything
+outside a service's own code, built once per request: `db` (Postgres),
+`email`, `channels` (what a write changed) and `env` (the app's own
+Cloudflare bindings). A service calling another passes it along.
 
 ### The database
 
-Postgres, through Drizzle. Each request gets `c.var.db`, opened only when a
-query runs and closed after the response; in production it goes through
+Postgres, through Drizzle. Each request gets `resources.db`, opened only when
+a query runs and closed after the response; in production it goes through
 Hyperdrive, bound as `DB` in `cloudflare.config.ts`:
 
     env: {
@@ -267,13 +271,12 @@ Hyperdrive, bound as `DB` in `cloudflare.config.ts`:
     },
 
 A domain keeps its tables in `song.sql.ts` and its shapes in `song.schema.ts`
-(Zod, written out; it imports only Zod and other schemas). Services take
-`{ db, context, input }`. A domain writes only its own tables; it may read
+(Zod, written out; it imports only Zod and other schemas). A domain writes only its own tables; it may read
 any. Both are checked on every build.
 
 After a write commits, a service says what changed:
 
-    publish({ channel: "song" }); // or "song/30-90", which tells "song" too
+    resources.channels.publish({ channel: "song" }); // or "song/30-90", which tells "song" too
 
 The response names those channels in a `vhs-channels` header, and the
 browser refetches every answer on screen that listens to them. A generated

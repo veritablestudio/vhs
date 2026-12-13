@@ -9,6 +9,8 @@ export {
   type ContextFromRequest,
   type ContextFromRequestInput,
 } from "./server.ts";
+export { type ChannelsResource } from "./channels.ts";
 export { type Database } from "./database.ts";
-export { publish } from "./publish.ts";
+export { type EmailResource, type EmailSender } from "./email.ts";
+export { type Resources } from "./resources.ts";
 export { badRequestOnInvalid } from "./validate.ts";

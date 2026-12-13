@@ -2,15 +2,14 @@ import { sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { success } from "../result/index.ts";
-import type { Database } from "./database.ts";
-import { publish } from "./publish.ts";
+import type { Resources } from "./resources.ts";
 import { createServer, jsonFromResult } from "./server.ts";
 import { testDatabasesFromUrl, testServer, type TestServer } from "./test.ts";
 
 // A tiny API that keeps songs in Postgres, the way an app's routes do.
-const songs = new Hono<{ Variables: { db: Database } }>()
+const songs = new Hono<{ Variables: { resources: Resources } }>()
   .get("/", async (c) => {
-    const found = await c.var.db.execute<{ title: string }>(
+    const found = await c.var.resources.db.execute<{ title: string }>(
       sql`SELECT title FROM song ORDER BY title`,
     );
     const titles = found.rows.map((row: { title: string }): string => {
@@ -20,13 +19,21 @@ const songs = new Hono<{ Variables: { db: Database } }>()
   })
   .post("/", async (c) => {
     const body = await c.req.json<{ title: string }>();
-    await c.var.db.execute(
+    await c.var.resources.db.execute(
       sql`INSERT INTO song (title) VALUES (${body.title})`,
     );
-    publish({ channel: "song" });
+    c.var.resources.channels.publish({ channel: "song" });
+    await c.var.resources.email.send({
+      to: "jon@superbia.example",
+      subject: "A new song",
+      text: `${body.title} was added.`,
+    });
     return jsonFromResult({ c, result: success({ value: body.title }) });
   });
-const server = createServer({ routes: [{ path: "/song", route: songs }] });
+const server = createServer({
+  routes: [{ path: "/song", route: songs }],
+  email: { from: { email: "hello@superbia.example", name: "Superbia" } },
+});
 
 describe("testServer", () => {
   let first: TestServer;
@@ -57,6 +64,18 @@ describe("testServer", () => {
     expect(added.headers.get("vhs-channels")).toBe("song");
     const listed = await first.request({ path: "/api/song" });
     expect(await listed.json()).toEqual({ ok: true, value: ["Sunday"] });
+  });
+
+  it("keeps what the API emailed, without sending it", () => {
+    expect(first.emails).toEqual([
+      {
+        from: { email: "hello@superbia.example", name: "Superbia" },
+        to: "jon@superbia.example",
+        subject: "A new song",
+        text: "Sunday was added.",
+      },
+    ]);
+    expect(second.emails).toEqual([]);
   });
 
   it("keeps each copy apart", async () => {

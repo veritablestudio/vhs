@@ -1,5 +1,5 @@
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
-import type { Context, ExecutionContext, Next } from "hono";
+import type { Context, ExecutionContext } from "hono";
 import pg from "pg";
 
 // The app's Postgres, through Drizzle: what services get as db.
@@ -77,27 +77,31 @@ function smallPool(input: SmallPoolInput): SmallPool {
   return { pool, close };
 }
 
-// One connection per request, opened only when a query runs, closed after
-// the response. Hyperdrive keeps the real pool, so this one stays tiny.
-async function databaseMiddleware(c: Context, next: Next): Promise<void> {
-  const binding = databaseBindingFromEnv({ env: c.env });
+// The app's database for one request, and how to close it after the
+// response. One connection, opened only when a query runs: Hyperdrive keeps
+// the real pool, so this one stays tiny. None when the Worker has no DB.
+type RequestDatabase = {
+  db: Database;
+  close: () => Promise<void>;
+};
+type DatabaseForRequestInput = { env: unknown };
+function databaseForRequest(
+  input: DatabaseForRequestInput,
+): RequestDatabase | undefined {
+  const binding = databaseBindingFromEnv({ env: input.env });
   if (binding === undefined) {
-    await next(); // no tables, no DB: vhs() checks the two go together
-    return;
+    return undefined; // no tables, no DB: vhs() checks the two go together
   }
   const small = smallPool({ connectionString: binding.connectionString });
-  c.set("db", drizzle({ client: small.pool }));
-  try {
-    await next();
-  } finally {
-    await afterResponse({ c, promise: small.close() });
-  }
+  return { db: drizzle({ client: small.pool }), close: small.close };
 }
 
 export {
-  databaseMiddleware,
+  afterResponse,
+  databaseForRequest,
   smallPool,
   type Database,
   type DatabaseBinding,
+  type RequestDatabase,
   type SmallPool,
 };

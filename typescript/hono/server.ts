@@ -10,15 +10,14 @@ import {
   type AppErrorCategory,
   type Result,
 } from "../result/index.ts";
-import { databaseMiddleware, type Database } from "./database.ts";
-import { channelsMiddleware } from "./publish.ts";
+import type { EmailSender } from "./email.ts";
+import { resourcesMiddleware, type Resources } from "./resources.ts";
 
 // How the API Worker builds a context, once per request: the app's
 // contextFromRequest in src/app/context.ts.
 type ContextFromRequestInput = {
   request: Request;
-  env: unknown;
-  db: Database;
+  resources: Resources;
 };
 type ContextFromRequest<AppContext> = (
   input: ContextFromRequestInput,
@@ -91,7 +90,7 @@ type ApiRoute = {
 type ServerEnv = {
   Variables: {
     context: unknown;
-    db: Database;
+    resources: Resources;
   };
 };
 
@@ -111,8 +110,7 @@ function contextMiddleware<AppContext>(
     if (input.contextFromRequest !== undefined) {
       context = await input.contextFromRequest({
         request: c.req.raw,
-        env: c.env,
-        db: c.var.db,
+        resources: c.var.resources,
       });
     }
     c.set("context", context);
@@ -138,21 +136,28 @@ function notFoundHandler(c: Context): Response {
   });
 }
 
-// The API Worker: request ids, published channels, the database, the app's
-// context, the app's own middleware, then each domain's routes under /api.
-// Every error is a Result. It never serves pages.
+// What the app's emails need: who they come from.
+type ServerEmail = { from: EmailSender };
+
+// The API Worker: request ids, each request's resources, the app's context,
+// the app's own middleware, then each domain's routes under /api. Every
+// error is a Result. It never serves pages.
 type CreateServerInput<AppContext> = {
   routes: Array<ApiRoute>;
   contextFromRequest?: ContextFromRequest<AppContext>;
+  email?: ServerEmail;
   middleware?: Array<MiddlewareHandler>; // after the context, before routes
 };
 function createServer<AppContext>(
   input: CreateServerInput<AppContext>,
 ): Hono<ServerEnv> {
+  let emailFrom: EmailSender | undefined = undefined;
+  if (input.email !== undefined) {
+    emailFrom = input.email.from;
+  }
   const app = new Hono<ServerEnv>();
   app.use(requestIdMiddleware);
-  app.use(channelsMiddleware);
-  app.use(databaseMiddleware);
+  app.use(resourcesMiddleware({ emailFrom }));
   app.use(contextMiddleware({ contextFromRequest: input.contextFromRequest }));
   if (input.middleware !== undefined) {
     for (const middleware of input.middleware) {

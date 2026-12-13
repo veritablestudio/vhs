@@ -2,6 +2,11 @@
 import { defineComponent, h, type VNode } from "vue";
 import { RouterLink } from "vue-router";
 
+// Read by screen readers, never shown. Inline, since an app's Tailwind
+// never sees VHS's files and wouldn't build an sr-only class for them.
+const SCREEN_READER_ONLY =
+  "position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border-width:0";
+
 // Whether a link stays in the app: "/song/sunday" or "#the-band", not
 // "//cdn" or "https:". A #heading link goes through the router too, so it
 // saves where you were and a refresh brings you back there.
@@ -41,7 +46,7 @@ const MarkdownLink = defineComponent({
             slots.default?.(),
             h(
               "span",
-              { class: "sr-only", "data-no-md": "" },
+              { style: SCREEN_READER_ONLY, "data-no-md": "" },
               " (opens in a new tab)",
             ),
           ],

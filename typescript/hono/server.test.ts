@@ -2,10 +2,11 @@ import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { success } from "../result/index.ts";
-import { publish } from "./publish.ts";
+import { channelsForRequest } from "./channels.ts";
+import type { Resources } from "./resources.ts";
 import { createServer, jsonFromResult } from "./server.ts";
 
-const api = new Hono()
+const api = new Hono<{ Variables: { resources: Resources } }>()
   .get("/songs", (c) => {
     return jsonFromResult({
       c,
@@ -13,7 +14,7 @@ const api = new Hono()
     });
   })
   .post("/songs", (c) => {
-    publish({ channel: "song/30-90" });
+    c.var.resources.channels.publish({ channel: "song/30-90" });
     return jsonFromResult({ c, result: success({ value: "30/90" }) });
   })
   .get("/broken", () => {
@@ -195,7 +196,7 @@ describe("createServer", () => {
   });
 });
 
-describe("publish", () => {
+describe("resources.channels", () => {
   it("names the channel and its parents in the response", async () => {
     const response = await app.request("/api/songs", { method: "POST" });
     expect(response.headers.get("vhs-channels")).toBe("song,song/30-90");
@@ -207,15 +208,50 @@ describe("publish", () => {
   });
 
   it("refuses a channel name a header can't carry", () => {
+    const { channels } = channelsForRequest();
     expect((): void => {
-      publish({ channel: "song/thirty ninety" });
+      channels.publish({ channel: "song/thirty ninety" });
     }).toThrow(/can't be a channel/);
   });
+});
 
-  it("does nothing outside a request", () => {
-    expect((): void => {
-      publish({ channel: "song" });
-    }).not.toThrow();
+describe("resources", () => {
+  it("hands services the Worker's own bindings as env", async () => {
+    const greeter = new Hono<{ Variables: { resources: Resources } }>().get(
+      "/hello",
+      (c) => {
+        const env = c.var.resources.env as { GREETING: string };
+        return jsonFromResult({ c, result: success({ value: env.GREETING }) });
+      },
+    );
+    const server = createServer({ routes: [{ path: "", route: greeter }] });
+    const response = await server.request(
+      "/api/hello",
+      {},
+      { GREETING: "Louder than words" },
+    );
+    expect(await response.json()).toEqual({
+      ok: true,
+      value: "Louder than words",
+    });
+  });
+
+  it("says how to add a database when the Worker has none", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const lister = new Hono<{ Variables: { resources: Resources } }>().get(
+      "/",
+      async (c) => {
+        await c.var.resources.db.execute("SELECT 1");
+        return jsonFromResult({ c, result: success({ value: "never" }) });
+      },
+    );
+    const server = createServer({ routes: [{ path: "", route: lister }] });
+    const response = await server.request("/api");
+    expect(response.status).toBe(500);
+    expect(String(log.mock.calls[0]?.[1])).toContain(
+      "add DB: bindings.hyperdrive()",
+    );
+    log.mockRestore();
   });
 });
 

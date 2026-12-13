@@ -48,7 +48,7 @@ shows today's songs a moment later.
 When a service changes data, it says what changed:
 
 ```ts
-publish({ channel: "song" });
+resources.channels.publish({ channel: "song" });
 ```
 
 Every `useQuery` on screen that reads songs asks again. `song.list` listens

@@ -23,7 +23,7 @@ import { song } from "./song.service.ts";
 export default new Hono()
   .get("/:slug", async (c) => {
     const result = await song.read({
-      db: c.var.db,
+      resources: c.var.resources,
       context: c.var.context,
       input: { slug: c.req.param("slug") },
     });
@@ -34,7 +34,7 @@ export default new Hono()
     zValidator("json", SongCreateInput, badRequestOnInvalid),
     async (c) => {
       const result = await song.create({
-        db: c.var.db,
+        resources: c.var.resources,
         context: c.var.context,
         input: c.req.valid("json"),
       });
@@ -48,15 +48,15 @@ service function, and sends back what that function returns.
 
 ## Services
 
-A service is where the logic lives. Each function takes the database, who is
-asking, and its input, and returns a `Result`:
+A service is where the logic lives. Each function takes what it can use, who
+is asking, and its input, and returns a `Result`:
 
 ```ts [src/domain/song/song.service.ts]
 async function read({
-  db,
+  resources,
   input,
 }: ServiceInput<SongReadInput>): Promise<Result<Song>> {
-  const found = await db
+  const found = await resources.db
     .select()
     .from(songTable)
     .where(eq(songTable.slug, input.slug));
@@ -66,6 +66,20 @@ async function read({
   return success({ value: found[0] });
 }
 ```
+
+## Resources
+
+`resources` is everything outside a service's own code that it can use. VHS
+builds it once per request, and every route hands it to its service:
+
+| Resource             | What it is                                      |
+| -------------------- | ----------------------------------------------- |
+| `resources.db`       | [Postgres](/doc/database), through Drizzle      |
+| `resources.email`    | [Email](/doc/email), sent through Cloudflare    |
+| `resources.channels` | Where a write says [what it changed](/doc/data) |
+| `resources.env`      | Your own Cloudflare bindings, like KV or R2     |
+
+A service that calls another service passes `resources` along.
 
 ## Result
 

@@ -2,6 +2,7 @@
 import { drizzle } from "drizzle-orm/node-postgres";
 import type { ExecutionContext, Hono } from "hono";
 import { smallPool, type Database } from "./database.ts";
+import type { Email, EmailBinding } from "./email.ts";
 import { TEST_DATABASE_URL_KEY } from "./test.env.ts";
 
 // What a database's name may hold, so it's safe to write into SQL.
@@ -67,6 +68,7 @@ async function runAdmin(input: RunAdminInput): Promise<void> {
 type TestServer = {
   request: (details: { path: string; init?: RequestInit }) => Promise<Response>;
   db: Database; // the same copy the API uses, to set up and check rows
+  emails: Array<Email>; // every email the API sent, oldest first, never delivered
   close: () => Promise<void>; // drops the copy: call it in afterAll
 };
 
@@ -90,7 +92,17 @@ async function testServer(input: TestServerInput): Promise<TestServer> {
     statements: [`CREATE DATABASE "${name}" TEMPLATE "${databases.template}"`],
   });
   const copyUrl = databases.urlFor({ name });
-  const env = { DB: { connectionString: copyUrl } }; // what Hyperdrive hands a Worker
+  const emails: Array<Email> = [];
+  const outbox: EmailBinding = {
+    send: (email: Email): Promise<{ messageId: string }> => {
+      emails.push(email);
+      return Promise.resolve({ messageId: `test-${emails.length}` });
+    },
+  };
+  const env = {
+    DB: { connectionString: copyUrl }, // what Hyperdrive hands a Worker
+    EMAIL: outbox, // in place of Cloudflare's, so nothing leaves the machine
+  };
   const testPool = smallPool({ connectionString: copyUrl });
 
   async function request(details: {
@@ -123,7 +135,7 @@ async function testServer(input: TestServerInput): Promise<TestServer> {
     });
   }
 
-  return { request, db: drizzle({ client: testPool.pool }), close };
+  return { request, db: drizzle({ client: testPool.pool }), emails, close };
 }
 
 export {

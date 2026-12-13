@@ -21,9 +21,9 @@ describe("MarkdownLink", () => {
     const html = await linkHtml({ href: "https://boho.example" });
     expect(html).toContain('target="_blank"');
     expect(html).toContain('rel="noopener"');
-    expect(html).toContain(
-      '<span class="sr-only" data-no-md> (opens in a new tab)</span>',
-    );
+    // Hidden by its own style, not a class the app's Tailwind may not build.
+    expect(html).toContain("position:absolute;width:1px;height:1px");
+    expect(html).toContain("data-no-md> (opens in a new tab)</span>");
   });
 
   it("opens a mailto: link where it is, as a plain link", async () => {

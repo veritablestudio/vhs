@@ -22,6 +22,8 @@ VHS is at `0.0.x`. It works end to end, and its shapes will still change.
   refetches when a write changes it.
 - **The database**: Postgres through Drizzle and Hyperdrive, migrations, and
   tests that run in workerd on their own database.
+- **Email**: plain-text email from the API through Cloudflare, printed
+  locally and kept in tests.
 - **Releases**: on npm as `@veritable/vhs`, built and signed by GitHub
   Actions.
 - **These docs**: a page for each part, built with VHS.
@@ -35,6 +37,6 @@ VHS is at `0.0.x`. It works end to end, and its shapes will still change.
 
 ## Later
 
-Email, the Swift side's store and SwiftUI views, search in the docs, a saved
-cache on devices, optimistic updates, background jobs, file storage and push
-notifications.
+HTML email, the Swift side's store and SwiftUI views, search in the docs, a
+saved cache on devices, optimistic updates, background jobs, file storage and
+push notifications.

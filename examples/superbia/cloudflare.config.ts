@@ -15,6 +15,7 @@ export const api = defineWorker({
       id: "00000000000000000000000000000000", // the real Hyperdrive's, at deploy
       dev: { connectionString: LOCAL_DATABASE_URL }, // locally, no Hyperdrive
     }),
+    EMAIL: bindings.sendEmail(), // locally, each email prints instead of sending
   },
 });
 

@@ -9,7 +9,7 @@ import { song } from "./song.service.ts";
 export default new Hono()
   .get("/", async (c) => {
     const result = await song.list({
-      db: c.var.db,
+      resources: c.var.resources,
       context: c.var.context,
       input: {}, // no filters yet
     });
@@ -17,7 +17,7 @@ export default new Hono()
   })
   .get("/:slug", async (c) => {
     const result = await song.read({
-      db: c.var.db,
+      resources: c.var.resources,
       context: c.var.context,
       input: { slug: c.req.param("slug") },
     });
@@ -28,7 +28,7 @@ export default new Hono()
     zValidator("json", SongCreateInput, badRequestOnInvalid),
     async (c) => {
       const result = await song.create({
-        db: c.var.db,
+        resources: c.var.resources,
         context: c.var.context,
         input: c.req.valid("json"),
       });

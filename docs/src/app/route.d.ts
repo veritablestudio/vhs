@@ -80,6 +80,13 @@ declare module 'vue-router/auto-routes' {
       Record<never, never>,
       | never
     >,
+    '/doc/email': RouteRecordInfo<
+      '/doc/email',
+      '/doc/email',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
     '/doc/layout': RouteRecordInfo<
       '/doc/layout',
       '/doc/layout',
@@ -186,6 +193,14 @@ declare module 'vue-router/auto-routes' {
     'src/domain/doc/page/deploy.md': {
       routes:
         | '/doc/deploy'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/domain/doc/page/email.md': {
+      routes:
+        | '/doc/email'
       views:
         | never
       pathParamNames:

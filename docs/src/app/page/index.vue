@@ -7,20 +7,20 @@ import StackLine from "../../ui/component/StackLine.vue";
 
 // One domain, as it sits in src/domain/: what you write, and what VHS writes.
 const DOMAIN_FILES = [
-  { name: "song/", note: "everything for songs" },
-  { name: "  song.schema.ts", note: "its types" },
-  { name: "  song.service.ts", note: "its logic" },
-  { name: "  song.route.ts", note: "its Hono routes, at /api/song" },
+  { name: "song/", note: "" },
+  { name: "  song.schema.ts", note: "types" },
+  { name: "  song.service.ts", note: "logic" },
+  { name: "  song.route.ts", note: "/api/song" },
   { name: "  song.client.ts", note: "generated" },
   { name: "  song.client.swift", note: "generated" },
-  { name: "  page/index.vue", note: "the page, at /song" },
+  { name: "  page/index.vue", note: "/song" },
 ];
 
 // The same call from both sides, as the generated clients spell it, each
 // titled with the file it would sit in.
 const CALLS = [
   {
-    file: "src/domain/song/page/[slug].vue",
+    file: "[slug].vue",
     code: 'const result = await song.read({ slug: "sunday" });',
   },
   {

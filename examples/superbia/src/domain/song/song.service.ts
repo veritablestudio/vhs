@@ -1,5 +1,4 @@
 import { failure, success, type Result } from "@veritable/vhs";
-import { publish } from "@veritable/vhs/hono";
 import { asc, eq, sql } from "drizzle-orm";
 import type { ServiceInput } from "../../app/context.ts";
 import type { Song, SongCreateInput, SongListInput } from "./song.schema.ts";
@@ -15,9 +14,9 @@ const SONG_COLUMNS = {
 
 // Every song, in setlist order.
 async function list({
-  db,
+  resources,
 }: ServiceInput<SongListInput>): Promise<Result<Array<Song>>> {
-  const songs = await db
+  const songs = await resources.db
     .select(SONG_COLUMNS)
     .from(songTable)
     .orderBy(asc(songTable.position));
@@ -27,10 +26,10 @@ async function list({
 // One song by its slug, or notFound.
 type SongReadInput = { slug: string };
 async function read({
-  db,
+  resources,
   input,
 }: ServiceInput<SongReadInput>): Promise<Result<Song>> {
-  const found = await db
+  const found = await resources.db
     .select(SONG_COLUMNS)
     .from(songTable)
     .where(eq(songTable.slug, input.slug));
@@ -43,7 +42,7 @@ async function read({
 
 // A new song at the end of the setlist, or conflict when its slug is taken.
 async function create({
-  db,
+  resources,
   input,
 }: ServiceInput<SongCreateInput>): Promise<Result<Song>> {
   const slug = slugFromTitle({ title: input.title });
@@ -54,7 +53,7 @@ async function create({
       message: "A title needs a letter or a digit.",
     });
   }
-  const added = await db
+  const added = await resources.db
     .insert(songTable)
     .values({
       slug,
@@ -68,7 +67,7 @@ async function create({
   if (first === undefined) {
     return failure({ category: "conflict", code: "songExists" });
   }
-  publish({ channel: "song" }); // after the insert committed
+  resources.channels.publish({ channel: "song" }); // after the insert committed
   return success({ value: first });
 }
 
