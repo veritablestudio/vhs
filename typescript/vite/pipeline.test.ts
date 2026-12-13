@@ -121,7 +121,7 @@ describe("vp build", () => {
 
   it("lists every spa route for the web Worker", async () => {
     const spa = await builtFile({ file: "_vhs/spa.json" });
-    expect(JSON.parse(spa)).toEqual(["/rehearsal", "/room/:id"]);
+    expect(JSON.parse(spa)).toEqual(["/auth", "/rehearsal", "/room/:id"]);
   });
 
   it("adds the app's script to index.html", async () => {

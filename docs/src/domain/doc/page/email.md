@@ -27,7 +27,7 @@ export const api = defineWorker({
 Then tell the server who emails come from:
 
 ```ts [src/app/api.worker.ts]
-export default createServer<Context>({
+export default createServer({
   routes,
   email: { from: { email: "hello@superbia.example", name: "Superbia" } },
 });

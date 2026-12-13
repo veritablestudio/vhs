@@ -35,7 +35,12 @@ import {
   STORE_KEY,
   type Store,
 } from "../store/store.ts";
-import { CONTEXT_KEY, loadContext, startingContext } from "./context.ts";
+import {
+  CONTEXT_KEY,
+  followContext,
+  loadContext,
+  startingContext,
+} from "./context.ts";
 import { shouldHydrate } from "./hydrate.ts";
 import {
   holdUntilMounted,
@@ -132,6 +137,7 @@ async function start(input: StartInput): Promise<void> {
   built.app.mount("#app");
   mounted();
   await loadContext({ context: built.context }); // after hydrating as the guest
+  followContext({ context: built.context });
 }
 
 // The prerender: one page to HTML, with its chunks and head tags.

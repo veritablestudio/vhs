@@ -1,7 +1,7 @@
 ---
 description: Tailwind, your colors, and your own components on UI SDK.
 group: Build
-order: 10
+order: 11
 ---
 
 # Styling

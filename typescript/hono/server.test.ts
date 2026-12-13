@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { success } from "../result/index.ts";
 import { channelsForRequest } from "./channels.ts";
 import type { Resources } from "./resources.ts";
-import { createServer, jsonFromResult } from "./server.ts";
+import { appendHeaders, createServer, jsonFromResult } from "./server.ts";
 
 const api = new Hono<{ Variables: { resources: Resources } }>()
   .get("/songs", (c) => {
@@ -143,12 +143,12 @@ describe("createServer", () => {
     );
     const server = createServer<Context>({
       routes: [{ path: "/whoami", route: whoami }],
-      contextFromRequest: ({ request }): Context => {
+      contextFromRequest: ({ request }): { context: Context } => {
         const name = request.headers.get("x-name");
         if (name === null) {
-          return { user: null };
+          return { context: { user: null } };
         }
-        return { user: { name } };
+        return { context: { user: { name } } };
       },
     });
     const response = await server.request("/api/whoami", {
@@ -161,7 +161,7 @@ describe("createServer", () => {
     const server = createServer({
       routes: [],
       contextFromRequest: () => {
-        return { user: null, stage: "local" };
+        return { context: { user: null, stage: "local" } };
       },
     });
     const response = await server.request("/api/context");
@@ -169,6 +169,23 @@ describe("createServer", () => {
       ok: true,
       value: { user: null, stage: "local" },
     });
+  });
+
+  it("puts the headers reading the context produced on the response", async () => {
+    const server = createServer({
+      routes: [{ path: "", route: api }],
+      contextFromRequest: () => {
+        const headers = new Headers();
+        headers.append("set-cookie", "session=30-90; Path=/; HttpOnly");
+        headers.append("set-cookie", "theme=dark; Path=/");
+        return { context: { user: null }, headers };
+      },
+    });
+    const response = await server.request("/api/songs");
+    expect(response.headers.getSetCookie()).toEqual([
+      "session=30-90; Path=/; HttpOnly",
+      "theme=dark; Path=/",
+    ]);
   });
 
   it("uses an empty context when the app doesn't build one", async () => {
@@ -255,13 +272,144 @@ describe("resources", () => {
   });
 });
 
+describe("resources.auth", () => {
+  type Auth = { origin: string; db: unknown };
+  const whoBuilt = new Hono<{ Variables: { resources: Resources } }>().get(
+    "/",
+    (c) => {
+      const first = c.var.resources.auth as Auth;
+      const second = c.var.resources.auth as Auth;
+      return jsonFromResult({
+        c,
+        result: success({
+          value: { origin: first.origin, same: first === second },
+        }),
+      });
+    },
+  );
+
+  it("builds the app's auth once per request, from the other resources", async () => {
+    let built = 0;
+    const server = createServer({
+      routes: [{ path: "/who", route: whoBuilt }],
+      auth: ({ resources, baseUrl }): Auth => {
+        built = built + 1;
+        return { origin: baseUrl, db: resources.db };
+      },
+    });
+    const response = await server.request("http://superbia.example/api/who");
+    expect(await response.json()).toEqual({
+      ok: true,
+      value: { origin: "http://superbia.example", same: true },
+    });
+    expect(built).toBe(1);
+  });
+
+  it("never builds auth for a request that doesn't use it", async () => {
+    let built = 0;
+    const server = createServer({
+      routes: [{ path: "", route: api }],
+      auth: (): Auth => {
+        built = built + 1;
+        return { origin: "", db: null };
+      },
+    });
+    await server.request("/api/songs");
+    expect(built).toBe(0);
+  });
+
+  it("says how to add auth when the app has none", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const server = createServer({
+      routes: [{ path: "/who", route: whoBuilt }],
+    });
+    const response = await server.request("/api/who");
+    expect(response.status).toBe(500);
+    expect(String(log.mock.calls[0]?.[1])).toContain(
+      "pass createServer({ auth: createAuth })",
+    );
+    log.mockRestore();
+  });
+});
+
+describe("appendHeaders", () => {
+  it("puts a library's cookies and headers on the route's response", async () => {
+    const signer = new Hono().post("/", (c) => {
+      const headers = new Headers();
+      headers.append("set-cookie", "session=30-90; Path=/; HttpOnly");
+      headers.append("set-cookie", "theme=dark; Path=/");
+      headers.set("set-auth-token", "tick-tick");
+      appendHeaders({ c, headers });
+      return jsonFromResult({ c, result: success({ value: undefined }) });
+    });
+    const server = createServer({
+      routes: [{ path: "/session", route: signer }],
+    });
+    const response = await server.request("/api/session", { method: "POST" });
+    expect(response.headers.getSetCookie()).toEqual([
+      "session=30-90; Path=/; HttpOnly",
+      "theme=dark; Path=/",
+    ]);
+    expect(response.headers.get("set-auth-token")).toBe("tick-tick");
+  });
+});
+
+describe("writes from other sites", () => {
+  type PostInput = { headers: Record<string, string> };
+  async function post(input: PostInput): Promise<Response> {
+    return await app.request("http://superbia.example/api/songs", {
+      method: "POST",
+      headers: input.headers,
+    });
+  }
+
+  it("turns away a browser's write from another site", async () => {
+    const response = await post({
+      headers: { "sec-fetch-site": "cross-site" },
+    });
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({
+      ok: false,
+      error: { category: "forbidden" },
+    });
+  });
+
+  it("turns away an older browser's write from another origin", async () => {
+    const response = await post({
+      headers: { origin: "https://elsewhere.example" },
+    });
+    expect(response.status).toBe(403);
+  });
+
+  it("lets the site's own pages write", async () => {
+    const fresh = await post({ headers: { "sec-fetch-site": "same-origin" } });
+    expect(fresh.status).toBe(200);
+    const older = await post({
+      headers: { origin: "http://superbia.example" },
+    });
+    expect(older.status).toBe(200);
+  });
+
+  it("lets apps and scripts write: they send no origin and no cookies", async () => {
+    const response = await post({ headers: {} });
+    expect(response.status).toBe(200);
+  });
+
+  it("lets anyone read", async () => {
+    const response = await app.request("http://superbia.example/api/songs", {
+      headers: { "sec-fetch-site": "cross-site" },
+    });
+    expect(response.status).toBe(200);
+  });
+});
+
 describe("middleware", () => {
   it("runs the app's middleware after the context, before the routes", async () => {
     const seen: Array<unknown> = [];
     const server = createServer({
       routes: [{ path: "", route: api }],
-      contextFromRequest: (): { user: string } => {
-        return { user: "jon" };
+      contextFromRequest: (): { context: { user: string } } => {
+        return { context: { user: "jon" } };
       },
       middleware: [
         async (c, next): Promise<void> => {

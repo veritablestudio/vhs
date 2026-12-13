@@ -1,7 +1,7 @@
 ---
 description: Test the API inside workerd, each file on its own database.
 group: Build
-order: 9
+order: 10
 ---
 
 # Tests

@@ -1,4 +1,10 @@
-import { Hono, type Context, type MiddlewareHandler, type Schema } from "hono";
+import {
+  Hono,
+  type Context,
+  type MiddlewareHandler,
+  type Next,
+  type Schema,
+} from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { HTTPException } from "hono/http-exception";
 import { requestId } from "hono/request-id";
@@ -11,17 +17,74 @@ import {
   type Result,
 } from "../result/index.ts";
 import type { EmailSender } from "./email.ts";
-import { resourcesMiddleware, type Resources } from "./resources.ts";
+import {
+  resourcesMiddleware,
+  type CreateAuth,
+  type CreateAuthInput,
+  type Resources,
+} from "./resources.ts";
 
 // How the API Worker builds a context, once per request: the app's
-// contextFromRequest in src/app/context.ts.
-type ContextFromRequestInput = {
+// contextFromRequest, with the app's own resources.
+type ContextFromRequestInput<AppResources = Resources> = {
   request: Request;
-  resources: Resources;
+  resources: AppResources;
 };
-type ContextFromRequest<AppContext> = (
-  input: ContextFromRequestInput,
-) => AppContext | Promise<AppContext>;
+
+// The context, and any headers reading it produced, like the cookie Better
+// Auth sends when it extends a session. VHS puts them on the response.
+type ContextResult<AppContext> = {
+  context: AppContext;
+  headers?: Headers;
+};
+type ContextFromRequest<AppContext, AppResources = Resources> = (
+  input: ContextFromRequestInput<AppResources>,
+) => ContextResult<AppContext> | Promise<ContextResult<AppContext>>;
+
+// Puts every header from another source onto this request's response, the
+// way a library hands them back: Better Auth's session cookies, its bearer
+// token. Each Set-Cookie stays its own header.
+type AppendHeadersInput = {
+  c: Context; // Hono's own context: this request and its response
+  headers: Headers;
+};
+function appendHeaders(input: AppendHeadersInput): void {
+  for (const cookie of input.headers.getSetCookie()) {
+    input.c.header("set-cookie", cookie, { append: true });
+  }
+  for (const [name, value] of input.headers) {
+    if (name !== "set-cookie") {
+      input.c.header(name, value, { append: true });
+    }
+  }
+}
+
+// Turns away writes a browser sends from another site, so a page elsewhere
+// can't act with this site's cookies. Browsers name where a request comes
+// from (Sec-Fetch-Site, or Origin in older ones); apps and scripts send
+// neither and carry no cookies, so they pass.
+function isCrossOrigin(c: Context): boolean {
+  const site = c.req.header("sec-fetch-site");
+  if (site !== undefined) {
+    return site !== "same-origin" && site !== "none";
+  }
+  const origin = c.req.header("origin");
+  if (origin === undefined) {
+    return false;
+  }
+  return origin !== new URL(c.req.url).origin;
+}
+
+const SAFE_METHODS = ["GET", "HEAD", "OPTIONS"];
+
+async function crossOriginMiddleware(c: Context, next: Next): Promise<void> {
+  if (!SAFE_METHODS.includes(c.req.method) && isCrossOrigin(c)) {
+    throw new HTTPException(403, {
+      message: "Requests from other sites can't change anything here.",
+    });
+  }
+  await next();
+}
 
 // A Result as Hono JSON with its category's status, typed so the client
 // generator can read what each route answers.
@@ -44,7 +107,8 @@ function jsonFromResult<Value>(
   ) as Response & TypedResponse<Result<Value>>;
 }
 
-// The category for a status, so Hono's HTTPException still answers a Result.
+// The category for an HTTP status: Hono's HTTPException, or a library's
+// error, like Better Auth's, still answers a Result.
 type CategoryForStatusInput = { status: number };
 function categoryForStatus(input: CategoryForStatusInput): AppErrorCategory {
   for (const category of Object.keys(
@@ -100,7 +164,7 @@ const requestIdMiddleware = requestId();
 // Builds the app's context once per request, for every route after it.
 // Without contextFromRequest, every request's context is {}.
 type ContextMiddlewareInput<AppContext> = {
-  contextFromRequest?: ContextFromRequest<AppContext>;
+  contextFromRequest?: ContextFromRequest<AppContext, Resources>;
 };
 function contextMiddleware<AppContext>(
   input: ContextMiddlewareInput<AppContext>,
@@ -108,10 +172,14 @@ function contextMiddleware<AppContext>(
   return async (c, next): Promise<void> => {
     let context: unknown = {};
     if (input.contextFromRequest !== undefined) {
-      context = await input.contextFromRequest({
+      const result = await input.contextFromRequest({
         request: c.req.raw,
         resources: c.var.resources,
       });
+      context = result.context;
+      if (result.headers !== undefined) {
+        appendHeaders({ c, headers: result.headers });
+      }
     }
     c.set("context", context);
     await next();
@@ -139,17 +207,19 @@ function notFoundHandler(c: Context): Response {
 // What the app's emails need: who they come from.
 type ServerEmail = { from: EmailSender };
 
-// The API Worker: request ids, each request's resources, the app's context,
-// the app's own middleware, then each domain's routes under /api. Every
-// error is a Result. It never serves pages.
-type CreateServerInput<AppContext> = {
+// The API Worker: request ids, writes from other sites turned away, each
+// request's resources, the app's context, the app's own middleware, then
+// each domain's routes under /api. Every error is a Result. It never serves
+// pages.
+type CreateServerInput<AppContext, Env, Auth> = {
   routes: Array<ApiRoute>;
-  contextFromRequest?: ContextFromRequest<AppContext>;
+  contextFromRequest?: ContextFromRequest<AppContext, Resources<Env, Auth>>;
+  auth?: (input: CreateAuthInput<Env>) => Auth; // the app's createAuth
   email?: ServerEmail;
   middleware?: Array<MiddlewareHandler>; // after the context, before routes
 };
-function createServer<AppContext>(
-  input: CreateServerInput<AppContext>,
+function createServer<AppContext, Env = unknown, Auth = unknown>(
+  input: CreateServerInput<AppContext, Env, Auth>,
 ): Hono<ServerEnv> {
   let emailFrom: EmailSender | undefined = undefined;
   if (input.email !== undefined) {
@@ -157,8 +227,21 @@ function createServer<AppContext>(
   }
   const app = new Hono<ServerEnv>();
   app.use(requestIdMiddleware);
-  app.use(resourcesMiddleware({ emailFrom }));
-  app.use(contextMiddleware({ contextFromRequest: input.contextFromRequest }));
+  app.use(crossOriginMiddleware);
+  app.use(
+    resourcesMiddleware({
+      emailFrom,
+      createAuth: input.auth as CreateAuth | undefined, // env is the Worker's own
+    }),
+  );
+  app.use(
+    contextMiddleware({
+      // the resources middleware built them from this app's env and auth
+      contextFromRequest: input.contextFromRequest as
+        | ContextFromRequest<AppContext, Resources>
+        | undefined,
+    }),
+  );
   if (input.middleware !== undefined) {
     for (const middleware of input.middleware) {
       app.use(middleware);
@@ -175,9 +258,12 @@ function createServer<AppContext>(
 }
 
 export {
+  appendHeaders,
+  categoryForStatus,
   createServer,
   jsonFromResult,
   type ApiRoute,
   type ContextFromRequest,
   type ContextFromRequestInput,
+  type ContextResult,
 };

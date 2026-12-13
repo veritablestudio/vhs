@@ -15,6 +15,7 @@ const PAGES = [
   { to: "/song/sunday", label: "Sunday" },
   { to: "/rehearsal", label: "Rehearsal" },
   { to: "/room/42", label: "Room 42" },
+  { to: "/auth", label: "Sign in" },
 ];
 </script>
 

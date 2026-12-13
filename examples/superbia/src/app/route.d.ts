@@ -52,6 +52,13 @@ declare module 'vue-router/auto-routes' {
       Record<never, never>,
       | never
     >,
+    '/auth/': RouteRecordInfo<
+      '/auth/',
+      '/auth',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
     '/rehearsal/': RouteRecordInfo<
       '/rehearsal/',
       '/rehearsal',
@@ -112,6 +119,14 @@ declare module 'vue-router/auto-routes' {
     'src/app/page/about.md': {
       routes:
         | '/about'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/domain/auth/page/index.vue': {
+      routes:
+        | '/auth/'
       views:
         | never
       pathParamNames:

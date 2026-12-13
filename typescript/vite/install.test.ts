@@ -193,7 +193,7 @@ describe("VHS installed from its npm tarball (a copy of superbia)", () => {
 
   it("runs the app's tests inside workerd", () => {
     const output = run({ cwd: app, command: "pnpm", args: ["vp", "test"] });
-    expect(output).toContain("4 passed");
+    expect(output).toContain("10 passed");
   }, 120_000);
 
   it("builds the app's pages and Workers", async () => {

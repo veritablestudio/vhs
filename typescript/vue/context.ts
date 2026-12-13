@@ -3,7 +3,7 @@
 /// <reference path="./virtual.d.ts" />
 import { hasApi } from "virtual:vhs/web";
 import { inject, ref, type InjectionKey, type Ref } from "vue";
-import { requestContext } from "../client/client.ts";
+import { listenForChannels, requestContext } from "../client/client.ts";
 
 // Where createApp keeps the app's context, for useContext to find.
 const CONTEXT_KEY: InjectionKey<Ref<unknown>> = Symbol("vhs:context");
@@ -29,6 +29,31 @@ async function loadContext(input: LoadContextInput): Promise<void> {
   }
 }
 
+// The channel that means "who this is changed": signing in or out,
+// switching organization, editing a profile. Publishing it refetches.
+const CONTEXT_CHANNEL = "context";
+
+// Keeps the context current: refetched when a response names the context
+// channel, and when the tab comes back, since it may have changed elsewhere.
+type FollowContextInput = { context: Ref<unknown> };
+function followContext(input: FollowContextInput): void {
+  if (!hasApi) {
+    return;
+  }
+  listenForChannels({
+    listener: ({ channels }): void => {
+      if (channels.includes(CONTEXT_CHANNEL)) {
+        void loadContext({ context: input.context });
+      }
+    },
+  });
+  document.addEventListener("visibilitychange", (): void => {
+    if (document.visibilityState === "visible") {
+      void loadContext({ context: input.context });
+    }
+  });
+}
+
 // The app's context, in any component: const context = useContext<Context>().
 function useContext<AppContext>(): Ref<AppContext> {
   const context = inject(CONTEXT_KEY);
@@ -38,4 +63,11 @@ function useContext<AppContext>(): Ref<AppContext> {
   return context as Ref<AppContext>;
 }
 
-export { CONTEXT_KEY, loadContext, startingContext, useContext };
+export {
+  CONTEXT_CHANNEL,
+  CONTEXT_KEY,
+  followContext,
+  loadContext,
+  startingContext,
+  useContext,
+};

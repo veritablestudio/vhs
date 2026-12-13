@@ -72,11 +72,33 @@ type TestServer = {
   close: () => Promise<void>; // drops the copy: call it in afterAll
 };
 
+// Cloudflare's rate limiter, for tests: allows `limit` calls per key, then
+// refuses, and never resets on its own. Pass it in testServer's env.
+type TestRateLimit = {
+  limit: (details: { key: string }) => Promise<{ success: boolean }>;
+};
+type TestRateLimitInput = { limit: number };
+function testRateLimit(input: TestRateLimitInput): TestRateLimit {
+  const counts = new Map<string, number>();
+  return {
+    limit: (details: { key: string }): Promise<{ success: boolean }> => {
+      let count = counts.get(details.key);
+      if (count === undefined) {
+        count = 0;
+      }
+      counts.set(details.key, count + 1);
+      return Promise.resolve({ success: count < input.limit });
+    },
+  };
+}
+
 // A fresh copy of the migrated template for this test file, and the API
-// running on it through the same databaseMiddleware as production.
+// running on it through the same middleware as production. env adds the
+// app's other bindings: secrets, rate limiters.
 type TestServerInput = {
   // oxlint-disable-next-line typescript/no-explicit-any -- any app's server
   server: Hono<any>;
+  env?: Record<string, unknown>;
 };
 async function testServer(input: TestServerInput): Promise<TestServer> {
   const url = process.env[TEST_DATABASE_URL_KEY];
@@ -100,6 +122,7 @@ async function testServer(input: TestServerInput): Promise<TestServer> {
     },
   };
   const env = {
+    ...input.env,
     DB: { connectionString: copyUrl }, // what Hyperdrive hands a Worker
     EMAIL: outbox, // in place of Cloudflare's, so nothing leaves the machine
   };
@@ -142,6 +165,8 @@ export {
   TEST_DATABASE_URL_KEY,
   runAdmin,
   testDatabasesFromUrl,
+  testRateLimit,
   testServer,
+  type TestRateLimit,
   type TestServer,
 };

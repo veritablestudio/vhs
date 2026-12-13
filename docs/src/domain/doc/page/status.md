@@ -24,19 +24,23 @@ VHS is at `0.0.x`. It works end to end, and its shapes will still change.
   tests that run in workerd on their own database.
 - **Email**: plain-text email from the API through Cloudflare, printed
   locally and kept in tests.
+- **Auth**: sign-in with an email code through plain Better Auth, who's
+  signed in on every page, rate limits, and writes from other sites turned
+  away.
 - **Releases**: on npm as `@veritable/vhs`, built and signed by GitHub
   Actions.
 - **These docs**: a page for each part, built with VHS.
 
 ## Next
 
-- **Auth**: who's signed in, carried in each request's context.
+- **Logging**: one structured event per request, with sampling and
+  redaction.
 - **Realtime**: pages that update the moment data changes, over a socket.
 - **Security headers**: safe defaults for every page.
 - **A starter**: `pnpm create vhs`.
 
 ## Later
 
-HTML email, the Swift side's store and SwiftUI views, search in the docs, a
+HTML email, the Swift side's sign-in token and store and SwiftUI views, search in the docs, a
 saved cache on devices, optimistic updates, background jobs, file storage and
 push notifications.

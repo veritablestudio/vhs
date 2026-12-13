@@ -1,11 +1,15 @@
 import type { Resources } from "@veritable/vhs/hono";
+import type { InferEnv, UnwrapConfig } from "cf/config";
 import { HTTPException } from "hono/http-exception";
+import type { api } from "../../cloudflare.config.ts";
+import type { Auth } from "../domain/auth/auth.service.ts";
 
 // Who is asking, in which world. Plain data: the server builds it for each
 // request, and the browser holds the same thing from GET /api/context.
 type User = {
   id: string;
   name: string;
+  email: string;
   role: "admin" | "member";
 };
 type Context = { user: User | null };
@@ -38,11 +42,17 @@ function requireUser(input: CheckInput): User {
   return input.context.user;
 }
 
-// What every service function gets: what it can use (the database, email,
-// the realtime channels), who's asking, and its own input, already checked
-// at the door.
+// The API Worker's bindings, as cloudflare.config.ts declares them.
+type Env = InferEnv<UnwrapConfig<typeof api>>;
+
+// What a service can use: the database, email, the realtime channels, the
+// app's Better Auth, and the bindings.
+type AppResources = Resources<Env, Auth>;
+
+// What every service function gets: what it can use, who's asking, and its
+// own input, already checked at the door.
 type ServiceInput<Input> = {
-  resources: Resources;
+  resources: AppResources;
   context: Context;
   input: Input;
 };
@@ -52,7 +62,7 @@ declare module "hono" {
   // oxlint-disable-next-line typescript/consistent-type-definitions -- only an interface can extend Hono's
   interface ContextVariableMap {
     context: Context;
-    resources: Resources;
+    resources: AppResources;
   }
 }
 
@@ -62,7 +72,9 @@ export {
   isGuest,
   isSelf,
   requireUser,
+  type AppResources,
   type Context,
+  type Env,
   type ServiceInput,
   type User,
 };

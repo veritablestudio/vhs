@@ -8,7 +8,7 @@ export const LOCAL_DATABASE_URL =
 export const api = defineWorker({
   name: "superbia-api",
   compatibilityDate: "2026-11-23",
-  compatibilityFlags: ["nodejs_compat"], // publish() and Postgres use Node APIs
+  compatibilityFlags: ["nodejs_compat"], // Postgres and Better Auth use Node APIs
   entrypoint: "./src/app/api.worker.ts",
   env: {
     DB: bindings.hyperdrive({
@@ -16,6 +16,11 @@ export const api = defineWorker({
       dev: { connectionString: LOCAL_DATABASE_URL }, // locally, no Hyperdrive
     }),
     EMAIL: bindings.sendEmail(), // locally, each email prints instead of sending
+    BETTER_AUTH_SECRET: bindings.secret(), // signs session cookies; locally from .env
+    CODE_LIMIT: bindings.rateLimit({
+      namespace: "1001", // unique across the Cloudflare account: same number, same counts
+      simple: { limit: 5, period: 60 }, // sign-in codes: 5 per email per minute
+    }),
   },
 });
 

@@ -12,6 +12,7 @@
     "@ui-sdk/vue": "0.1.0-beta.24",
     "@unhead/vue": "3.5.5",
     "@veritable/vhs": "workspace:*",
+    "better-auth": "1.7.29",
     "drizzle-orm": "1.0.0-rc.6",
     "hono": "5.0.0",
     "pg": "8.23.1",

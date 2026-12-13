@@ -15,7 +15,33 @@ function routesTypesReference(
   return { dts: '/// <reference path="./virtual.d.ts" />' };
 }
 
+// VHS's own tests run with no app, so virtual:vhs/web answers as an app
+// with an API at superbia.example.
+const TEST_WEB_MODULE = "\0virtual:vhs/web";
+function testWebModule(): {
+  name: string;
+  resolveId: (id: string) => string | undefined;
+  load: (id: string) => string | undefined;
+} {
+  return {
+    name: "vhs-test-web-module",
+    resolveId: (id: string): string | undefined => {
+      if (id === "virtual:vhs/web") {
+        return TEST_WEB_MODULE;
+      }
+      return undefined;
+    },
+    load: (id: string): string | undefined => {
+      if (id === TEST_WEB_MODULE) {
+        return 'export const hasApi = true; export const siteOrigin = "https://superbia.example"; export const vhsVersion = "0.0.0";';
+      }
+      return undefined;
+    },
+  };
+}
+
 export default defineConfig({
+  plugins: [testWebModule()],
   // vp pack: what npm ships. Each source file becomes one .js and .d.ts in
   // dist/, since Node won't run TypeScript inside node_modules.
   pack: {

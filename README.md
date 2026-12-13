@@ -231,11 +231,12 @@ from the home page.
     // src/app/api.worker.ts
     import { createServer } from "@veritable/vhs/hono";
     import { routes } from "virtual:vhs/routes";
-    import { GUEST, type Context } from "./context.ts";
+    import { createAuth } from "../domain/auth/auth.service.ts";
 
-    export default createServer<Context>({
+    export default createServer({
       routes,
-      contextFromRequest: () => GUEST, // who is asking, once per request
+      auth: createAuth, // the app's Better Auth, as resources.auth
+      contextFromRequest, // who is asking, once per request: { context, headers }
       middleware: [], // the app's own, after the context, before the routes
     });
 
@@ -246,16 +247,27 @@ answers its `Result`.
 `virtual:vhs/routes` is every domain's `<domain>.route.ts` with its path.
 `createServer({ routes, contextFromRequest })` mounts each under `/api`. A thrown error becomes a
 500 `internal` failure (logged, never shown), Hono's `HTTPException` becomes
-the category for its status, and any unknown path is a 404 `notFound`.
-Answers are never cached (`no-store`).
+the category for its status, and any unknown path is a 404 `notFound`. A
+write a browser sends from another site is a 403. Answers are never cached
+(`no-store`).
 
 Durable Objects, cron and queue handlers are exported from
 `src/app/api.worker.ts`, like in any Worker.
 
-Services take `{ resources, context, input }`. `resources` is everything
-outside a service's own code, built once per request: `db` (Postgres),
-`email`, `channels` (what a write changed) and `env` (the app's own
-Cloudflare bindings). A service calling another passes it along.
+Services take `{ resources, context, input }`. `resources` is everything a
+service uses that's set up once per request: `db` (Postgres), `email`,
+`channels` (what a write changed), `auth` (the app's Better Auth, built on
+first use) and `env` (the app's own Cloudflare bindings). A service calling
+another passes it along.
+
+### Auth
+
+Sign-in is plain [Better Auth](https://www.better-auth.com), in the app's
+own `src/domain/auth/`: `createAuth` (its config and plugins), `auth.sql.ts`
+(its tables), and routes that sign in and out with an email code. Routes
+put Better Auth's cookies on the response with `appendHeaders`, and publish
+`context` so pages refetch who's signed in. Rate limits are Cloudflare's
+binding, checked in the service: `resources.env.CODE_LIMIT.limit({ key })`.
 
 ### The database
 
@@ -312,10 +324,13 @@ type, the `GUEST` everyone starts as, and role checks like `isAdmin`. VHS
 only carries it around:
 
 - The API Worker builds it once per request with `contextFromRequest`, and
-  every route reads it as `c.var.context`.
+  every route reads it as `c.var.context`. It returns `{ context, headers }`,
+  and the headers (like a refreshed session cookie) go on the response.
 - `GET /api/context` returns it, so the browser and apps hold the same thing.
 - A page starts as `GUEST`, then `createApp` asks the API who this is.
-  Components read it with `useContext<Context>()` from `@veritable/vhs/vue`.
+  Components read it with `useContext<Context>()` from `@veritable/vhs/vue`,
+  which refetches when a response publishes `context` and when the tab
+  comes back.
 
 ### Calling the API from a page
 

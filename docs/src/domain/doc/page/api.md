@@ -69,15 +69,16 @@ async function read({
 
 ## Resources
 
-`resources` is everything outside a service's own code that it can use. VHS
-builds it once per request, and every route hands it to its service:
+`resources` is everything a service uses that's set up once per request.
+VHS builds it, and every route hands it to its service:
 
-| Resource             | What it is                                      |
-| -------------------- | ----------------------------------------------- |
-| `resources.db`       | [Postgres](/doc/database), through Drizzle      |
-| `resources.email`    | [Email](/doc/email), sent through Cloudflare    |
-| `resources.channels` | Where a write says [what it changed](/doc/data) |
-| `resources.env`      | Your own Cloudflare bindings, like KV or R2     |
+| Resource             | What it is                                        |
+| -------------------- | ------------------------------------------------- |
+| `resources.db`       | [Postgres](/doc/database), through Drizzle        |
+| `resources.email`    | [Email](/doc/email), sent through Cloudflare      |
+| `resources.channels` | Where a write says [what it changed](/doc/data)   |
+| `resources.auth`     | Your [Better Auth](/doc/auth), built on first use |
+| `resources.env`      | Your own Cloudflare bindings, like KV or R2       |
 
 A service that calls another service passes `resources` along.
 
@@ -107,11 +108,13 @@ caller handle them.
 ```ts [src/app/api.worker.ts]
 import { createServer } from "@veritable/vhs/hono";
 import { routes } from "virtual:vhs/routes";
-import { GUEST, type Context } from "./context.ts";
+import { GUEST } from "./context.ts";
 
-export default createServer<Context>({
+export default createServer({
   routes,
-  contextFromRequest: () => GUEST,
+  contextFromRequest: () => {
+    return { context: GUEST };
+  },
 });
 ```
 
@@ -125,9 +128,13 @@ type, the `GUEST` everyone starts as, and checks like `isAdmin`. VHS only
 carries it around:
 
 - `contextFromRequest` builds it once per request, and every route reads it
-  as `c.var.context`.
+  as `c.var.context`. It returns `{ context, headers }`: any headers, like
+  the cookie Better Auth sends when it extends a session, go on the
+  response. See [Auth](/doc/auth).
 - `GET /api/context` returns it, so pages and the iOS app hold the same one.
-- Pages read it with `useContext()` from `@veritable/vhs/vue`.
+- Pages read it with `useContext()` from `@veritable/vhs/vue`. It refetches
+  when a response publishes the `context` channel, and when the tab comes
+  back into view.
 
 ## Under the hood
 
@@ -139,5 +146,7 @@ still answers with a `Result`:
   never sent to the browser.
 - Hono's `HTTPException` becomes the category for its status.
 - An unknown path is a 404 `notFound`.
+- A write a browser sends from another site is a 403 `forbidden`, so a page
+  elsewhere can't act with your cookies.
 
 Answers are never cached, so a page always gets the current data.

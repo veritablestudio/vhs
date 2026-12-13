@@ -4,7 +4,12 @@ import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { success } from "../result/index.ts";
 import type { Resources } from "./resources.ts";
 import { createServer, jsonFromResult } from "./server.ts";
-import { testDatabasesFromUrl, testServer, type TestServer } from "./test.ts";
+import {
+  testDatabasesFromUrl,
+  testRateLimit,
+  testServer,
+  type TestServer,
+} from "./test.ts";
 
 // A tiny API that keeps songs in Postgres, the way an app's routes do.
 const songs = new Hono<{ Variables: { resources: Resources } }>()
@@ -88,6 +93,40 @@ describe("testServer", () => {
       sql`SELECT title FROM song`,
     );
     expect(found.rows).toEqual([{ title: "Sunday" }]);
+  });
+});
+
+describe("testServer's env", () => {
+  it("hands the API the app's other bindings", async () => {
+    const greeter = new Hono<{ Variables: { resources: Resources } }>().get(
+      "/",
+      (c) => {
+        const env = c.var.resources.env as { GREETING: string };
+        return jsonFromResult({ c, result: success({ value: env.GREETING }) });
+      },
+    );
+    const api = await testServer({
+      server: createServer({ routes: [{ path: "/hello", route: greeter }] }),
+      env: { GREETING: "Louder than words" },
+    });
+    const response = await api.request({ path: "/api/hello" });
+    expect(await response.json()).toEqual({
+      ok: true,
+      value: "Louder than words",
+    });
+    await api.close();
+  });
+});
+
+describe("testRateLimit", () => {
+  it("allows the limit per key, then refuses", async () => {
+    const limiter = testRateLimit({ limit: 2 });
+    const answers: Array<boolean> = [];
+    for (const key of ["jon", "jon", "jon", "susan"]) {
+      const { success: allowed } = await limiter.limit({ key });
+      answers.push(allowed);
+    }
+    expect(answers).toEqual([true, true, false, true]);
   });
 });
 
