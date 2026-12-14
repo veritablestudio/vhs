@@ -6,6 +6,7 @@ import { success, type Result } from "../result/index.ts";
 import {
   createStore,
   poked,
+  refetchShown,
   savedScript,
   STORE_KEY,
   useQuery,
@@ -170,5 +171,34 @@ describe("useQuery when channels change", () => {
     mount({ store });
     mount({ store });
     expect(waiting.length).toBe(1);
+  });
+});
+
+describe("useQuery and the socket", () => {
+  it("asks the socket for an answer's channels once it's shown", async () => {
+    waiting = [];
+    const heard: Array<Array<string>> = [];
+    const store = createStore({
+      saved: {},
+      listen: (details: { channels: Array<string> }): void => {
+        heard.push(details.channels);
+      },
+    });
+    mount({ store });
+    await settle();
+    expect(heard).toEqual([["song/sunday"]]);
+  });
+
+  it("refetches what's on screen when the socket opens again", async () => {
+    waiting = [];
+    const store = createStore({ saved: {} });
+    const root = mount({ store });
+    waiting.shift()?.answer("Sunday");
+    await settle();
+    refetchShown({ store });
+    expect(waiting.length).toBe(1);
+    waiting.shift()?.answer("Sunday, missed while offline");
+    await settle();
+    expect(root.textContent).toBe("Sunday, missed while offline");
   });
 });

@@ -1,15 +1,18 @@
 <script setup lang="ts">
-import { useContext, useSeo } from "@veritable/vhs/vue";
+import { useContext, useContextKnown, useSeo } from "@veritable/vhs/vue";
 import { ref } from "vue";
 import type { Context } from "../../../app/context.ts";
 import { auth } from "../auth.client.ts";
 
 // Sign in with a code sent to your email, or sign out. Who you are comes
-// from useContext(), which refetches by itself after each step.
+// from useContext(), which refetches by itself after each step, here and
+// in your other tabs and devices. Until it's known, the page shows neither
+// form, so a signed-in person never sees the sign-in form flash.
 definePage({ meta: { render: "spa" } });
 useSeo({ title: "Sign in" });
 
 const context = useContext<Context>();
+const known = useContextKnown();
 const email = ref("");
 const otp = ref("");
 const codeSent = ref(false);
@@ -51,7 +54,9 @@ async function signOut(): Promise<void> {
   <main class="space-y-6">
     <h1 class="text-2xl font-semibold">Sign in</h1>
 
-    <div v-if="context.user !== null" class="space-y-4">
+    <p v-if="!known" class="text-neutral-500">Checking who you are…</p>
+
+    <div v-else-if="context.user !== null" class="space-y-4">
       <p>
         Signed in as <strong>{{ context.user.email }}</strong> ({{
           context.user.role

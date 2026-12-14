@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 // The web Worker, the same in every app: it sees /api/* and paths with no file.
-import { responseFromResult } from "../result/http.ts";
+import { SAVED_CONTEXT_ID } from "../client/client.ts";
+import { responseFromResult, resultFromResponse } from "../result/http.ts";
 import { failure } from "../result/result.ts";
 import { isSpaPath } from "./shell.ts";
 
@@ -70,20 +71,65 @@ async function responseFromBuiltFile(
   });
 }
 
+// The shell with who this is inside it, so a private page draws as the
+// right person at once, with no guest flash. Asked of the API with this
+// request's cookies; never cached, since it's this person's.
+type ShellWithContextInput = {
+  request: Request;
+  api: Fetcher | undefined;
+  shell: Response;
+};
+async function shellWithContext(
+  input: ShellWithContextInput,
+): Promise<Response> {
+  if (input.api === undefined) {
+    return input.shell;
+  }
+  const answer = await input.api.fetch(
+    new Request(new URL("/api/context", input.request.url), {
+      headers: input.request.headers,
+    }),
+  );
+  const result = await resultFromResponse({ response: answer });
+  if (!result.ok) {
+    return input.shell; // the app asks again once it starts
+  }
+  const json = JSON.stringify(result.value).replace(/</g, "\\u003c");
+  const script = `<script type="application/json" id="${SAVED_CONTEXT_ID}">${json}</script>`;
+  const html = await input.shell.text();
+  let withScript = script + html;
+  if (html.includes("</head>")) {
+    withScript = html.replace("</head>", `${script}</head>`);
+  }
+  const headers = new Headers(input.shell.headers);
+  headers.delete("content-length");
+  headers.set("cache-control", "private, no-store");
+  for (const cookie of answer.headers.getSetCookie()) {
+    headers.append("set-cookie", cookie); // a session the API just extended
+  }
+  return new Response(withScript, { status: input.shell.status, headers });
+}
+
 // A path with no file: the shell for an spa route, else 404.html with a 404.
 type PageResponseInput = {
   request: Request;
   assets: Fetcher;
+  api: Fetcher | undefined;
   isDev: boolean;
 };
 async function pageResponse(input: PageResponseInput): Promise<Response> {
   if (input.isDev) {
-    return await responseFromBuiltFile({
+    const index = await responseFromBuiltFile({
       request: input.request,
       assets: input.assets,
       path: INDEX_PATH,
       status: 200,
     }); // nothing is built in dev, so Vue routes every path in the browser
+    return await shellWithContext({
+      request: input.request,
+      api: input.api,
+      shell: index,
+    });
   }
   if (spaRoutes === undefined) {
     spaRoutes = loadSpaRoutes({
@@ -93,11 +139,16 @@ async function pageResponse(input: PageResponseInput): Promise<Response> {
   }
   const path = new URL(input.request.url).pathname;
   if (isSpaPath({ path, routes: await spaRoutes })) {
-    return await responseFromBuiltFile({
+    const shell = await responseFromBuiltFile({
       request: input.request,
       assets: input.assets,
       path: SHELL_PATH,
       status: 200,
+    });
+    return await shellWithContext({
+      request: input.request,
+      api: input.api,
+      shell,
     });
   }
   return await responseFromBuiltFile({
@@ -117,6 +168,7 @@ export default {
     return await pageResponse({
       request,
       assets: env.ASSETS,
+      api: env.API,
       isDev: import.meta.env.DEV,
     });
   },

@@ -57,10 +57,19 @@ describe("the web Worker", () => {
     });
   });
 
-  it("serves the shell for a dynamic spa route, like /room/42", async () => {
+  it("serves the shell for a dynamic spa route, like /room/42, with who this is", async () => {
     vi.stubEnv("DEV", false);
     const response = await request({ path: "/room/42" });
     expect(response.status).toBe(200);
+    expect(await response.text()).toBe(
+      '<script type="application/json" id="vhs-context">"/api/context"</script><div id="app"></div>',
+    );
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+  });
+
+  it("serves the plain shell when there's no API to ask", async () => {
+    vi.stubEnv("DEV", false);
+    const response = await request({ path: "/room/42", withApi: false });
     expect(await response.text()).toBe('<div id="app"></div>');
   });
 
@@ -71,9 +80,11 @@ describe("the web Worker", () => {
     expect(await response.text()).toBe("<h1>Not found</h1>");
   });
 
-  it("serves the index page for any path in dev", async () => {
+  it("serves the index page for any path in dev, with who this is", async () => {
     const response = await request({ path: "/songs/rent" });
     expect(response.status).toBe(200);
-    expect(await response.text()).toBe("<h1>Dev index</h1>");
+    expect(await response.text()).toBe(
+      '<script type="application/json" id="vhs-context">"/api/context"</script><h1>Dev index</h1>',
+    );
   });
 });

@@ -26,8 +26,12 @@ type Entry = {
 
 // Every answer the app has, by key: "song.list", or song.read's
 // 'song.read {"slug":"sunday"}'. One store per app in the browser, and one
-// per page while the build renders it.
-type Store = { entries: Map<string, Entry> };
+// per page while the build renders it. listen asks the socket to poke it
+// about an answer's channels; the build has no socket.
+type Store = {
+  entries: Map<string, Entry>;
+  listen: (details: { channels: Array<string> }) => void;
+};
 
 // Where createApp keeps the store, for useQuery to find.
 const STORE_KEY: InjectionKey<Store> = Symbol("vhs:store");
@@ -49,14 +53,24 @@ function newEntry(input: NewEntryInput): Entry {
   };
 }
 
-// A store, starting from the answers a page brought (or none).
-type CreateStoreInput = { saved: Record<string, Result<unknown>> };
+// While the build renders a page there's no socket to listen on.
+function listenToNothing(): void {}
+
+// A store, starting from the answers a page brought (or none), and how it
+// listens for changes (nothing, while the build renders).
+type CreateStoreInput = {
+  saved: Record<string, Result<unknown>>;
+  listen?: (details: { channels: Array<string> }) => void;
+};
 function createStore(input: CreateStoreInput): Store {
   const entries = new Map<string, Entry>();
   for (const [key, result] of Object.entries(input.saved)) {
     entries.set(key, newEntry({ result }));
   }
-  return { entries };
+  if (input.listen !== undefined) {
+    return { entries, listen: input.listen };
+  }
+  return { entries, listen: listenToNothing };
 }
 
 // The answers a prerendered page brought, read once as the app starts.
@@ -141,6 +155,17 @@ function poked(input: PokedInput): void {
   }
 }
 
+// The socket (re)opened: pokes may have been missed while it was closed,
+// so every answer on screen asks again. The rest ask when shown.
+type RefetchShownInput = { store: Store };
+function refetchShown(input: RefetchShownInput): void {
+  for (const entry of input.store.entries.values()) {
+    if (entry.watchers > 0) {
+      void fetchEntry({ entry });
+    }
+  }
+}
+
 // A generated client function, which knows its key and channels:
 // song.read.key is "song.read", and its channels are ["song/30-90"].
 type Query<Input, Value> = ((input: Input) => Promise<Result<Value>>) & {
@@ -211,6 +236,7 @@ function useQuery<Input, Value>(
   onServerPrefetch(refresh); // the build waits for this before writing HTML
   onMounted((): void => {
     found.watchers += 1;
+    store.listen({ channels: found.channels }); // pokes from now on
     void refresh(); // after hydrating, so the first draw matched the HTML
   });
   onUnmounted((): void => {
@@ -233,6 +259,7 @@ function useQuery<Input, Value>(
 export {
   createStore,
   poked,
+  refetchShown,
   savedAnswers,
   savedScript,
   STORE_KEY,

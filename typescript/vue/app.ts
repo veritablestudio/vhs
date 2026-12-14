@@ -1,5 +1,9 @@
 /// <reference types="vite/client" />
+// The types of virtual:vhs/web; a declaration file can only be referenced.
+// oxlint-disable-next-line typescript/triple-slash-reference
+/// <reference path="./virtual.d.ts" />
 import type { VueHeadClient } from "@unhead/vue";
+import { hasApi } from "virtual:vhs/web";
 import { createHead as createBrowserHead } from "@unhead/vue/client";
 import {
   createApp as createBrowserApp,
@@ -27,9 +31,16 @@ import {
   type SsrManifest,
 } from "./html.ts";
 import { listenForChannels } from "../client/client.ts";
+import { CONTEXT_CHANNEL } from "../client/realtime.ts";
+import {
+  socketUrlForPage,
+  startRealtime,
+  type Realtime,
+} from "../client/socket.ts";
 import {
   createStore,
   poked,
+  refetchShown,
   savedAnswers,
   savedScript,
   STORE_KEY,
@@ -37,8 +48,10 @@ import {
 } from "../store/store.ts";
 import {
   CONTEXT_KEY,
+  CONTEXT_KNOWN_KEY,
   followContext,
   loadContext,
+  savedContext,
   startingContext,
 } from "./context.ts";
 import { shouldHydrate } from "./hydrate.ts";
@@ -79,11 +92,13 @@ type BuildInput = {
   history: RouterHistory;
   ssr: boolean;
   store: Store;
+  savedContext: unknown; // the shell's context, when the page brought one
 };
 type Built = {
   app: App;
   router: Router;
   context: Ref<unknown>;
+  known: Ref<boolean>;
 };
 async function build(input: BuildInput): Promise<Built> {
   let app = createBrowserApp(input.input.app);
@@ -91,8 +106,12 @@ async function build(input: BuildInput): Promise<Built> {
     app = createSSRApp(input.input.app);
   }
   app.use(input.head);
-  const context = startingContext({ guest: input.input.context });
+  const { context, known } = startingContext({
+    guest: input.input.context,
+    saved: input.savedContext,
+  });
   app.provide(CONTEXT_KEY, context);
+  app.provide(CONTEXT_KNOWN_KEY, known);
   app.provide(STORE_KEY, input.store);
 
   let scrollBehavior: RouterScrollBehavior = scrollAsBrowsers;
@@ -108,14 +127,31 @@ async function build(input: BuildInput): Promise<Built> {
 
   await input.input.setup?.({ app, router });
   app.use(router);
-  return { app, router, context };
+  return { app, router, context, known };
 }
 
 // The browser: hydrate a prerendered page or render the shell, then mount.
+// With an API, the one socket starts too: every answer on screen listens
+// for changes, and so does the context.
 type StartInput = { input: CreateAppInput };
 async function start(input: StartInput): Promise<void> {
   const hydrate = shouldHydrate({ root: document.getElementById("app") });
-  const store = createStore({ saved: savedAnswers() }); // what the page was built with
+  let realtime: Realtime | undefined = undefined;
+  const store = createStore({
+    saved: savedAnswers(), // what the page was built with
+    listen: (details: { channels: Array<string> }): void => {
+      realtime?.listen(details);
+    },
+  });
+  if (hasApi) {
+    realtime = startRealtime({
+      url: socketUrlForPage({ pageUrl: location.href }),
+      onOpened: (): void => {
+        refetchShown({ store });
+      },
+    });
+    realtime.listen({ channels: [CONTEXT_CHANNEL] });
+  }
   listenForChannels({
     listener: (details: { channels: Array<string> }): void => {
       poked({ store, channels: details.channels }); // this app's own writes
@@ -127,6 +163,7 @@ async function start(input: StartInput): Promise<void> {
     history: createWebHistory(import.meta.env.BASE_URL),
     ssr: hydrate,
     store,
+    savedContext: savedContext(),
   });
   if (import.meta.hot) {
     handleHotUpdate(built.router);
@@ -136,8 +173,10 @@ async function start(input: StartInput): Promise<void> {
   await built.router.isReady();
   built.app.mount("#app");
   mounted();
-  await loadContext({ context: built.context }); // after hydrating as the guest
-  followContext({ context: built.context });
+  if (!built.known.value) {
+    await loadContext({ context: built.context, known: built.known }); // after hydrating as the guest
+  }
+  followContext({ context: built.context, known: built.known });
 }
 
 // The prerender: one page to HTML, with its chunks and head tags.
@@ -156,6 +195,7 @@ async function renderPage(input: RenderPageInput): Promise<string> {
     history: createMemoryHistory(),
     ssr: true,
     store,
+    savedContext: undefined, // built pages are the same for everyone
   });
   await built.router.push(input.page.url);
   await built.router.isReady();

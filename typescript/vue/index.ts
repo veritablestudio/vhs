@@ -5,7 +5,7 @@ export {
   type SetupInput,
   type WebEntry,
 } from "./app.ts";
-export { useContext } from "./context.ts";
+export { useContext, useContextKnown } from "./context.ts";
 export { type RenderMode } from "./render.ts";
 export {
   MarkdownLink,

@@ -18,8 +18,15 @@ const config: ApiConfig = {
 // The response header that lists what a request changed: "song,song/30-90".
 const CHANNELS_HEADER = "vhs-channels";
 
+// Where news of changed channels came from: this tab's own write (a
+// response's header), the socket, or another tab of the same browser.
+type ChannelsSource = "response" | "socket" | "tab";
+
 // Who hears about changed channels: the store, which refetches what they hold.
-type ChannelsListener = (details: { channels: Array<string> }) => void;
+type ChannelsListener = (details: {
+  channels: Array<string>;
+  source: ChannelsSource;
+}) => void;
 const channelsListeners = new Set<ChannelsListener>();
 
 // Hears every response's changed channels; the answer stops listening.
@@ -31,6 +38,17 @@ function listenForChannels(input: ListenForChannelsInput): () => void {
   };
 }
 
+// Tells every listener these channels changed.
+type AnnounceChannelsInput = {
+  channels: Array<string>;
+  source: ChannelsSource;
+};
+function announceChannels(input: AnnounceChannelsInput): void {
+  for (const listener of channelsListeners) {
+    listener({ channels: input.channels, source: input.source });
+  }
+}
+
 // Tells the listeners which channels a response named, if it named any.
 type TellChannelsInput = { response: Response };
 function tellChannels(input: TellChannelsInput): void {
@@ -38,10 +56,7 @@ function tellChannels(input: TellChannelsInput): void {
   if (header === null || header.length === 0) {
     return;
   }
-  const channels = header.split(",");
-  for (const listener of channelsListeners) {
-    listener({ channels });
-  }
+  announceChannels({ channels: header.split(","), source: "response" });
 }
 
 // Points every generated client somewhere else, once, at startup.
@@ -111,6 +126,10 @@ async function request<Value>(input: RequestInput): Promise<Result<Value>> {
   return result as Result<Value>; // the generator typed Value from the route
 }
 
+// The id of the script tag the web Worker puts the context in, on a page
+// it sends as the shell, so the app's first draw already knows who this is.
+const SAVED_CONTEXT_ID = "vhs-context";
+
 // Who this is, as the API sees it: GET /api/context. The web app and Swift's
 // API.shared.context(as:) both ask this way.
 async function requestContext<AppContext>(): Promise<Result<AppContext>> {
@@ -118,12 +137,16 @@ async function requestContext<AppContext>(): Promise<Result<AppContext>> {
 }
 
 export {
+  announceChannels,
   CHANNELS_HEADER,
   configure,
   listenForChannels,
   request,
   requestContext,
+  SAVED_CONTEXT_ID,
   segment,
   url,
+  type ChannelsListener,
+  type ChannelsSource,
   type RequestInput,
 };

@@ -2,7 +2,7 @@
 import { ref } from "vue";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { configure, request } from "../client/client.ts";
-import { followContext } from "./context.ts";
+import { followContext, loadContext, startingContext } from "./context.ts";
 
 // The API's answers: who this is, and a write that names some channels.
 type Fake = { user: string | null; asked: number };
@@ -36,7 +36,7 @@ describe("followContext", () => {
     const fake: Fake = { user: null, asked: 0 };
     configure({ fetch: fakeApi({ fake, channels: "context" }) });
     const context = ref<unknown>({ user: null });
-    followContext({ context });
+    followContext({ context, known: ref(false) });
     fake.user = "Jon";
     await request({ method: "POST", path: "/api/auth/session" });
     await settle();
@@ -47,7 +47,7 @@ describe("followContext", () => {
     const fake: Fake = { user: null, asked: 0 };
     configure({ fetch: fakeApi({ fake, channels: "song" }) });
     const context = ref<unknown>({ user: null });
-    followContext({ context });
+    followContext({ context, known: ref(false) });
     await request({ method: "POST", path: "/api/song" });
     await settle();
     expect(fake.asked).toBe(0);
@@ -57,9 +57,41 @@ describe("followContext", () => {
     const fake: Fake = { user: "Jon", asked: 0 };
     configure({ fetch: fakeApi({ fake, channels: "" }) });
     const context = ref<unknown>({ user: null });
-    followContext({ context });
+    followContext({ context, known: ref(false) });
     document.dispatchEvent(new Event("visibilitychange"));
     await settle();
     expect(context.value).toEqual({ user: "Jon" });
+  });
+});
+
+describe("whether the context is known", () => {
+  it("starts known with the context the shell brought", () => {
+    const started = startingContext({
+      guest: { user: null },
+      saved: { user: "Jon" },
+    });
+    expect(started.context.value).toEqual({ user: "Jon" });
+    expect(started.known.value).toBe(true);
+  });
+
+  it("starts as the guest, not yet known, when the page brought none", () => {
+    const started = startingContext({
+      guest: { user: null },
+      saved: undefined,
+    });
+    expect(started.context.value).toEqual({ user: null });
+    expect(started.known.value).toBe(false);
+  });
+
+  it("is known once the API answers", async () => {
+    const fake: Fake = { user: "Jon", asked: 0 };
+    configure({ fetch: fakeApi({ fake, channels: "" }) });
+    const started = startingContext({
+      guest: { user: null },
+      saved: undefined,
+    });
+    await loadContext({ context: started.context, known: started.known });
+    expect(started.context.value).toEqual({ user: "Jon" });
+    expect(started.known.value).toBe(true);
   });
 });
