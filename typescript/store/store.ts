@@ -12,6 +12,7 @@ import {
   type ShallowRef,
 } from "vue";
 import type { Result } from "../result/index.ts";
+import type { ChannelsInput } from "../client/realtime.ts";
 
 // One answer the store keeps, and how to ask for it again.
 type Entry = {
@@ -30,7 +31,7 @@ type Entry = {
 // about an answer's channels; the build has no socket.
 type Store = {
   entries: Map<string, Entry>;
-  listen: (details: { channels: Array<string> }) => void;
+  listen: (input: ChannelsInput) => void;
 };
 
 // Where createApp keeps the store, for useQuery to find.
@@ -60,7 +61,7 @@ function listenToNothing(): void {}
 // listens for changes (nothing, while the build renders).
 type CreateStoreInput = {
   saved: Record<string, Result<unknown>>;
-  listen?: (details: { channels: Array<string> }) => void;
+  listen?: (input: ChannelsInput) => void;
 };
 function createStore(input: CreateStoreInput): Store {
   const entries = new Map<string, Entry>();

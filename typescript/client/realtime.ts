@@ -17,6 +17,9 @@ function isChannel(input: IsChannelInput): boolean {
   return CHANNEL_PATTERN.test(input.name);
 }
 
+// Some channels: what to listen to, or what was poked.
+type ChannelsInput = { channels: Array<string> };
+
 // The client asks to be poked about these channels.
 type ListenMessage = {
   type: "listen";
@@ -74,6 +77,7 @@ export {
   PING,
   PONG,
   SOCKET_PATH,
+  type ChannelsInput,
   type ListenMessage,
   type PokedMessage,
 };

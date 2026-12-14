@@ -5,6 +5,7 @@ import {
   PING,
   PONG,
   SOCKET_PATH,
+  type ChannelsInput,
   type ListenMessage,
 } from "./realtime.ts";
 
@@ -40,9 +41,12 @@ function retryDelay(input: RetryDelayInput): number {
   return Math.min(LONGEST_RETRY_MS, doubled) + input.random * JITTER_MS;
 }
 
+// The address a socket is made for.
+type CreateSocketInput = { url: string };
+
 // One socket that stays open: pinged, and reopened when it drops.
 type SocketConnection = {
-  listen: (details: { channels: Array<string> }) => void;
+  listen: (input: ChannelsInput) => void;
   reconnect: () => void; // now, as someone else: the context changed
   retryNow: () => void; // back online or visible: don't wait out the delay
 };
@@ -51,9 +55,9 @@ type SocketConnection = {
 // to do once it's open and when it's poked.
 type ConnectSocketInput = {
   url: string;
-  createSocket: (details: { url: string }) => WebSocket;
+  createSocket: (input: CreateSocketInput) => WebSocket;
   onOpen: () => void; // listen to everything again, refetch what's shown
-  onPoked: (details: { channels: Array<string> }) => void;
+  onPoked: (input: ChannelsInput) => void;
 };
 function connectSocket(input: ConnectSocketInput): SocketConnection {
   let socket: WebSocket | undefined = undefined;
@@ -120,13 +124,13 @@ function connectSocket(input: ConnectSocketInput): SocketConnection {
     opened.onclose = retryLater;
   }
 
-  function listen(details: { channels: Array<string> }): void {
+  function listen(listenInput: ChannelsInput): void {
     if (socket === undefined || socket.readyState !== WebSocket.OPEN) {
       return; // onOpen sends everything once it's open
     }
     const message: ListenMessage = {
       type: "listen",
-      channels: details.channels,
+      channels: listenInput.channels,
     };
     socket.send(JSON.stringify(message));
   }
@@ -163,7 +167,7 @@ const LOCK_NAME = "vhs:realtime";
 // The app's one socket, from any tab: listen to channels; pokes arrive as
 // announced channels, like a response's header.
 type Realtime = {
-  listen: (details: { channels: Array<string> }) => void;
+  listen: (input: ChannelsInput) => void;
 };
 
 // Starts realtime in this tab. The leader tab (whoever holds the lock)
@@ -196,17 +200,19 @@ function startRealtime(input: StartRealtimeInput): Realtime {
   function becomeLeader(): void {
     connection = connectSocket({
       url: input.url,
-      createSocket: (details: { url: string }): WebSocket => {
-        return new WebSocket(details.url);
+      createSocket: (socketInput: CreateSocketInput): WebSocket => {
+        return new WebSocket(socketInput.url);
       },
       onOpen: (): void => {
-        connection?.listen({ channels: allChannels() });
+        if (connection !== undefined) {
+          connection.listen({ channels: allChannels() });
+        }
         tell({ type: "opened" });
         input.onOpened();
       },
-      onPoked: (details: { channels: Array<string> }): void => {
-        announceChannels({ channels: details.channels, source: "socket" });
-        tell({ type: "poked", channels: details.channels });
+      onPoked: (poked: ChannelsInput): void => {
+        announceChannels({ channels: poked.channels, source: "socket" });
+        tell({ type: "poked", channels: poked.channels });
       },
     });
   }
@@ -233,23 +239,31 @@ function startRealtime(input: StartRealtimeInput): Realtime {
   // This tab's own writes reach the other tabs too; a changed context means
   // the socket must reopen as the new person, which the leader does.
   listenForChannels({
-    listener: (details): void => {
-      if (details.source === "response") {
-        tell({ type: "poked", channels: details.channels });
+    listener: (announced): void => {
+      if (announced.source === "response") {
+        tell({ type: "poked", channels: announced.channels });
       }
-      if (details.channels.includes(CONTEXT_CHANNEL)) {
-        connection?.reconnect();
+      if (!announced.channels.includes(CONTEXT_CHANNEL)) {
+        return;
+      }
+      if (connection !== undefined) {
+        connection.reconnect();
       }
     },
   });
 
   // Back online, or back in view: reconnect now rather than after a delay.
   window.addEventListener("online", (): void => {
-    connection?.retryNow();
+    if (connection !== undefined) {
+      connection.retryNow();
+    }
   });
   document.addEventListener("visibilitychange", (): void => {
-    if (document.visibilityState === "visible") {
-      connection?.retryNow();
+    if (document.visibilityState !== "visible") {
+      return;
+    }
+    if (connection !== undefined) {
+      connection.retryNow();
     }
   });
 
@@ -262,8 +276,8 @@ function startRealtime(input: StartRealtimeInput): Realtime {
     });
   }
 
-  function listen(details: { channels: Array<string> }): void {
-    const added = details.channels.filter((channel: string): boolean => {
+  function listen(listenInput: ChannelsInput): void {
+    const added = listenInput.channels.filter((channel: string): boolean => {
       return !wanted.has(channel);
     });
     if (added.length === 0) {

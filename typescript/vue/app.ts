@@ -31,7 +31,7 @@ import {
   type SsrManifest,
 } from "./html.ts";
 import { listenForChannels } from "../client/client.ts";
-import { CONTEXT_CHANNEL } from "../client/realtime.ts";
+import { CONTEXT_CHANNEL, type ChannelsInput } from "../client/realtime.ts";
 import {
   socketUrlForPage,
   startRealtime,
@@ -139,8 +139,10 @@ async function start(input: StartInput): Promise<void> {
   let realtime: Realtime | undefined = undefined;
   const store = createStore({
     saved: savedAnswers(), // what the page was built with
-    listen: (details: { channels: Array<string> }): void => {
-      realtime?.listen(details);
+    listen: (listenInput: ChannelsInput): void => {
+      if (realtime !== undefined) {
+        realtime.listen(listenInput);
+      }
     },
   });
   if (hasApi) {

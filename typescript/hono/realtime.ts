@@ -17,6 +17,8 @@ import {
   contextChannelForUser,
   realtimeObjectsFromExports,
   userIdFromPerson,
+  type AddListenerInput,
+  type NoteInput,
   type RealtimeObjects,
 } from "./objects.ts";
 import { committedNotes } from "./outbox.ts";
@@ -58,6 +60,12 @@ type PendingNote = {
   armed_at: number; // when expect armed it, in ms
 };
 
+// Which of these note ids Postgres has.
+type CommittedIdsInput = { ids: Array<string> };
+
+// A row of the channel's listener table.
+type Listener = { person: string };
+
 // One channel's object: who listens to it, and the notes on their way. It
 // never holds data; it only says "this changed".
 class VhsChannel extends DurableObject<unknown> {
@@ -72,19 +80,19 @@ class VhsChannel extends DurableObject<unknown> {
   }
 
   // A person to poke whenever this channel changes, until they stop.
-  addListener(details: { person: string }): void {
+  addListener(input: AddListenerInput): void {
     this.ctx.storage.sql.exec(
       "INSERT OR IGNORE INTO listener (person) VALUES (?)",
-      details.person,
+      input.person,
     );
   }
 
   // Before the write commits: a note is coming. If "deliver" doesn't come
   // in time, the alarm checks Postgres and delivers it itself.
-  async expect(details: { id: string }): Promise<void> {
+  async expect(input: NoteInput): Promise<void> {
     this.ctx.storage.sql.exec(
       "INSERT OR IGNORE INTO pending (id, armed_at) VALUES (?, ?)",
-      details.id,
+      input.id,
       Date.now(),
     );
     const alarm = await this.ctx.storage.getAlarm();
@@ -94,9 +102,9 @@ class VhsChannel extends DurableObject<unknown> {
   }
 
   // After the write commits: pokes everyone, once per note.
-  async deliver(details: { id: string }): Promise<void> {
+  async deliver(input: NoteInput): Promise<void> {
     const removed = this.ctx.storage.sql
-      .exec("DELETE FROM pending WHERE id = ? RETURNING id", details.id)
+      .exec("DELETE FROM pending WHERE id = ? RETURNING id", input.id)
       .toArray();
     if (removed.length === 0) {
       return; // the alarm got there first
@@ -111,7 +119,7 @@ class VhsChannel extends DurableObject<unknown> {
     const pending = this.ctx.storage.sql
       .exec<PendingNote>("SELECT id, armed_at FROM pending")
       .toArray();
-    const committed = await this.committed({
+    const committed = await this.committedIds({
       ids: pending.map((note: PendingNote): string => {
         return note.id;
       }),
@@ -133,15 +141,13 @@ class VhsChannel extends DurableObject<unknown> {
   }
 
   // Which ids Postgres has: the app's database, through the same binding.
-  private async committed(details: {
-    ids: Array<string>;
-  }): Promise<Array<string>> {
+  private async committedIds(input: CommittedIdsInput): Promise<Array<string>> {
     const database = databaseForRequest({ env: this.env });
     if (database === undefined) {
       throw new Error("Realtime needs the app's database: add DB.");
     }
     try {
-      return await committedNotes({ db: database.db, ids: details.ids });
+      return await committedNotes({ db: database.db, ids: input.ids });
     } finally {
       await database.close();
     }
@@ -164,10 +170,10 @@ class VhsChannel extends DurableObject<unknown> {
     const channel = nameFromState({ state: this.ctx });
     const objects = objectsFromState({ state: this.ctx });
     const listeners = this.ctx.storage.sql
-      .exec<{ person: string }>("SELECT person FROM listener")
+      .exec<Listener>("SELECT person FROM listener")
       .toArray();
     await Promise.all(
-      listeners.map(async (listener: { person: string }): Promise<void> => {
+      listeners.map(async (listener: Listener): Promise<void> => {
         try {
           const listening = await objects
             .person({ name: listener.person })
@@ -206,6 +212,9 @@ function send(input: SendInput): void {
   }
 }
 
+// A channel's name, as a person's object is told it or works it out.
+type ChannelInput = { channel: string };
+
 // One person's object: the sockets of their open apps, hibernating, so an
 // idle socket costs almost nothing. Pings are answered without waking it.
 class VhsPerson extends DurableObject<unknown> {
@@ -218,7 +227,8 @@ class VhsPerson extends DurableObject<unknown> {
 
   // A socket from GET /api/socket, already checked by the API Worker.
   fetch(request: Request): Response {
-    if (request.headers.get("upgrade")?.toLowerCase() !== "websocket") {
+    const upgrade = request.headers.get("upgrade");
+    if (upgrade === null || upgrade.toLowerCase() !== "websocket") {
       return new Response("Expected a WebSocket.", { status: 426 });
     }
     const pair = new WebSocketPair();
@@ -282,8 +292,8 @@ class VhsPerson extends DurableObject<unknown> {
 
   // A channel changed: every socket hearing it is poked. Answers whether
   // any was, so the channel can stop poking a person who closed every app.
-  poke(details: { channel: string }): boolean {
-    const channel = this.appChannel({ channel: details.channel });
+  poke(input: ChannelInput): boolean {
+    const channel = this.appChannel({ channel: input.channel });
     let listening = false;
     for (const socket of this.ctx.getWebSockets()) {
       const label = socket.deserializeAttachment() as SocketLabel | null;
@@ -298,9 +308,9 @@ class VhsPerson extends DurableObject<unknown> {
 
   // The channel's object an app's channel goes to: "context" is this
   // person's own, context/<user id>; guests have none.
-  private serverChannel(details: { channel: string }): string | undefined {
-    if (details.channel !== CONTEXT_CHANNEL) {
-      return details.channel;
+  private serverChannel(input: ChannelInput): string | undefined {
+    if (input.channel !== CONTEXT_CHANNEL) {
+      return input.channel;
     }
     const userId = userIdFromPerson({
       person: nameFromState({ state: this.ctx }),
@@ -309,11 +319,11 @@ class VhsPerson extends DurableObject<unknown> {
   }
 
   // The name the app knows a channel by: context/<user id> is "context".
-  private appChannel(details: { channel: string }): string {
-    if (details.channel.startsWith(`${CONTEXT_CHANNEL}/`)) {
+  private appChannel(input: ChannelInput): string {
+    if (input.channel.startsWith(`${CONTEXT_CHANNEL}/`)) {
       return CONTEXT_CHANNEL;
     }
-    return details.channel;
+    return input.channel;
   }
 }
 

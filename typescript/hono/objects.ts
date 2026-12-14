@@ -6,24 +6,31 @@ import { CONTEXT_CHANNEL } from "../client/realtime.ts";
 const CHANNEL_EXPORT = "VhsChannel";
 const PERSON_EXPORT = "VhsPerson";
 
+// What the objects are called with: a note's id, a listening person, a
+// poked channel, and an object's name ("song", "user:jon").
+type NoteInput = { id: string };
+type AddListenerInput = { person: string };
+type PokeInput = { channel: string };
+type ObjectNameInput = { name: string };
+
 // A channel's object: a router. It knows who listens and which notes are
 // still on their way.
 type ChannelObject = {
-  expect: (details: { id: string }) => Promise<void>; // armed before commit
-  deliver: (details: { id: string }) => Promise<void>; // after commit
-  addListener: (details: { person: string }) => Promise<void>;
+  expect: (input: NoteInput) => Promise<void>; // armed before commit
+  deliver: (input: NoteInput) => Promise<void>; // after commit
+  addListener: (input: AddListenerInput) => Promise<void>;
 };
 
 // A person's object: their open apps' sockets.
 type PersonObject = {
   fetch: (request: Request) => Promise<Response>; // the socket's upgrade
-  poke: (details: { channel: string }) => Promise<boolean>; // anyone listening
+  poke: (input: PokeInput) => Promise<boolean>; // anyone listening
 };
 
 // Both objects by name: a channel's name, or a person's.
 type RealtimeObjects = {
-  channel: (details: { name: string }) => ChannelObject;
-  person: (details: { name: string }) => PersonObject;
+  channel: (input: ObjectNameInput) => ChannelObject;
+  person: (input: ObjectNameInput) => PersonObject;
 };
 
 // What ctx.exports holds for a Durable Object class.
@@ -56,11 +63,13 @@ function realtimeObjectsFromExports(
     return undefined;
   }
   return {
-    channel: (details: { name: string }): ChannelObject => {
-      return (channels as Namespace).getByName(details.name) as ChannelObject;
+    channel: (objectName: ObjectNameInput): ChannelObject => {
+      return (channels as Namespace).getByName(
+        objectName.name,
+      ) as ChannelObject;
     },
-    person: (details: { name: string }): PersonObject => {
-      return (people as Namespace).getByName(details.name) as PersonObject;
+    person: (objectName: ObjectNameInput): PersonObject => {
+      return (people as Namespace).getByName(objectName.name) as PersonObject;
     },
   };
 }
@@ -122,6 +131,10 @@ function contextChannelForUser(
 }
 
 export {
+  type AddListenerInput,
+  type NoteInput,
+  type ObjectNameInput,
+  type PokeInput,
   contextChannelForUser,
   personNameFromContext,
   realtimeObjectsFromExports,

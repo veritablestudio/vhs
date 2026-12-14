@@ -52,13 +52,15 @@ function channelsForRequest(input: ChannelsForRequestInput): RequestChannels {
 
   // Saves the note and arms the channel's alarm, both before the write
   // commits; a channel's parents hear it too: song/30-90 tells song.
-  async function publish(details: PublishInput): Promise<void> {
-    if (!isChannel({ name: details.channel })) {
+  async function publish(publishInput: PublishInput): Promise<void> {
+    if (!isChannel({ name: publishInput.channel })) {
       throw new Error(
-        `"${details.channel}" can't be a channel: use letters, digits, - _ . : and / between parts, like "song/30-90".`,
+        `"${publishInput.channel}" can't be a channel: use letters, digits, - _ . : and / between parts, like "song/30-90".`,
       );
     }
-    for (const channel of channelAndParents({ channel: details.channel })) {
+    for (const channel of channelAndParents({
+      channel: publishInput.channel,
+    })) {
       published.add(channel);
       if (input.objects === undefined) {
         continue; // no realtime here: the header still tells this tab
@@ -72,8 +74,8 @@ function channelsForRequest(input: ChannelsForRequestInput): RequestChannels {
         continue; // a guest's context: only this tab, through the header
       }
       let writer: Writer = input.db();
-      if (details.transaction !== undefined) {
-        writer = details.transaction;
+      if (publishInput.transaction !== undefined) {
+        writer = publishInput.transaction;
       }
       const id = await saveNote({ writer, channel: name, userId });
       await input.objects.channel({ name }).expect({ id });
