@@ -42,7 +42,7 @@ export default new Hono()
         return jsonFromResult<undefined>({ c, result: signedIn });
       }
       appendHeaders({ c, headers: signedIn.value.headers });
-      c.var.resources.channels.publish({ channel: "context" });
+      await c.var.resources.channels.publish({ channel: "context" });
       return jsonFromResult({ c, result: success({ value: undefined }) });
     },
   )
@@ -59,6 +59,6 @@ export default new Hono()
       return jsonFromResult<undefined>({ c, result: signedOut });
     }
     appendHeaders({ c, headers: signedOut.value.headers });
-    c.var.resources.channels.publish({ channel: "context" });
+    await c.var.resources.channels.publish({ channel: "context" });
     return jsonFromResult({ c, result: success({ value: undefined }) });
   });

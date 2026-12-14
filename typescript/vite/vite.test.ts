@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { findDomains, type Domain } from "./domain.ts";
-import { databaseProblems } from "./vite.ts";
+import { databaseProblems, realtimeProblems } from "./vite.ts";
 
 describe("databaseProblems", () => {
   let root = "";
@@ -47,5 +47,40 @@ describe("databaseProblems", () => {
       worker: undefined,
     });
     expect(problems).toEqual([]);
+  });
+});
+
+describe("realtimeProblems", () => {
+  const LIVE_EXPORTS = {
+    VhsChannel: { type: "durable-object", storage: "sqlite" },
+    VhsPerson: { type: "durable-object", storage: "sqlite" },
+  };
+  const DATABASE = { DB: { type: "hyperdrive", id: "x" } };
+
+  it("asks nothing of a site", () => {
+    expect(realtimeProblems({ worker: undefined })).toEqual([]);
+  });
+
+  it("lets an API through with both objects and a database", () => {
+    expect(
+      realtimeProblems({
+        worker: { name: "api", env: DATABASE, exports: LIVE_EXPORTS },
+      }),
+    ).toEqual([]);
+  });
+
+  it("stops an API missing the objects, or the database", () => {
+    const problems = realtimeProblems({
+      worker: {
+        name: "api",
+        env: {},
+        exports: {
+          VhsPerson: LIVE_EXPORTS.VhsPerson,
+        },
+      },
+    });
+    expect(problems).toHaveLength(2);
+    expect(problems[0]).toContain("doesn't export VhsChannel,");
+    expect(problems[1]).toContain("needs a database");
   });
 });

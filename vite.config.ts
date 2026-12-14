@@ -4,15 +4,18 @@ import { defineConfig } from "vite-plus";
 // Tests use the local Postgres (examples/superbia/compose.yaml): VHS's own
 // copy its template from "vhs"; each example runs its tests in its folder.
 // The compiler drops /// references, so @veritable/vhs/hono gets its
-// virtual:vhs/routes types back here.
+// virtual:vhs/routes types back here, and hono/realtime its workerd types.
 type RoutesTypesReferenceInput = { fileName: string };
 function routesTypesReference(
   input: RoutesTypesReferenceInput,
 ): { dts: string } | undefined {
-  if (input.fileName !== "hono/index.d.ts") {
-    return undefined;
+  if (input.fileName === "hono/index.d.ts") {
+    return { dts: '/// <reference path="./virtual.d.ts" />' };
   }
-  return { dts: '/// <reference path="./virtual.d.ts" />' };
+  if (input.fileName === "hono/realtime.d.ts") {
+    return { dts: '/// <reference path="./cloudflare.d.ts" />' };
+  }
+  return undefined;
 }
 
 // VHS's own tests run with no app, so virtual:vhs/web answers as an app
@@ -57,6 +60,7 @@ export default defineConfig({
     deps: { neverBundle: [/^virtual:/, /^cloudflare:/] }, // the app's build fills these
     copy: [
       { from: "typescript/hono/virtual.d.ts", to: "dist/hono" }, // virtual:vhs/routes
+      { from: "typescript/hono/cloudflare.d.ts", to: "dist/hono" }, // workerd's types
       { from: "typescript/vue/virtual.d.ts", to: "dist/vue" }, // for Welcome.vue
       { from: "typescript/vue/Welcome.vue", to: "dist/vue" },
       { from: "typescript/vite/ui.css", to: "dist/vite" },

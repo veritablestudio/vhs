@@ -53,22 +53,26 @@ async function create({
       message: "A title needs a letter or a digit.",
     });
   }
-  const added = await resources.db
-    .insert(songTable)
-    .values({
-      slug,
-      title: input.title,
-      lyric: input.lyric,
-      position: sql`(SELECT coalesce(max(${songTable.position}), 0) + 1 FROM ${songTable})`,
-    })
-    .onConflictDoNothing()
-    .returning(SONG_COLUMNS);
-  const first = added[0];
-  if (first === undefined) {
-    return failure({ category: "conflict", code: "songExists" });
-  }
-  resources.channels.publish({ channel: "song" }); // after the insert committed
-  return success({ value: first });
+  return await resources.db.transaction(
+    async (transaction): Promise<Result<Song>> => {
+      const added = await transaction
+        .insert(songTable)
+        .values({
+          slug,
+          title: input.title,
+          lyric: input.lyric,
+          position: sql`(SELECT coalesce(max(${songTable.position}), 0) + 1 FROM ${songTable})`,
+        })
+        .onConflictDoNothing()
+        .returning(SONG_COLUMNS);
+      const first = added[0];
+      if (first === undefined) {
+        return failure({ category: "conflict", code: "songExists" });
+      }
+      await resources.channels.publish({ channel: "song", transaction }); // commits with the song
+      return success({ value: first });
+    },
+  );
 }
 
 // The song domain's logic; routes and other services call it.

@@ -16,8 +16,11 @@ import {
   type AppErrorCategory,
   type Result,
 } from "../result/index.ts";
+import { SOCKET_PATH } from "../client/realtime.ts";
 import type { EmailSender } from "./email.ts";
+import { personNameFromContext } from "./objects.ts";
 import {
+  objectsForRequest,
   resourcesMiddleware,
   type CreateAuth,
   type CreateAuthInput,
@@ -191,6 +194,36 @@ function contextRoute(c: Context<ServerEnv>): Response {
   return jsonFromResult({ c, result: success({ value: c.var.context }) });
 }
 
+// GET /api/socket: the app's one socket, into the person's object. Pokes
+// only, so anyone may open one; another site's page may not.
+async function socketRoute(c: Context<ServerEnv>): Promise<Response> {
+  if (c.req.header("upgrade")?.toLowerCase() !== "websocket") {
+    return jsonFromResult({
+      c,
+      result: failure({
+        category: "badRequest",
+        code: "expectedWebSocket",
+        message: "This address only opens a WebSocket.",
+      }),
+    });
+  }
+  if (isCrossOrigin(c)) {
+    return jsonFromResult({
+      c,
+      result: failure({ category: "forbidden", code: "crossOrigin" }),
+    });
+  }
+  const objects = objectsForRequest({ c });
+  if (objects === undefined) {
+    return jsonFromResult({
+      c,
+      result: failure({ category: "unavailable", code: "noRealtime" }),
+    });
+  }
+  const person = personNameFromContext({ context: c.var.context });
+  return await objects.person({ name: person }).fetch(c.req.raw);
+}
+
 // Every thrown error, answered as a Result.
 function errorHandler(error: Error, c: Context): Response {
   return errorResponse({ error, c });
@@ -209,8 +242,8 @@ type ServerEmail = { from: EmailSender };
 
 // The API Worker: request ids, writes from other sites turned away, each
 // request's resources, the app's context, the app's own middleware, then
-// each domain's routes under /api. Every error is a Result. It never serves
-// pages.
+// /api/context, the socket at /api/socket, and each domain's routes under
+// /api. Every error is a Result. It never serves pages.
 type CreateServerInput<AppContext, Env, Auth> = {
   routes: Array<ApiRoute>;
   contextFromRequest?: ContextFromRequest<AppContext, Resources<Env, Auth>>;
@@ -251,6 +284,7 @@ function createServer<AppContext, Env = unknown, Auth = unknown>(
   app.notFound(notFoundHandler);
 
   app.get("/api/context", contextRoute);
+  app.get(SOCKET_PATH, socketRoute);
   for (const route of input.routes) {
     app.route(`/api${route.path}`, route.route);
   }

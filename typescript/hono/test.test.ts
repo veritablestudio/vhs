@@ -27,7 +27,7 @@ const songs = new Hono<{ Variables: { resources: Resources } }>()
     await c.var.resources.db.execute(
       sql`INSERT INTO song (title) VALUES (${body.title})`,
     );
-    c.var.resources.channels.publish({ channel: "song" });
+    await c.var.resources.channels.publish({ channel: "song" });
     await c.var.resources.email.send({
       to: "jon@superbia.example",
       subject: "A new song",

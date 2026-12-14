@@ -1,8 +1,9 @@
-import type { MiddlewareHandler } from "hono";
+import type { Context, MiddlewareHandler } from "hono";
 import {
   CHANNELS_HEADER,
   channelsForRequest,
   channelsHeader,
+  deliverSaved,
   type ChannelsResource,
 } from "./channels.ts";
 import {
@@ -10,6 +11,11 @@ import {
   databaseForRequest,
   type Database,
 } from "./database.ts";
+import {
+  realtimeObjectsFromExports,
+  userIdFromContext,
+  type RealtimeObjects,
+} from "./objects.ts";
 import {
   emailForRequest,
   type EmailResource,
@@ -55,6 +61,21 @@ const NO_AUTH = missingResource<unknown>({
     "This app has no auth: pass createServer({ auth: createAuth }), with createAuth in src/domain/auth/auth.service.ts.",
 });
 
+// The realtime objects, from the Worker's ctx.exports; none when there's
+// no Worker around the request (a test calling app.request without one).
+type ObjectsForRequestInput = { c: Context };
+function objectsForRequest(
+  input: ObjectsForRequestInput,
+): RealtimeObjects | undefined {
+  let exports: unknown = undefined;
+  try {
+    exports = input.c.executionCtx.exports;
+  } catch {
+    return undefined; // Hono throws when there's no execution context
+  }
+  return realtimeObjectsFromExports({ exports });
+}
+
 // Builds each request's resources, for the context and every route after
 // it. Auth is built the first time something uses it, then kept for the
 // request. After the routes: names what was published, closes the database.
@@ -67,11 +88,20 @@ function resourcesMiddleware(
 ): MiddlewareHandler<{ Variables: { resources: Resources } }> {
   return async (c, next): Promise<void> => {
     const database = databaseForRequest({ env: c.env });
-    const requestChannels = channelsForRequest();
     let db = NO_DATABASE;
     if (database !== undefined) {
       db = database.db;
     }
+    const objects = objectsForRequest({ c });
+    const requestChannels = channelsForRequest({
+      db: (): Database => {
+        return db;
+      },
+      objects,
+      userId: (): string | null => {
+        return userIdFromContext({ context: c.get("context" as never) });
+      },
+    });
     const others: Omit<Resources, "auth"> = {
       db,
       email: emailForRequest({ env: c.env, from: input.emailFrom }),
@@ -100,6 +130,10 @@ function resourcesMiddleware(
       if (header !== undefined) {
         c.header(CHANNELS_HEADER, header);
       }
+      await afterResponse({
+        c,
+        promise: deliverSaved({ objects, saved: requestChannels.saved }),
+      });
     } finally {
       if (database !== undefined) {
         await afterResponse({ c, promise: database.close() });
@@ -109,6 +143,7 @@ function resourcesMiddleware(
 }
 
 export {
+  objectsForRequest,
   resourcesMiddleware,
   type CreateAuth,
   type CreateAuthInput,

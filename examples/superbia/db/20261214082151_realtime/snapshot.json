@@ -1,0 +1,187 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "e1b1a577-0edc-48f9-854e-d7f7cb5a95fc",
+  "prevIds": ["4819e81c-47ae-44e6-b34f-3db4c171a839"],
+  "footprints": [
+    {
+      "statementType": "create_schema",
+      "statementTarget": ["schema", "vhs"],
+      "writes": ["s|sch|vhs", "n|sch|vhs", "e|sch|vhs"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "vhs", "outbox"],
+      "writes": [
+        "s|tbl|vhs.outbox",
+        "n|tbl|vhs.outbox",
+        "e|tbl|vhs.outbox",
+        "n|rel|vhs.outbox",
+        "n|type|vhs.outbox",
+        "n|rel|vhs.outbox_pkey"
+      ],
+      "reads": ["n|sch|vhs"]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "vhs",
+        "outbox",
+        "outbox_channel_created_at"
+      ],
+      "writes": [
+        "s|idx|vhs.outbox_channel_created_at",
+        "n|idx|vhs.outbox_channel_created_at",
+        "e|idx|vhs.outbox_channel_created_at",
+        "n|rel|vhs.outbox_channel_created_at"
+      ],
+      "reads": [
+        "n|tbl|vhs.outbox",
+        "n|sch|vhs",
+        "n|col|vhs.outbox.channel",
+        "n|col|vhs.outbox.created_at"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "name": "vhs",
+        "entityType": "schemas"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "vhs",
+        "name": "outbox",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "vhs",
+        "table": "outbox",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "vhs",
+        "table": "outbox",
+        "name": "channel",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "vhs",
+        "table": "outbox",
+        "name": "user_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "vhs",
+        "table": "outbox",
+        "name": "actor_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "vhs",
+        "table": "outbox",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "vhs",
+        "table": "outbox",
+        "name": "outbox_channel_created_at",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "channel",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "created_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "vhs",
+        "table": "outbox",
+        "name": "outbox_pkey",
+        "columns": ["id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

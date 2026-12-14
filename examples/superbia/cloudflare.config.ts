@@ -1,4 +1,4 @@
-import { bindings, defineConfig, defineWorker } from "cf/config";
+import { bindings, defineConfig, defineWorker, exports } from "cf/config";
 
 // The local Postgres from compose.yaml: dev, tests and migrations use it.
 export const LOCAL_DATABASE_URL =
@@ -10,6 +10,10 @@ export const api = defineWorker({
   compatibilityDate: "2026-11-23",
   compatibilityFlags: ["nodejs_compat"], // Postgres and Better Auth use Node APIs
   entrypoint: "./src/app/api.worker.ts",
+  exports: {
+    VhsChannel: exports.durableObject({ storage: "sqlite" }), // realtime: one per channel
+    VhsPerson: exports.durableObject({ storage: "sqlite" }), // realtime: one per person
+  },
   env: {
     DB: bindings.hyperdrive({
       id: "00000000000000000000000000000000", // the real Hyperdrive's, at deploy

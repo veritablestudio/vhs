@@ -35,6 +35,7 @@ type WorkerConfig = {
   compatibilityDate?: string;
   compatibilityFlags?: Array<string>;
   env?: Record<string, unknown>;
+  exports?: Record<string, unknown>; // the Durable Objects it exports
 };
 
 // Whether the app has a file, relative to its root.
@@ -159,6 +160,36 @@ function localHyperdrives(
   return hyperdrives;
 }
 
+// Whether an entry of a Worker's exports is a Durable Object class.
+type IsDurableObjectExportInput = { entry: unknown };
+function isDurableObjectExport(input: IsDurableObjectExportInput): boolean {
+  if (typeof input.entry !== "object" || input.entry === null) {
+    return false;
+  }
+  return "type" in input.entry && input.entry.type === "durable-object";
+}
+
+// The Durable Object classes a Worker exports, as Miniflare takes them, so
+// tests reach VhsChannel and VhsPerson through ctx.exports like production.
+type LocalDurableObjectsInput = { worker: WorkerConfig };
+function localDurableObjects(
+  input: LocalDurableObjectsInput,
+): Record<string, { className: string; useSQLite: boolean }> {
+  const durableObjects: Record<
+    string,
+    { className: string; useSQLite: boolean }
+  > = {};
+  if (input.worker.exports === undefined) {
+    return durableObjects;
+  }
+  for (const [name, entry] of Object.entries(input.worker.exports)) {
+    if (isDurableObjectExport({ entry })) {
+      durableObjects[name] = { className: name, useSQLite: true };
+    }
+  }
+  return durableObjects;
+}
+
 // What Cloudflare's test plugin is given: the API Worker's entrypoint and
 // settings, so tests run inside workerd like production. Its config: true
 // would only test the main Worker, which beside a web app is the web one.
@@ -179,6 +210,7 @@ function cloudflareTestOptions(
       compatibilityDate: input.worker.compatibilityDate,
       compatibilityFlags: input.worker.compatibilityFlags,
       hyperdrives: localHyperdrives({ worker: input.worker }),
+      durableObjects: localDurableObjects({ worker: input.worker }),
       bindings,
     },
   };
@@ -216,6 +248,42 @@ async function databaseProblems(
   return [
     `${tables.dir}/${tables.name}.sql.ts has tables, but the API Worker has no database. In ${CLOUDFLARE_CONFIG}, add DB: bindings.hyperdrive({ id, dev: { connectionString } }) to its env.`,
   ];
+}
+
+// Realtime's two Durable Objects, which every API Worker exports.
+const REALTIME_EXPORTS = ["VhsChannel", "VhsPerson"];
+
+// Every app with an API is live, with no off switch: its Worker exports
+// realtime's objects and has the database their notes are saved in.
+type RealtimeProblemsInput = { worker: WorkerConfig | undefined };
+function realtimeProblems(input: RealtimeProblemsInput): Array<string> {
+  const worker = input.worker;
+  if (worker === undefined) {
+    return []; // a site: no API, no socket
+  }
+  const problems: Array<string> = [];
+  const missing = REALTIME_EXPORTS.filter((name: string): boolean => {
+    if (worker.exports === undefined) {
+      return true;
+    }
+    return !isDurableObjectExport({ entry: worker.exports[name] });
+  });
+  if (missing.length > 0) {
+    problems.push(
+      `The API Worker doesn't export ${missing.join(" and ")}, realtime's objects. In ${CLOUDFLARE_CONFIG}, give it exports: { VhsChannel: exports.durableObject({ storage: "sqlite" }), VhsPerson: exports.durableObject({ storage: "sqlite" }) }; in src/app/api.worker.ts, add export { VhsChannel, VhsPerson } from "@veritable/vhs/hono/realtime".`,
+    );
+  }
+  let binding: unknown = undefined;
+  if (worker.env !== undefined) {
+    binding = worker.env.DB;
+  }
+  const hyperdrive = binding as HyperdriveConfig | undefined;
+  if (hyperdrive === undefined || hyperdrive.type !== "hyperdrive") {
+    problems.push(
+      `Realtime saves its notes in Postgres, so the API Worker needs a database. In ${CLOUDFLARE_CONFIG}, add DB: bindings.hyperdrive({ id, dev: { connectionString } }) to its env.`,
+    );
+  }
+  return problems;
 }
 
 // While vp test runs: the test database, made once per run for testServer.
@@ -294,6 +362,7 @@ async function vhs(
     hasWeb: await hasFile({ root, file: WEB_PAGE }),
   });
   problems.push(...(await databaseProblems({ root, domains, worker: api })));
+  problems.push(...realtimeProblems({ worker: api }));
   if (problems.length > 0) {
     throw new Error(
       `The app's layout breaks VHS's rules:\n- ${problems.join("\n- ")}`,
@@ -356,4 +425,4 @@ async function vhs(
   return plugins;
 }
 
-export { databaseProblems, vhs, type VhsInput };
+export { databaseProblems, realtimeProblems, vhs, type VhsInput };

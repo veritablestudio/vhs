@@ -1,4 +1,4 @@
-import { Hono } from "hono";
+import { Hono, type ExecutionContext } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { success } from "../result/index.ts";
@@ -13,8 +13,8 @@ const api = new Hono<{ Variables: { resources: Resources } }>()
       result: success({ value: ["30/90", "Sunday"] }),
     });
   })
-  .post("/songs", (c) => {
-    c.var.resources.channels.publish({ channel: "song/30-90" });
+  .post("/songs", async (c) => {
+    await c.var.resources.channels.publish({ channel: "song/30-90" });
     return jsonFromResult({ c, result: success({ value: "30/90" }) });
   })
   .get("/broken", () => {
@@ -224,11 +224,19 @@ describe("resources.channels", () => {
     expect(response.headers.get("vhs-channels")).toBeNull();
   });
 
-  it("refuses a channel name a header can't carry", () => {
-    const { channels } = channelsForRequest();
-    expect((): void => {
-      channels.publish({ channel: "song/thirty ninety" });
-    }).toThrow(/can't be a channel/);
+  it("refuses a channel name a header can't carry", async () => {
+    const { channels } = channelsForRequest({
+      db: (): never => {
+        throw new Error("no database in this test");
+      },
+      objects: undefined,
+      userId: (): null => {
+        return null;
+      },
+    });
+    await expect(
+      channels.publish({ channel: "song/thirty ninety" }),
+    ).rejects.toThrow(/can't be a channel/);
   });
 });
 
@@ -421,5 +429,76 @@ describe("middleware", () => {
     const response = await server.request("/api/songs");
     expect(response.status).toBe(200);
     expect(seen).toEqual([{ user: "jon" }]);
+  });
+});
+
+describe("GET /api/socket", () => {
+  // A Worker's execution context whose ctx.exports holds the realtime
+  // objects; each person's object answers with its own name.
+  type ExecutionWithObjectsInput = { opened: Array<string> };
+  function executionWithObjects(
+    input: ExecutionWithObjectsInput,
+  ): ExecutionContext {
+    const people = {
+      getByName: (name: string): unknown => {
+        return {
+          fetch: (): Promise<Response> => {
+            input.opened.push(name);
+            return Promise.resolve(new Response(name));
+          },
+        };
+      },
+    };
+    return {
+      waitUntil: (): void => {},
+      passThroughOnException: (): void => {},
+      props: {},
+      exports: { VhsPerson: people, VhsChannel: people },
+    } as unknown as ExecutionContext;
+  }
+
+  const UPGRADE = { upgrade: "websocket" };
+  const asJon = createServer({
+    routes: [],
+    contextFromRequest: () => {
+      return { context: { user: { id: "jon" } } };
+    },
+  });
+
+  it("opens the socket in the person's own object", async () => {
+    const opened: Array<string> = [];
+    const response = await asJon.request(
+      "/api/socket",
+      { headers: UPGRADE },
+      {},
+      executionWithObjects({ opened }),
+    );
+    expect(await response.text()).toBe("user:jon");
+    expect(opened).toEqual(["user:jon"]);
+  });
+
+  it("answers badRequest to a plain GET", async () => {
+    const response = await asJon.request("/api/socket");
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({
+      error: { code: "expectedWebSocket" },
+    });
+  });
+
+  it("turns away another site's page", async () => {
+    const opened: Array<string> = [];
+    const response = await asJon.request(
+      "/api/socket",
+      { headers: { ...UPGRADE, origin: "https://elsewhere.example" } },
+      {},
+      executionWithObjects({ opened }),
+    );
+    expect(response.status).toBe(403);
+    expect(opened).toEqual([]);
+  });
+
+  it("is unavailable when the app doesn't export the objects", async () => {
+    const response = await asJon.request("/api/socket", { headers: UPGRADE });
+    expect(response.status).toBe(503);
   });
 });

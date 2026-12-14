@@ -1,6 +1,7 @@
 import { testServer, type TestServer } from "@veritable/vhs/hono/test";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import server from "../../app/api.worker.ts";
+import { sql } from "drizzle-orm";
 import { songTable } from "./song.sql.ts";
 
 // Each test file gets its own copy of the migrated database, empty, and adds
@@ -87,6 +88,18 @@ describe("the song API", () => {
     expect(again.status).toBe(409);
   });
 
+  it("saves a note in the outbox with the new song", async () => {
+    await create({ body: { title: "Therapy", lyric: "Talk it out." } });
+    const notes = await api.db.execute<{ channel: string }>(
+      sql`SELECT channel FROM vhs.outbox ORDER BY id`,
+    );
+    expect(
+      notes.rows.map((note: { channel: string }): string => {
+        return note.channel;
+      }),
+    ).toContain("song");
+  });
+
   it("answers a body that fails the schema with a badRequest Result", async () => {
     const response = await create({ body: { title: "", lyric: "No title." } });
     expect(response.status).toBe(400);
@@ -96,5 +109,42 @@ describe("the song API", () => {
     };
     expect(body.error.category).toBe("badRequest");
     expect(body.error.message).toContain("title");
+  });
+});
+
+// The next message a socket hears, or a failure after two seconds.
+type NextMessageInput = { socket: WebSocket };
+function nextMessage(input: NextMessageInput): Promise<string> {
+  return new Promise((resolve, reject): void => {
+    const timer = setTimeout((): void => {
+      reject(new Error("The socket heard nothing."));
+    }, 2000);
+    input.socket.addEventListener("message", (event: MessageEvent): void => {
+      clearTimeout(timer);
+      resolve(String(event.data));
+    });
+  });
+}
+
+describe("the socket", () => {
+  it("pokes a listener when a song is added", async () => {
+    const response = await api.request({
+      path: "/api/socket",
+      init: { headers: { upgrade: "websocket" } },
+    });
+    expect(response.status).toBe(101);
+    const socket = (response as Response & { webSocket: WebSocket }).webSocket;
+    socket.accept();
+    socket.send(JSON.stringify({ type: "listen", channels: ["song"] }));
+    await new Promise((resolve): void => {
+      setTimeout(resolve, 200); // the person's object tells the channel's
+    });
+    const heard = nextMessage({ socket });
+    await create({ body: { title: "Real Life", lyric: "Wake up." } });
+    expect(JSON.parse(await heard)).toEqual({
+      type: "poked",
+      channels: ["song"],
+    });
+    socket.close();
   });
 });

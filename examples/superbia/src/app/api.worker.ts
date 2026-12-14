@@ -33,6 +33,9 @@ async function contextFromRequest(
   return { context: { user }, headers };
 }
 
+// Realtime's two Durable Objects, which cloudflare.config.ts declares.
+export { VhsChannel, VhsPerson } from "@veritable/vhs/hono/realtime";
+
 // The API Worker: every domain's routes, each under /api/<domain>, the app's
 // auth and context built once per request, and who its emails come from.
 export default createServer({

@@ -15,6 +15,8 @@
     ".": "./typescript/index.ts",
     "./hono": "./typescript/hono/index.ts",
     "./hono/test": "./typescript/hono/test.ts",
+    "./hono/realtime": "./typescript/hono/realtime.ts",
+    "./tables": "./typescript/hono/tables.ts",
     "./vue": "./typescript/vue/index.ts",
     "./vite": "./typescript/vite/index.ts",
     "./web.worker": "./typescript/vite/web.worker.ts",
@@ -34,6 +36,14 @@
       "./hono/test": {
         "types": "./dist/hono/test.d.ts",
         "default": "./dist/hono/test.js"
+      },
+      "./hono/realtime": {
+        "types": "./dist/hono/realtime.d.ts",
+        "default": "./dist/hono/realtime.js"
+      },
+      "./tables": {
+        "types": "./dist/hono/tables.d.ts",
+        "default": "./dist/hono/tables.js"
       },
       "./vue": {
         "types": "./dist/vue/index.d.ts",

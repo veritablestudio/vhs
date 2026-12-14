@@ -92,6 +92,20 @@ function testRateLimit(input: TestRateLimitInput): TestRateLimit {
   };
 }
 
+// The API Worker's ctx.exports inside workerd, where tests run, so publish
+// and the socket reach the real realtime objects. None in plain Node.
+async function workerExports(): Promise<unknown> {
+  const module = "cloudflare:workers"; // a name, so Vite doesn't resolve it in Node
+  try {
+    const workers = (await import(/* @vite-ignore */ module)) as {
+      exports?: unknown;
+    };
+    return workers.exports;
+  } catch {
+    return undefined;
+  }
+}
+
 // A fresh copy of the migrated template for this test file, and the API
 // running on it through the same middleware as production. env adds the
 // app's other bindings: secrets, rate limiters.
@@ -127,6 +141,7 @@ async function testServer(input: TestServerInput): Promise<TestServer> {
     EMAIL: outbox, // in place of Cloudflare's, so nothing leaves the machine
   };
   const testPool = smallPool({ connectionString: copyUrl });
+  const exports = await workerExports();
 
   async function request(details: {
     path: string;
@@ -139,6 +154,7 @@ async function testServer(input: TestServerInput): Promise<TestServer> {
       },
       passThroughOnException: (): void => {},
       props: {},
+      exports,
     } as ExecutionContext;
     const response = await input.server.request(
       details.path,
