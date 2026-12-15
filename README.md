@@ -1,3 +1,5 @@
+<img src=".github/logo.png" alt="VHS" width="120" />
+
 # VHS
 
 A framework for realtime web and iOS apps.
