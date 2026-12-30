@@ -5,7 +5,7 @@ import DocHeader from "../../ui/component/DocHeader.vue";
 import SiteFooter from "../../ui/component/SiteFooter.vue";
 import StackLine from "../../ui/component/StackLine.vue";
 
-// One domain, as it sits in src/domain/: what you write, and what VHS writes.
+// One domain, as it sits in src/domain/: what you write, and what vhs writes.
 const DOMAIN_FILES = [
   { name: "song/", note: "" },
   { name: "  song.schema.ts", note: "types" },
@@ -70,8 +70,8 @@ const FEATURES = [
         Vue, Hono and Swift on Cloudflare
       </h1>
       <p class="mt-6 max-w-2xl text-zinc-700 dark:text-zinc-300">
-        VHS is a toolkit for building a website, an API and an iOS app together.
-        You write normal Vue, Hono and Swift. VHS generates the code that
+        vhs is a toolkit for building a website, an API and an iOS app together.
+        You write normal Vue, Hono and Swift. vhs generates the code that
         connects them and deploys everything to Cloudflare.
       </p>
       <div class="mt-8 flex flex-wrap gap-3">
@@ -97,7 +97,7 @@ const FEATURES = [
         Your pages and your app use the same API
       </h2>
       <p class="mt-3 max-w-2xl text-zinc-700 dark:text-zinc-300">
-        You write your API routes once, in Hono. VHS reads them and generates a
+        You write your API routes once, in Hono. vhs reads them and generates a
         TypeScript client for your Vue pages and a Swift client for your iOS
         app. Change a route, and both clients update when you save.
       </p>
@@ -118,7 +118,7 @@ const FEATURES = [
       <h2 class="text-2xl font-bold">Code is grouped by feature</h2>
       <p class="mt-3 max-w-2xl text-zinc-700 dark:text-zinc-300">
         Everything for songs lives in one folder: the types, the logic, the API
-        routes and the page. You write four files, and VHS generates the two
+        routes and the page. You write four files, and vhs generates the two
         clients.
       </p>
       <CodeFrame title="src/domain/" class="mt-8">

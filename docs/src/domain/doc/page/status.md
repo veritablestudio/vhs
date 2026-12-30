@@ -1,12 +1,12 @@
 ---
-description: What VHS does today, what's next, and what comes later.
+description: What vhs does today, what's next, and what comes later.
 group: Project
 order: 99
 ---
 
 # What's built
 
-VHS is at `0.0.x`. It works end to end, and its shapes will still change.
+vhs is at `0.0.x`. It works end to end, and its shapes will still change.
 
 ## Done
 
@@ -29,7 +29,7 @@ VHS is at `0.0.x`. It works end to end, and its shapes will still change.
   away.
 - **Releases**: on npm as `@veritable/vhs`, built and signed by GitHub
   Actions.
-- **These docs**: a page for each part, built with VHS.
+- **These docs**: a page for each part, built with vhs.
 
 ## Next
 

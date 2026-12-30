@@ -1,12 +1,12 @@
 ---
-description: Make a VHS app from nothing, run it, and ship it to Cloudflare.
+description: Make a vhs app from nothing, run it, and ship it to Cloudflare.
 group: Start
 order: 1
 ---
 
 # Get started
 
-VHS is early: versions are `0.0.x`, and anything may change between them.
+vhs is early: versions are `0.0.x`, and anything may change between them.
 You need Node 24 or newer and pnpm.
 
 ## Make the app
@@ -24,7 +24,7 @@ allowBuilds:
   workerd: true
 ```
 
-Then add VHS and the tools it builds with:
+Then add vhs and the tools it builds with:
 
 ```bash
 pnpm add @veritable/vhs vue vue-router @unhead/vue @ui-sdk/vue @ui-sdk/core

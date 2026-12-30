@@ -21,7 +21,7 @@ pnpm vp exec cf deploy           # ship it to Cloudflare
 
 ## cloudflare.config.ts
 
-An app with an API has two Workers. The web Worker is VHS's. The API Worker
+An app with an API has two Workers. The web Worker is vhs's. The API Worker
 is yours:
 
 ```ts

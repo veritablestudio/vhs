@@ -70,7 +70,7 @@ async function read({
 ## Resources
 
 `resources` is everything a service uses that's set up once per request.
-VHS builds it, and every route hands it to its service:
+vhs builds it, and every route hands it to its service:
 
 | Resource             | What it is                                        |
 | -------------------- | ------------------------------------------------- |
@@ -124,7 +124,7 @@ and queue handlers are exported from this file too, like in any Worker.
 ## Who is asking
 
 `src/app/context.ts` is your app's answer to "who is asking": a `Context`
-type, the `GUEST` everyone starts as, and checks like `isAdmin`. VHS only
+type, the `GUEST` everyone starts as, and checks like `isAdmin`. vhs only
 carries it around:
 
 - `contextFromRequest` builds it once per request, and every route reads it

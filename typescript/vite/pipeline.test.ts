@@ -285,7 +285,7 @@ describe("VHS's docs (docs/)", () => {
     const response = await fetch(origin + "/");
     expect(response.status).toBe(200);
     const html = await response.text();
-    expect(html).toContain("<title>VHS</title>");
+    expect(html).toContain("<title>vhs</title>");
     // A Button with `to` is a real link, so it opens in a new tab and works
     // before the page's JavaScript loads.
     expect(html).toMatch(
@@ -297,7 +297,7 @@ describe("VHS's docs (docs/)", () => {
     const response = await fetch(origin + "/doc/start");
     expect(response.status).toBe(200);
     const html = await response.text();
-    expect(html).toContain("Get started · VHS");
+    expect(html).toContain("Get started · vhs");
     expect(html).toContain('href="/doc/status"'); // the sidebar, and Next
     expect(html).toContain("Next");
   });

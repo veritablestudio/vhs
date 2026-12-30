@@ -6,7 +6,7 @@ order: 7
 
 # Database
 
-VHS uses Postgres, through [Drizzle](https://orm.drizzle.team). Locally it
+vhs uses Postgres, through [Drizzle](https://orm.drizzle.team). Locally it
 runs in Docker. In production it runs on any Postgres host, reached through
 Cloudflare's Hyperdrive.
 

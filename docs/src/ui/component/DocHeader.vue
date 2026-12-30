@@ -39,7 +39,7 @@ watch(
     <div class="mx-auto flex h-14 max-w-4xl items-center gap-1 px-4 md:px-6">
       <RouterLink to="/" class="flex items-center gap-2 text-xl font-bold">
         <VhsMark />
-        VHS
+        vhs
       </RouterLink>
       <div class="flex-1" />
       <Button
@@ -66,7 +66,7 @@ watch(
           >
             <DialogTitle class="flex items-center gap-2 text-xl font-bold">
               <VhsMark />
-              VHS
+              vhs
             </DialogTitle>
             <DialogClose :class="menuClass">
               <Icon name="close" />

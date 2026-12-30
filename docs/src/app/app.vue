@@ -5,8 +5,8 @@ import { useRoute } from "vue-router";
 import DocShell from "../ui/component/DocShell.vue";
 
 useSeo({
-  siteName: "VHS",
-  titleTemplate: "%s · VHS",
+  siteName: "vhs",
+  titleTemplate: "%s · vhs",
   description:
     "Vue, Hono and Swift on Cloudflare: one toolkit for web, API and iOS apps.",
 });

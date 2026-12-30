@@ -9,7 +9,7 @@ import { docGroups, useDocList } from "../composable/useDocList.ts";
 const groups = docGroups({ docs: useDocList() });
 const route = useRoute();
 
-// The open doc's ## headings, which VHS puts on its route.
+// The open doc's ## headings, which vhs puts on its route.
 const headings = computed((): Array<MarkdownHeading> => {
   if (route.meta.headings === undefined) {
     return [];

@@ -7,7 +7,7 @@ order: 9
 # Auth
 
 Sign-in is [Better Auth](https://www.better-auth.com), configured the way its
-docs show. VHS builds it once per request as `resources.auth`, next to
+docs show. vhs builds it once per request as `resources.auth`, next to
 `resources.db`, and keeps who's signed in on every page with `useContext()`.
 
 Everything below is your app's code, in one domain: `src/domain/auth/`.
@@ -80,7 +80,7 @@ export default createServer({ routes, auth: createAuth, contextFromRequest });
 ```
 
 It's built from the other resources (database, email, env) and the
-address the request came in on. VHS builds it the first time something uses
+address the request came in on. vhs builds it the first time something uses
 it, then keeps it for the rest of the request.
 
 Better Auth's tables live in `auth.sql.ts`, written out like any other

@@ -1,4 +1,4 @@
-<!-- VHS's mark: play in Veritable's parentheses, drawn with the same
+<!-- vhs's mark: play in Veritable's parentheses, drawn with the same
      pen as every Veritable mark. Cropped to the parentheses, so it sits on a
      line of text; sized by the text and colored by it. -->
 <template>

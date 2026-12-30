@@ -1,12 +1,12 @@
 ---
-description: The TypeScript and Swift functions VHS writes from your routes.
+description: The TypeScript and Swift functions vhs writes from your routes.
 group: Build
 order: 5
 ---
 
 # Clients
 
-You never write fetch calls. VHS reads each domain's routes and writes a
+You never write fetch calls. vhs reads each domain's routes and writes a
 client for them: one function per route, with its types.
 
 ```ts
@@ -42,7 +42,7 @@ configure({ baseUrl: "https://superbia.example" });
 
 ## Swift
 
-Add a `Package.swift` to the app, and VHS writes a Swift client beside each
+Add a `Package.swift` to the app, and vhs writes a Swift client beside each
 TypeScript one, `song.client.swift`. The same functions, the same names:
 
 ```swift
@@ -63,7 +63,7 @@ Swift to write when they don't.
 
 ## Under the hood
 
-VHS asks TypeScript what each route takes and returns, then writes those
+vhs asks TypeScript what each route takes and returns, then writes those
 types out in full. The client imports nothing from Hono or your server code,
 so it stays small and safe to send to the browser.
 

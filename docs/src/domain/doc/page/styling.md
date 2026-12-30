@@ -6,7 +6,7 @@ order: 11
 
 # Styling
 
-VHS apps are styled with [Tailwind](https://tailwindcss.com). Components like
+vhs apps are styled with [Tailwind](https://tailwindcss.com). Components like
 buttons, menus and dialogs come from [UI SDK](https://ui-sdk.dev), which handles
 the behavior: focus, keyboard, screen readers. You decide how they look.
 
@@ -21,7 +21,7 @@ the behavior: focus, keyboard, screen readers. You decide how they look.
 }
 ```
 
-VHS's `ui.css` sets up Tailwind, gives anything you can press a pointer
+vhs's `ui.css` sets up Tailwind, gives anything you can press a pointer
 cursor, and colors code blocks for dark mode. Your `@theme` adds your colors
 and fonts.
 
@@ -78,6 +78,6 @@ Then put the `dark` class on `<html>` when the reader wants it.
 
 ## Under the hood
 
-Styles live in your app, not in VHS, so there's no theme to override and no
-VHS styling to fight. VHS only adds what every app needs: Tailwind, the
+Styles live in your app, not in vhs, so there's no theme to override and no
+vhs styling to fight. vhs only adds what every app needs: Tailwind, the
 pointer cursor, and readable code blocks.

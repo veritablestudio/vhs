@@ -1,7 +1,7 @@
 import { vhs } from "@veritable/vhs/vite";
 import { defineConfig } from "vite-plus";
 
-// VHS's docs: a web app with no API, built with the VHS in this repo.
+// vhs's docs: a web app with no API, built with the vhs in this repo.
 export default defineConfig({
   plugins: [vhs({ siteUrl: "https://vhs.blue" })],
 });

@@ -1,12 +1,12 @@
 ---
-description: Where each file goes in a VHS app, and the rules the build checks.
+description: Where each file goes in a vhs app, and the rules the build checks.
 group: Build
 order: 2
 ---
 
 # Layout
 
-A VHS app is a few config files and a `src/` folder with three parts:
+A vhs app is a few config files and a `src/` folder with three parts:
 `app/`, `ui/` and `domain/`.
 
 ```text

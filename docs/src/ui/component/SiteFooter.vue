@@ -1,4 +1,4 @@
-<!-- The foot of every page: what VHS is, its links, and at the very bottom
+<!-- The foot of every page: what vhs is, its links, and at the very bottom
      the line every Veritable site ends with. Across the site's width, or
      under a doc's text, so it never runs under the sidebar. -->
 <script setup lang="ts">
@@ -31,7 +31,7 @@ const OUTSIDE_LINKS = [
 <template>
   <footer data-no-md class="border-t border-zinc-200 dark:border-zinc-800">
     <div :class="[container, 'pt-12 pb-16']">
-      <p class="font-bold">VHS</p>
+      <p class="font-bold">vhs</p>
       <p class="text-zinc-500">
         Vue, Hono and Swift on Cloudflare. Open source, MIT licensed.
       </p>
