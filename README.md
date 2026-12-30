@@ -1,11 +1,21 @@
-<img src=".github/logo.png" alt="VHS" width="120" />
+<p align="center">
+  <br />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/logo-dark.png" />
+    <img src=".github/logo-light.png" alt="vhs" height="60" />
+  </picture>
+  <br />
+  <br />
+</p>
 
-# VHS
+# vhs
 
 A framework for realtime web and iOS apps.
 
+[Docs](https://vhs.blue) · [npm](https://www.npmjs.com/package/@veritable/vhs)
+
 Write Vue pages, a Hono API and Swift screens the way you already know how.
-VHS prerenders the pages, generates typed clients for the web and iOS, and
+vhs prerenders the pages, generates typed clients for the web and iOS, and
 ships to Cloudflare: a web Worker for the pages, and an API Worker for your code.
 
 - **Pages**: Vue or Markdown with file-based routes, styled with UI SDK and
@@ -28,7 +38,7 @@ ships to Cloudflare: a web Worker for the pages, and an API Worker for your code
     my-app/
       index.html                   fonts, favicon, meta; vhs() adds the script
       vite.config.ts               plugins: [vhs({ siteUrl })]
-      cloudflare.config.ts         the Workers: web (VHS's) and API (yours)
+      cloudflare.config.ts         the Workers: web (vhs's) and API (yours)
       Package.swift                when there's Swift: every .swift file in src/
       src/
         app/                       the root domain, at /
@@ -36,7 +46,7 @@ ships to Cloudflare: a web Worker for the pages, and an API Worker for your code
           app.vue                  the root component
           api.worker.ts            createServer({ routes }), when there's an API
           context.ts               who is asking: the Context type, GUEST, role checks
-          context.swift            the same in Swift, written by hand, checked by VHS
+          context.swift            the same in Swift, written by hand, checked by vhs
           route.d.ts               generated: every page's URL, typed
           page/                    index.vue is /, [...notFound].vue the 404
         ui/                        how it looks and behaves, beyond one page
@@ -146,12 +156,12 @@ A `page/` folder's files are routes under its domain's URL:
 - A catch-all page with `paths: () => ["/404"]` becomes `404.html`.
 - `useSeo({ title, description, image, siteName, titleTemplate })` in
   `app.vue` sets the site's defaults; a page's own values win.
-- Import UI SDK, Vue and Hono from their own packages; VHS exports only what
+- Import UI SDK, Vue and Hono from their own packages; vhs exports only what
   it adds.
 
 ### Markdown pages
 
-A page can be a `.md` file, for docs, posts, or anything mostly words. VHS
+A page can be a `.md` file, for docs, posts, or anything mostly words. vhs
 reads it with [Comark](https://comark.dev): standard Markdown, plus your own
 components.
 
@@ -322,7 +332,7 @@ in `vite.config.ts` to turn this on.
 ### Context
 
 `src/app/context.ts` is the app's own answer to "who is asking": a `Context`
-type, the `GUEST` everyone starts as, and role checks like `isAdmin`. VHS
+type, the `GUEST` everyone starts as, and role checks like `isAdmin`. vhs
 only carries it around:
 
 - The API Worker builds it once per request with `contextFromRequest`, and
@@ -336,7 +346,7 @@ only carries it around:
 
 ### Calling the API from a page
 
-VHS writes `<domain>.client.ts` from `<domain>.route.ts`, one function per
+vhs writes `<domain>.client.ts` from `<domain>.route.ts`, one function per
 route, and rewrites it whenever the routes change:
 
     import { song } from "../song.client.ts";
@@ -386,7 +396,7 @@ A page that shows API data asks for it with `useQuery` from
 ### Swift
 
 Add a `Package.swift` to the app (see `examples/superbia/Package.swift`) and
-VHS writes the Swift side too, beside the TypeScript:
+vhs writes the Swift side too, beside the TypeScript:
 
 - `<domain>.client.swift`: the same functions, `await song.list()`, each
   returning `Result<Value, AppError>`, and every type those routes send, as
@@ -394,7 +404,7 @@ VHS writes the Swift side too, beside the TypeScript:
   unions translate; anything JSON can't carry (`Date`, `Map`, functions)
   stops the build, naming the route file that sent it.
 - `src/app/context.swift` is written by hand, since it holds logic too
-  (`isAdmin`). VHS checks its fields match `context.ts` on every build and
+  (`isAdmin`). vhs checks its fields match `context.ts` on every build and
   prints the Swift to write when they don't.
 
 Generated Swift is committed, like `route.d.ts`. In the app, point the
@@ -428,7 +438,7 @@ client at the API once, then call it from any screen:
       },
     });
 
-The web Worker is VHS's code: Cloudflare serves a built file first, `/api/*`
+The web Worker is vhs's code: Cloudflare serves a built file first, `/api/*`
 goes to the API Worker, and a path with no file gets the shell when it
 matches an `spa` route, or `404.html` with a real 404.
 
@@ -453,14 +463,14 @@ matches an `spa` route, or `404.html` with a real 404.
       @types/node @cloudflare/vite-plugin cf drizzle-kit@1.0.0-rc.6 @types/pg \
       @cloudflare/vitest-plugin
 
-VHS loads every plugin from the app's own `node_modules`, so an app always
-has one copy of Vue, even with VHS linked from a folder. If UI SDK or
+vhs loads every plugin from the app's own `node_modules`, so an app always
+has one copy of Vue, even with vhs linked from a folder. If UI SDK or
 Tailwind is missing, `vp build` stops with the `pnpm add` line.
 
 ## How the build works
 
 1. Cloudflare's Vite plugin builds the browser bundle and every Worker.
-2. VHS starts its prerender Worker in workerd, asks it for every `ssg` path,
+2. vhs starts its prerender Worker in workerd, asks it for every `ssg` path,
    and has it render each page with the app's own code, reaching the API
    Worker through a binding.
 3. Each page is written as a flat file: `/song/sunday` becomes
@@ -475,7 +485,7 @@ from scratch.
 
 ## Tapes
 
-VHS is one toolkit you take whole. Inside, it's made of tapes, one folder
+vhs is one toolkit you take whole. Inside, it's made of tapes, one folder
 per idea, the same ideas in `typescript/` and `swift/`: `result`, `client`,
 `store`, plus `hono`, `vue` and `vite`, which only TypeScript has. An app
 imports by where its code runs:
